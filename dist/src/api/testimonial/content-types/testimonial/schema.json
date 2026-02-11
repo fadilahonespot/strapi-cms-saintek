@@ -1,0 +1,29 @@
+{
+    "kind": "collectionType",
+    "collectionName": "testimonials",
+    "info": {
+        "singularName": "testimonial",
+        "pluralName": "testimonials",
+        "displayName": "Kampus - Testimoni"
+    },
+    "options": {
+        "draftAndPublish": true
+    },
+    "pluginOptions": {},
+    "attributes": {
+        "quote": {
+            "type": "text",
+            "required": true
+        },
+        "name": {
+            "type": "string",
+            "required": true
+        },
+        "program": {
+            "type": "string"
+        },
+        "photo": {
+            "type": "string"
+        }
+    }
+}

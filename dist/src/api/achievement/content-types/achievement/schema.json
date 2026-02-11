@@ -1,0 +1,25 @@
+{
+    "kind": "collectionType",
+    "collectionName": "achievements",
+    "info": {
+        "singularName": "achievement",
+        "pluralName": "achievements",
+        "displayName": "Kampus - Prestasi"
+    },
+    "options": {
+        "draftAndPublish": true
+    },
+    "pluginOptions": {},
+    "attributes": {
+        "title": {
+            "type": "string",
+            "required": true
+        },
+        "year": {
+            "type": "string"
+        },
+        "description": {
+            "type": "text"
+        }
+    }
+}

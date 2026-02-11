@@ -1,0 +1,677 @@
+/**
+ * Plugin Bootstrap
+ * Dipanggil saat Strapi selesai loading
+ */
+
+export default async ({ strapi }: { strapi: any }) => {
+  // Bootstrap logic untuk plugin SIAKAD
+  strapi.log.info('[SIAKAD] Plugin bootstrapped successfully');
+
+  // Konfigurasi mainField untuk semua relasi yang menggunakan Mahasiswa atau Dosen
+  try {
+    const contentTypeService = strapi.plugin('content-manager').service('content-types');
+    
+    // Tunggu sedikit untuk memastikan Content Manager sudah siap
+    await new Promise((resolve) => setTimeout(resolve, 1000));
+    
+    // Daftar content types dan field yang perlu dikonfigurasi (dropdown pakai displayName)
+    const relationsToConfigure = [
+      // Form Mahasiswa: dropdown Dosen (dosenWali)
+      { contentType: 'plugin::siakad.mahasiswa', field: 'dosenWali', mainField: 'displayName' },
+      // Form Dosen: dropdown/list Mahasiswa (mahasiswaWali)
+      { contentType: 'plugin::siakad.dosen', field: 'mahasiswaWali', mainField: 'displayName' },
+      // KRS, Nilai, Jadwal, Mata Kuliah
+      { contentType: 'plugin::siakad.krs', field: 'mahasiswa', mainField: 'displayName' },
+      { contentType: 'plugin::siakad.krs', field: 'approvedBy', mainField: 'displayName' },
+      { contentType: 'plugin::siakad.krs', field: 'matakuliah', mainField: 'displayName' },
+      { contentType: 'plugin::siakad.krs', field: 'jadwal', mainField: 'displayName' },
+      { contentType: 'plugin::siakad.nilai', field: 'mahasiswa', mainField: 'displayName' },
+      { contentType: 'plugin::siakad.nilai', field: 'matakuliah', mainField: 'displayName' },
+      { contentType: 'plugin::siakad.matakuliah', field: 'dosenPengampu', mainField: 'displayName' },
+      { contentType: 'plugin::siakad.matakuliah', field: 'prerequisite', mainField: 'displayName' },
+      { contentType: 'plugin::siakad.jadwal', field: 'dosen', mainField: 'displayName' },
+      { contentType: 'plugin::siakad.jadwal', field: 'matakuliah', mainField: 'displayName' },
+    ];
+
+    for (const { contentType, field, mainField } of relationsToConfigure) {
+      try {
+        const config = await contentTypeService.findConfiguration({ uid: contentType });
+        
+        if (config) {
+          const updatedConfig = {
+            ...config,
+            metadatas: {
+              ...config.metadatas,
+              [field]: {
+                ...(config.metadatas?.[field] || {}),
+                edit: {
+                  ...(config.metadatas?.[field]?.edit || {}),
+                  mainField,
+                },
+              },
+            },
+          };
+
+          await contentTypeService.updateConfiguration({ uid: contentType }, updatedConfig);
+          strapi.log.info(`[SIAKAD] Konfigurasi mainField untuk ${contentType}.${field} berhasil diupdate (${mainField}).`);
+        }
+      } catch (err: unknown) {
+        const errorMsg = err instanceof Error ? err.message : String(err);
+        strapi.log.warn(`[SIAKAD] Error saat konfigurasi ${contentType}.${field}: ${errorMsg}`);
+      }
+    }
+  } catch (err: unknown) {
+    const errorMsg = err instanceof Error ? err.message : String(err);
+    strapi.log.warn(`[SIAKAD] Error saat konfigurasi mainField: ${errorMsg}`);
+    // Jangan throw - ini bukan critical error, konfigurasi bisa diatur manual di admin panel
+  }
+
+  // Nilai: nilaiAkhir, grade, bobot tetap editable di CM agar script real-time bisa update state.
+  // Lock input pakai readOnly di script (nilai-realtime.tsx) supaya user tidak bisa edit.
+
+  // Sembunyikan field displayName di form (terisi otomatis) agar tidak membingungkan
+  try {
+    const cmService = strapi.plugin('content-manager').service('content-types');
+    const displayNameHiddenContentTypes = [
+      'plugin::siakad.mahasiswa',
+      'plugin::siakad.dosen',
+      'plugin::siakad.matakuliah',
+    ];
+
+    for (const contentType of displayNameHiddenContentTypes) {
+      try {
+        const config = await cmService.findConfiguration({ uid: contentType });
+        if (config) {
+          const updatedConfig = {
+            ...config,
+            metadatas: {
+              ...config.metadatas,
+              displayName: {
+                ...(config.metadatas?.displayName || {}),
+                edit: {
+                  ...(config.metadatas?.displayName?.edit || {}),
+                  visible: false,
+                  editable: false,
+                },
+                list: {
+                  ...(config.metadatas?.displayName?.list || {}),
+                  visible: false,
+                },
+              },
+            },
+          };
+          await cmService.updateConfiguration({ uid: contentType }, updatedConfig);
+          strapi.log.info(`[SIAKAD] Field displayName disembunyikan di form untuk ${contentType}.`);
+        }
+      } catch (err: unknown) {
+        const errorMsg = err instanceof Error ? err.message : String(err);
+        strapi.log.warn(`[SIAKAD] Error saat sembunyikan displayName untuk ${contentType}: ${errorMsg}`);
+      }
+    }
+  } catch (err: unknown) {
+    const errorMsg = err instanceof Error ? err.message : String(err);
+    strapi.log.warn(`[SIAKAD] Error saat konfigurasi displayName hidden: ${errorMsg}`);
+  }
+
+  // List view KRS: tambahkan createdAt dan tahunAkademik ke kolom yang ditampilkan
+  try {
+    const cmService = strapi.plugin('content-manager').service('content-types');
+    const config = await cmService.findConfiguration({ uid: 'plugin::siakad.krs' });
+    if (config?.layouts?.list && Array.isArray(config.layouts.list)) {
+      const list = config.layouts.list as string[];
+      const toAdd = ['tahunAkademik', 'createdAt'].filter((f) => !list.includes(f));
+      if (toAdd.length > 0) {
+        const updatedConfig = {
+          ...config,
+          layouts: {
+            ...config.layouts,
+            list: [...list, ...toAdd],
+          },
+        };
+        await cmService.updateConfiguration({ uid: 'plugin::siakad.krs' }, updatedConfig);
+        strapi.log.info(`[SIAKAD] Kolom ${toAdd.join(', ')} ditambahkan ke list view KRS.`);
+      }
+    }
+  } catch (err: unknown) {
+    const errorMsg = err instanceof Error ? err.message : String(err);
+    strapi.log.warn(`[SIAKAD] Error saat konfigurasi list view KRS: ${errorMsg}`);
+  }
+
+  // Register middleware untuk memastikan Content Manager API selalu populate relasi KRS
+  try {
+    strapi.server.use(async (ctx: any, next: any) => {
+      // Hanya untuk Content Manager API yang mengambil KRS
+      const url = ctx.request.url || '';
+      const isContentManagerKRS = 
+        url.includes('/content-manager/collection-types/plugin::siakad.krs') ||
+        url.includes('/content-manager/relations/plugin::siakad.krs');
+      
+      // Tangkap endpoint relations untuk KRS: matakuliah, jadwal, mahasiswa, approvedBy
+      const relationsMatch = url.match(/\/content-manager\/relations\/plugin::siakad\.krs\/([^\/\?]+)\/(matakuliah|jadwal|mahasiswa|approvedBy)/);
+      const isRelationsForKRS = !!relationsMatch;
+      
+      // Skip untuk relations endpoint yang mengambil list relasi dengan query (bukan single relation)
+      const isRelationsListEndpoint = url.includes('/content-manager/relations/plugin::siakad.krs/') && 
+                                      url.includes('?') && 
+                                      (url.includes('id=') || url.includes('_q=')) &&
+                                      !isRelationsForKRS;
+      
+      if (isContentManagerKRS && ctx.method === 'GET' && !isRelationsListEndpoint) {
+        // Selalu panggil next() dulu agar request diproses oleh Content Manager
+        await next();
+        
+        // Handle relations endpoint: selalu isi dari DB (meski CM return 404/body kosong)
+        if (isRelationsForKRS && relationsMatch) {
+          const krsDocumentId = relationsMatch[1];
+          const relationType = relationsMatch[2];
+          
+          try {
+            let krs = await strapi.db.query('plugin::siakad.krs').findOne({
+              where: { documentId: krsDocumentId },
+              populate: [relationType],
+            });
+            if (!krs) {
+              krs = await strapi.db.query('plugin::siakad.krs').findOne({
+                where: { documentId: krsDocumentId },
+              }) as any;
+            }
+            
+            let relationData = krs ? (krs as any)[relationType] : null;
+            const fkColMap: Record<string, string> = {
+              matakuliah: 'matakuliah_id',
+              jadwal: 'jadwal_id',
+              mahasiswa: 'mahasiswa_id',
+              approvedBy: 'approved_by_id',
+            };
+            const col = fkColMap[relationType] || `${relationType}_id`;
+            const targetUidMap: Record<string, string> = {
+              matakuliah: 'plugin::siakad.matakuliah',
+              jadwal: 'plugin::siakad.jadwal',
+              mahasiswa: 'plugin::siakad.mahasiswa',
+              approvedBy: 'plugin::siakad.dosen',
+            };
+            const targetUid = targetUidMap[relationType] || `plugin::siakad.${relationType}`;
+            const krsId = krs ? (krs as any).id : null;
+            
+            // Selalu coba baca FK dari raw query (paling andal), pakai krs.id
+            if (krsId) {
+              try {
+                const raw = await strapi.db.connection.raw(
+                  `SELECT matakuliah_id, jadwal_id, mahasiswa_id, approved_by_id FROM siakad_krs WHERE id = ? LIMIT 1`,
+                  [krsId]
+                );
+                const row = raw?.[0]?.[0] ?? raw?.[0];
+                const colCamel = relationType === 'approvedBy' ? 'approvedById' : relationType + 'Id';
+                const fk = row?.[col] ?? row?.[colCamel];
+                if (fk != null) {
+                  const relEntity = await strapi.db.query(targetUid).findOne({
+                    where: { id: Number(fk) },
+                  });
+                  if (relEntity) relationData = relEntity;
+                }
+              } catch (rawErr: any) {
+                strapi.log.debug(`[SIAKAD Middleware] Raw FK query failed for ${relationType}:`, rawErr.message);
+              }
+            }
+            
+            if (relationData) {
+              const toResultItem = async (entity: any): Promise<any> => {
+                if (!entity || typeof entity !== 'object') return entity;
+                const e = entity as Record<string, unknown>;
+                
+                if (e.displayName) {
+                  return {
+                    id: e.id,
+                    documentId: e.documentId,
+                    displayName: e.displayName,
+                    ...(e.publishedAt !== undefined && { publishedAt: e.publishedAt }),
+                    ...(e.updatedAt !== undefined && { updatedAt: e.updatedAt }),
+                  };
+                }
+                
+                const fullEntity = await strapi.db.query(targetUid).findOne({
+                  where: { id: e.id },
+                });
+                
+                if (fullEntity) {
+                  const fe = fullEntity as Record<string, unknown>;
+                  
+                  if (relationType === 'matakuliah') {
+                    const displayName = fe.displayName ||
+                      (fe.kode && fe.nama ? `${fe.kode} - ${fe.nama}` : fe.nama || fe.kode || String(fe.id));
+                    return {
+                      id: fe.id,
+                      documentId: fe.documentId,
+                      displayName,
+                      ...(fe.publishedAt !== undefined && { publishedAt: fe.publishedAt }),
+                      ...(fe.updatedAt !== undefined && { updatedAt: fe.updatedAt }),
+                    };
+                  }
+                  
+                  if (relationType === 'jadwal') {
+                    let displayName = fe.displayName;
+                    if (!displayName || String(displayName).trim() === '') {
+                      const parts = [];
+                      if (fe.hari) parts.push(String(fe.hari).charAt(0).toUpperCase() + String(fe.hari).slice(1));
+                      if (fe.jamMulai != null && fe.jamSelesai != null) parts.push(`${fe.jamMulai}-${fe.jamSelesai}`);
+                      if (fe.ruangan) parts.push(`R. ${fe.ruangan}`);
+                      if (fe.kelas) parts.push(`Kelas ${fe.kelas}`);
+                      displayName = parts.length > 0 ? parts.join(' | ') : `Jadwal #${fe.id}`;
+                    }
+                    return {
+                      id: fe.id,
+                      documentId: fe.documentId,
+                      displayName: String(displayName),
+                      ...(fe.publishedAt !== undefined && { publishedAt: fe.publishedAt }),
+                      ...(fe.updatedAt !== undefined && { updatedAt: fe.updatedAt }),
+                    };
+                  }
+                  
+                  // Mahasiswa: displayName atau NIM - Nama
+                  if (relationType === 'mahasiswa') {
+                    const displayName = fe.displayName ||
+                      (fe.nim && fe.nama ? `${fe.nim} - ${fe.nama}` : fe.nama || fe.nim || String(fe.id));
+                    return {
+                      id: fe.id,
+                      documentId: fe.documentId,
+                      displayName,
+                      ...(fe.publishedAt !== undefined && { publishedAt: fe.publishedAt }),
+                      ...(fe.updatedAt !== undefined && { updatedAt: fe.updatedAt }),
+                    };
+                  }
+                  
+                  // ApprovedBy (dosen): displayName atau NIDN - Nama
+                  if (relationType === 'approvedBy') {
+                    const displayName = fe.displayName ||
+                      (fe.nidn && fe.nama ? `${fe.nidn} - ${fe.nama}` : fe.nama || fe.nidn || String(fe.id));
+                    return {
+                      id: fe.id,
+                      documentId: fe.documentId,
+                      displayName,
+                      ...(fe.publishedAt !== undefined && { publishedAt: fe.publishedAt }),
+                      ...(fe.updatedAt !== undefined && { updatedAt: fe.updatedAt }),
+                    };
+                  }
+                  
+                  return {
+                    id: fe.id,
+                    documentId: fe.documentId,
+                    displayName: fe.displayName || fe.nama || String(fe.id),
+                    ...(fe.publishedAt !== undefined && { publishedAt: fe.publishedAt }),
+                    ...(fe.updatedAt !== undefined && { updatedAt: fe.updatedAt }),
+                  };
+                }
+                
+                return {
+                  id: e.id,
+                  documentId: e.documentId,
+                  displayName: e.displayName || e.nama || String(e.id),
+                  ...(e.publishedAt !== undefined && { publishedAt: e.publishedAt }),
+                  ...(e.updatedAt !== undefined && { updatedAt: e.updatedAt }),
+                };
+              };
+              
+              let formattedRelation: any = null;
+              if (Array.isArray(relationData)) {
+                formattedRelation = await Promise.all(
+                  relationData.map((item: any) =>
+                    typeof item === 'object' && item.id ? toResultItem(item) : Promise.resolve({ id: item })
+                  )
+                );
+              } else {
+                if (typeof relationData === 'object' && relationData.id) {
+                  formattedRelation = await toResultItem(relationData);
+                } else {
+                  const relEntity = await strapi.db.query(`plugin::siakad.${relationType}`).findOne({
+                    where: { id: relationData },
+                  });
+                  if (relEntity) formattedRelation = await toResultItem(relEntity);
+                }
+              }
+              
+              if (formattedRelation) {
+                const responseData = Array.isArray(formattedRelation) ? formattedRelation : [formattedRelation];
+                // Content Manager relations API expect { results, pagination } (bukan data + meta)
+                ctx.body = {
+                  pagination: {
+                    page: 1,
+                    pageSize: responseData.length,
+                    pageCount: 1,
+                    total: responseData.length,
+                  },
+                  results: responseData,
+                };
+                ctx.status = 200;
+                strapi.log.info(`[SIAKAD Middleware] Populated ${relationType} for KRS ${krsDocumentId} (id=${krsId})`);
+              }
+            } else {
+              strapi.log.warn(`[SIAKAD Middleware] No ${relationType} for KRS ${krsDocumentId} (krsId=${krsId})`);
+            }
+          } catch (err: any) {
+            strapi.log.warn(`[SIAKAD Middleware] Error populating ${relationType} for KRS ${krsDocumentId}:`, err.message);
+          }
+          return;
+        }
+        
+        // Jangan modifikasi response lain jika status bukan 2xx
+        if (ctx.status >= 300) {
+          return;
+        }
+        
+        strapi.log.info(`[SIAKAD Middleware] Intercepting Content Manager response for: ${url}`);
+        
+        // Intercept response setelah Content Manager selesai
+        // Strapi 5 list pakai ctx.body.results; single entry pakai ctx.body.data
+        const hasList = Array.isArray(ctx.body?.results) || Array.isArray(ctx.body?.data);
+        const hasSingle = ctx.body?.data && !Array.isArray(ctx.body.data);
+        if (hasList || hasSingle) {
+          // Jika response adalah single KRS entry (object, bukan array)
+          if (hasSingle) {
+            const entry = ctx.body.data;
+            const krsId = entry.id;
+            const krsDocumentId = entry.documentId;
+            
+            if (krsId || krsDocumentId) {
+              try {
+                // Di Strapi 5, lebih baik gunakan documentId untuk query
+                let populated = null;
+                
+                if (krsDocumentId) {
+                  populated = await strapi.db.query('plugin::siakad.krs').findOne({
+                    where: { documentId: krsDocumentId },
+                    populate: ['matakuliah', 'jadwal', 'mahasiswa', 'approvedBy'],
+                  });
+                }
+                
+                if (!populated && krsId) {
+                  populated = await strapi.db.query('plugin::siakad.krs').findOne({
+                    where: { id: krsId },
+                    populate: ['matakuliah', 'jadwal', 'mahasiswa', 'approvedBy'],
+                  });
+                }
+                
+                // Jika populate kosong tapi KRS ada, baca FK langsung dari DB (Strapi kadang tidak populate dari FK)
+                if (populated && (!populated.matakuliah || !populated.jadwal)) {
+                  try {
+                    const raw = await strapi.db.connection.raw(
+                      `SELECT matakuliah_id, jadwal_id FROM siakad_krs WHERE id = ? OR document_id = ? LIMIT 1`,
+                      [populated.id, krsDocumentId]
+                    );
+                    const row = raw?.[0]?.[0] || raw?.[0];
+                    if (row) {
+                      const mkId = row.matakuliah_id != null ? Number(row.matakuliah_id) : null;
+                      const jdId = row.jadwal_id != null ? Number(row.jadwal_id) : null;
+                      if (mkId && !populated.matakuliah) {
+                        const mk = await strapi.db.query('plugin::siakad.matakuliah').findOne({
+                          where: { id: mkId },
+                        });
+                        if (mk) (populated as any).matakuliah = mk;
+                      }
+                      if (jdId && !populated.jadwal) {
+                        const jd = await strapi.db.query('plugin::siakad.jadwal').findOne({
+                          where: { id: jdId },
+                        });
+                        if (jd) (populated as any).jadwal = jd;
+                      }
+                    }
+                  } catch (_) {}
+                }
+                
+                strapi.log.debug(`[SIAKAD Middleware] Query result for KRS ${krsId || krsDocumentId}:`, {
+                  found: !!populated,
+                  hasMatakuliah: !!populated?.matakuliah,
+                  hasJadwal: !!populated?.jadwal,
+                });
+                
+                if (populated) {
+                  // Extract relasi dari populated data
+                  let matakuliahRel = entry.matakuliah;
+                  let jadwalRel = entry.jadwal;
+                  
+                  if (populated.matakuliah) {
+                    if (typeof populated.matakuliah === 'object') {
+                      matakuliahRel = {
+                        id: (populated.matakuliah as any).id,
+                        documentId: (populated.matakuliah as any).documentId,
+                      };
+                    } else {
+                      // Jika hanya ID number, query untuk mendapatkan documentId
+                      const mk = await strapi.db.query('plugin::siakad.matakuliah').findOne({
+                        where: { id: populated.matakuliah },
+                      });
+                      if (mk) {
+                        matakuliahRel = {
+                          id: (mk as any).id,
+                          documentId: (mk as any).documentId,
+                        };
+                      }
+                    }
+                  }
+                  
+                  if (populated.jadwal) {
+                    if (typeof populated.jadwal === 'object') {
+                      jadwalRel = {
+                        id: (populated.jadwal as any).id,
+                        documentId: (populated.jadwal as any).documentId,
+                      };
+                    } else {
+                      // Jika hanya ID number, query untuk mendapatkan documentId
+                      const jd = await strapi.db.query('plugin::siakad.jadwal').findOne({
+                        where: { id: populated.jadwal },
+                      });
+                      if (jd) {
+                        jadwalRel = {
+                          id: (jd as any).id,
+                          documentId: (jd as any).documentId,
+                        };
+                      }
+                    }
+                  }
+                  
+                  // Merge populated data ke response
+                  // Pastikan format sesuai dengan yang diharapkan Content Manager
+                  const updatedEntry: any = {
+                    ...entry,
+                  };
+                  
+                  // Set matakuliah - prioritaskan dari populated jika entry kosong
+                  if (!entry.matakuliah && matakuliahRel) {
+                    updatedEntry.matakuliah = matakuliahRel;
+                  } else if (entry.matakuliah) {
+                    // Jika entry sudah punya, tetap gunakan tapi pastikan format benar
+                    updatedEntry.matakuliah = entry.matakuliah;
+                  } else if (populated.matakuliah) {
+                    // Fallback ke populated jika entry tidak punya
+                    const mk = populated.matakuliah;
+                    if (typeof mk === 'object') {
+                      updatedEntry.matakuliah = {
+                        id: (mk as any).id,
+                        documentId: (mk as any).documentId,
+                      };
+                    } else {
+                      // Query untuk mendapatkan documentId
+                      const mkFull = await strapi.db.query('plugin::siakad.matakuliah').findOne({
+                        where: { id: mk },
+                      });
+                      if (mkFull) {
+                        updatedEntry.matakuliah = {
+                          id: (mkFull as any).id,
+                          documentId: (mkFull as any).documentId,
+                        };
+                      }
+                    }
+                  }
+                  
+                  // Set jadwal - prioritaskan dari populated jika entry kosong
+                  if (!entry.jadwal && jadwalRel) {
+                    updatedEntry.jadwal = jadwalRel;
+                  } else if (entry.jadwal) {
+                    // Jika entry sudah punya, tetap gunakan tapi pastikan format benar
+                    updatedEntry.jadwal = entry.jadwal;
+                  } else if (populated.jadwal) {
+                    // Fallback ke populated jika entry tidak punya
+                    const jd = populated.jadwal;
+                    if (typeof jd === 'object') {
+                      updatedEntry.jadwal = {
+                        id: (jd as any).id,
+                        documentId: (jd as any).documentId,
+                      };
+                    } else {
+                      // Query untuk mendapatkan documentId
+                      const jdFull = await strapi.db.query('plugin::siakad.jadwal').findOne({
+                        where: { id: jd },
+                      });
+                      if (jdFull) {
+                        updatedEntry.jadwal = {
+                          id: (jdFull as any).id,
+                          documentId: (jdFull as any).documentId,
+                        };
+                      }
+                    }
+                  }
+                  
+                  // Set mahasiswa dan approvedBy jika belum ada
+                  if (!updatedEntry.mahasiswa && populated.mahasiswa) {
+                    updatedEntry.mahasiswa = populated.mahasiswa;
+                  }
+                  if (!updatedEntry.approvedBy && populated.approvedBy) {
+                    updatedEntry.approvedBy = populated.approvedBy;
+                  }
+                  
+                  ctx.body.data = updatedEntry;
+                  
+                  // Log detail untuk debugging
+                  strapi.log.info(`[SIAKAD Middleware] Populated KRS ${krsId || krsDocumentId} for Content Manager`, {
+                    url: url,
+                    hasMatakuliah: !!updatedEntry.matakuliah,
+                    hasJadwal: !!updatedEntry.jadwal,
+                    matakuliah: updatedEntry.matakuliah,
+                    jadwal: updatedEntry.jadwal,
+                    originalEntry: {
+                      hasMatakuliah: !!entry.matakuliah,
+                      hasJadwal: !!entry.jadwal,
+                      matakuliah: entry.matakuliah,
+                      jadwal: entry.jadwal,
+                    },
+                    populated: {
+                      hasMatakuliah: !!populated.matakuliah,
+                      hasJadwal: !!populated.jadwal,
+                    },
+                  });
+                }
+              } catch (err: any) {
+                strapi.log.warn(`[SIAKAD Middleware] Error populating KRS ${krsId || krsDocumentId}:`, err.message);
+              }
+            }
+          }
+          // Jika response adalah array of KRS entries (list view: bisa results atau data)
+          const listData = Array.isArray(ctx.body.results) ? ctx.body.results : Array.isArray(ctx.body.data) ? ctx.body.data : null;
+          if (listData) {
+            const populatedEntries = await Promise.all(
+              listData.map(async (entry: any) => {
+                const krsId = entry.id;
+                const krsDocumentId = entry.documentId;
+                
+                if (krsId || krsDocumentId) {
+                  try {
+                    let populated = null;
+                    if (krsId) {
+                      populated = await strapi.db.query('plugin::siakad.krs').findOne({
+                        where: { id: krsId },
+                        populate: ['matakuliah', 'jadwal', 'mahasiswa', 'approvedBy'],
+                      });
+                    }
+                    
+                    if (!populated && krsDocumentId) {
+                      populated = await strapi.db.query('plugin::siakad.krs').findOne({
+                        where: { documentId: krsDocumentId },
+                        populate: ['matakuliah', 'jadwal', 'mahasiswa', 'approvedBy'],
+                      });
+                    }
+                    
+                    if (populated) {
+                      // Helper: ambil displayName untuk list view (agar tampil nama, bukan documentId)
+                      const withDisplayName = async (rel: any, type: 'matakuliah' | 'jadwal' | 'mahasiswa' | 'dosen') => {
+                        if (!rel) return rel;
+                        const id = typeof rel === 'object' ? rel.id : rel;
+                        if (!id) return rel;
+                        const uid = type === 'dosen' ? 'plugin::siakad.dosen' : `plugin::siakad.${type}`;
+                        const doc = await strapi.db.query(uid).findOne({ where: { id } });
+                        if (!doc) return typeof rel === 'object' ? rel : { id: rel, documentId: undefined };
+                        const d = doc as Record<string, unknown>;
+                        let displayName = d.displayName;
+                        if (!displayName) {
+                          if (type === 'matakuliah') displayName = (d.kode && d.nama) ? `${d.kode} - ${d.nama}` : d.nama || d.kode;
+                          else if (type === 'jadwal') {
+                            const parts = [];
+                            if (d.hari) parts.push(String(d.hari).charAt(0).toUpperCase() + String(d.hari).slice(1));
+                            if (d.jamMulai != null && d.jamSelesai != null) parts.push(`${d.jamMulai}-${d.jamSelesai}`);
+                            if (d.ruangan) parts.push(`R. ${d.ruangan}`);
+                            displayName = parts.length ? parts.join(' | ') : `Jadwal #${id}`;
+                          } else if (type === 'mahasiswa') displayName = (d.nim && d.nama) ? `${d.nim} - ${d.nama}` : d.nama || d.nim;
+                          else if (type === 'dosen') displayName = (d.nidn && d.nama) ? `${d.nidn} - ${d.nama}` : d.nama || d.nidn;
+                        }
+                        return {
+                          id: (doc as any).id,
+                          documentId: (doc as any).documentId,
+                          displayName: displayName != null ? String(displayName) : undefined,
+                        };
+                      };
+                      
+                      let matakuliahRel = entry.matakuliah;
+                      let jadwalRel = entry.jadwal;
+                      let mahasiswaRel = entry.mahasiswa;
+                      let approvedByRel = entry.approvedBy;
+                      
+                      if (populated.matakuliah) {
+                        const id = typeof populated.matakuliah === 'object' ? (populated.matakuliah as any).id : populated.matakuliah;
+                        matakuliahRel = await withDisplayName(id ? { id } : populated.matakuliah, 'matakuliah');
+                      }
+                      if (populated.jadwal) {
+                        const id = typeof populated.jadwal === 'object' ? (populated.jadwal as any).id : populated.jadwal;
+                        jadwalRel = await withDisplayName(id ? { id } : populated.jadwal, 'jadwal');
+                      }
+                      if (populated.mahasiswa) {
+                        const id = typeof populated.mahasiswa === 'object' ? (populated.mahasiswa as any).id : populated.mahasiswa;
+                        mahasiswaRel = await withDisplayName(id ? { id } : populated.mahasiswa, 'mahasiswa');
+                      }
+                      if (populated.approvedBy) {
+                        const id = typeof populated.approvedBy === 'object' ? (populated.approvedBy as any).id : populated.approvedBy;
+                        approvedByRel = await withDisplayName(id ? { id } : populated.approvedBy, 'dosen');
+                      }
+                      
+                      return {
+                        ...entry,
+                        matakuliah: matakuliahRel,
+                        jadwal: jadwalRel,
+                        mahasiswa: mahasiswaRel,
+                        approvedBy: approvedByRel,
+                        // createdAt tetap nilai asli (ISO) agar admin bisa render tanggal dengan benar
+                      };
+                    }
+                  } catch (err: any) {
+                    strapi.log.warn(`[SIAKAD Middleware] Error populating KRS ${krsId || krsDocumentId}:`, err.message);
+                  }
+                }
+                return { ...entry };
+              })
+            );
+            
+            if (Array.isArray(ctx.body.results)) {
+              ctx.body.results = populatedEntries;
+            } else {
+              ctx.body.data = populatedEntries;
+            }
+          }
+        }
+      } else {
+        await next();
+      }
+    });
+    
+    strapi.log.info('[SIAKAD] Middleware untuk populate Content Manager API registered');
+  } catch (err: unknown) {
+    const errorMsg = err instanceof Error ? err.message : String(err);
+    strapi.log.warn(`[SIAKAD] Error registering Content Manager middleware: ${errorMsg}`);
+  }
+};

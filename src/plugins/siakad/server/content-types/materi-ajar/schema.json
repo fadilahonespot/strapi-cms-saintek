@@ -1,0 +1,53 @@
+{
+  "kind": "collectionType",
+  "collectionName": "siakad_materi_ajars",
+  "info": {
+    "singularName": "materi-ajar",
+    "pluralName": "materi-ajars",
+    "displayName": "Siakad - Materi Ajar",
+    "description": "RPS, materi ajar, atau tugas (file/link) per matakuliah/jadwal"
+  },
+  "options": {
+    "draftAndPublish": true
+  },
+  "pluginOptions": {},
+  "attributes": {
+    "jadwal": {
+      "type": "relation",
+      "relation": "manyToOne",
+      "target": "plugin::siakad.jadwal",
+      "required": true
+    },
+    "jenis": {
+      "type": "enumeration",
+      "enum": ["rps", "materi", "tugas"],
+      "required": true
+    },
+    "judul": {
+      "type": "string",
+      "required": true,
+      "maxLength": 300
+    },
+    "deskripsi": {
+      "type": "text"
+    },
+    "pertemuanKe": {
+      "type": "integer",
+      "min": 1,
+      "max": 16
+    },
+    "tanggal": {
+      "type": "date"
+    },
+    "link": {
+      "type": "string",
+      "maxLength": 500
+    },
+    "file": {
+      "type": "media",
+      "multiple": false,
+      "required": false,
+      "allowedTypes": ["files"]
+    }
+  }
+}

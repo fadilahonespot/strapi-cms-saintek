@@ -1,0 +1,91 @@
+{
+  "kind": "collectionType",
+  "collectionName": "siakad_dosens",
+  "info": {
+    "singularName": "dosen",
+    "pluralName": "dosens",
+    "displayName": "Siakad - Dosen",
+    "description": "Data dosen pengajar",
+    "mainField": "displayName"
+  },
+  "options": {
+    "draftAndPublish": true
+  },
+  "pluginOptions": {},
+  "attributes": {
+    "nidn": {
+      "type": "string",
+      "required": true,
+      "unique": true,
+      "maxLength": 20
+    },
+    "nama": {
+      "type": "string",
+      "required": true,
+      "maxLength": 100
+    },
+    "displayName": {
+      "type": "string",
+      "maxLength": 150,
+      "private": false
+    },
+    "gelarDepan": {
+      "type": "string",
+      "maxLength": 50
+    },
+    "gelarBelakang": {
+      "type": "string",
+      "maxLength": 50
+    },
+    "email": {
+      "type": "email",
+      "required": true,
+      "unique": true
+    },
+    "telepon": {
+      "type": "string",
+      "maxLength": 20
+    },
+    "jenisKelamin": {
+      "type": "enumeration",
+      "enum": ["L", "P"],
+      "default": "L"
+    },
+    "foto": {
+      "type": "media",
+      "multiple": false,
+      "allowedTypes": ["images"]
+    },
+    "jabatanFungsional": {
+      "type": "enumeration",
+      "enum": ["tenaga_pengajar", "asisten_ahli", "lektor", "lektor_kepala", "guru_besar"],
+      "default": "tenaga_pengajar"
+    },
+    "bidangKeahlian": {
+      "type": "text"
+    },
+    "statusDosen": {
+      "type": "enumeration",
+      "enum": ["aktif", "cuti", "pensiun", "non_aktif"],
+      "default": "aktif"
+    },
+    "programs": {
+      "type": "relation",
+      "relation": "manyToMany",
+      "target": "api::program.program",
+      "description": "Program studi yang diampu (bisa lebih dari satu)"
+    },
+    "mahasiswaWali": {
+      "type": "relation",
+      "relation": "oneToMany",
+      "target": "plugin::siakad.mahasiswa",
+      "mappedBy": "dosenWali"
+    },
+    "user": {
+      "type": "relation",
+      "relation": "oneToOne",
+      "target": "plugin::users-permissions.user",
+      "visible": false
+    }
+  }
+}

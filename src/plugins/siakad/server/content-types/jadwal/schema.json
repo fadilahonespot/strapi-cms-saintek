@@ -1,0 +1,82 @@
+{
+  "kind": "collectionType",
+  "collectionName": "siakad_jadwals",
+  "info": {
+    "singularName": "jadwal",
+    "pluralName": "jadwals",
+    "displayName": "Siakad - Jadwal Kuliah",
+    "description": "Jadwal perkuliahan per mata kuliah",
+    "mainField": "displayName"
+  },
+  "options": {
+    "draftAndPublish": true
+  },
+  "pluginOptions": {},
+  "attributes": {
+    "displayName": {
+      "type": "string",
+      "maxLength": 250,
+      "private": false
+    },
+    "matakuliah": {
+      "type": "relation",
+      "relation": "manyToOne",
+      "target": "plugin::siakad.matakuliah",
+      "required": true
+    },
+    "dosen": {
+      "type": "relation",
+      "relation": "manyToOne",
+      "target": "plugin::siakad.dosen",
+      "required": true
+    },
+    "tahunAkademik": {
+      "type": "string",
+      "required": true,
+      "maxLength": 10
+    },
+    "semester": {
+      "type": "enumeration",
+      "enum": ["ganjil", "genap"],
+      "required": true
+    },
+    "hari": {
+      "type": "enumeration",
+      "enum": ["senin", "selasa", "rabu", "kamis", "jumat", "sabtu"],
+      "required": true
+    },
+    "jamMulai": {
+      "type": "time",
+      "required": true
+    },
+    "jamSelesai": {
+      "type": "time",
+      "required": true
+    },
+    "ruangan": {
+      "type": "string",
+      "required": true,
+      "maxLength": 50
+    },
+    "kelas": {
+      "type": "string",
+      "maxLength": 10,
+      "default": "A"
+    },
+    "kapasitas": {
+      "type": "integer",
+      "default": 40,
+      "min": 1
+    },
+    "terisi": {
+      "type": "integer",
+      "default": 0,
+      "min": 0
+    },
+    "statusJadwal": {
+      "type": "enumeration",
+      "enum": ["aktif", "dibatalkan", "selesai"],
+      "default": "aktif"
+    }
+  }
+}

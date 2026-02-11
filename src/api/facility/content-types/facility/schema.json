@@ -1,0 +1,26 @@
+{
+  "kind": "collectionType",
+  "collectionName": "facilities",
+  "info": {
+    "singularName": "facility",
+    "pluralName": "facilities",
+    "displayName": "Kampus - Fasilitas",
+    "description": "Fasilitas kampus. Icon: paste path (contoh /icons/perpus.svg) atau URL gambar; frontend akan menampilkan sebagai gambar."
+  },
+  "options": {
+    "draftAndPublish": true
+  },
+  "pluginOptions": {},
+  "attributes": {
+    "title": {
+      "type": "string",
+      "required": true
+    },
+    "description": {
+      "type": "text"
+    },
+    "icon": {
+      "type": "string"
+    }
+  }
+}

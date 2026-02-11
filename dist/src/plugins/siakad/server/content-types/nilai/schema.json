@@ -1,0 +1,75 @@
+{
+    "kind": "collectionType",
+    "collectionName": "siakad_nilais",
+    "info": {
+        "singularName": "nilai",
+        "pluralName": "nilais",
+        "displayName": "Siakad - Nilai",
+        "description": "Data nilai mahasiswa per mata kuliah"
+    },
+    "options": {
+        "draftAndPublish": true
+    },
+    "pluginOptions": {},
+    "attributes": {
+        "mahasiswa": {
+            "type": "relation",
+            "relation": "manyToOne",
+            "target": "plugin::siakad.mahasiswa",
+            "required": true
+        },
+        "matakuliah": {
+            "type": "relation",
+            "relation": "manyToOne",
+            "target": "plugin::siakad.matakuliah",
+            "required": true
+        },
+        "tahunAkademik": {
+            "type": "string",
+            "required": true,
+            "maxLength": 10
+        },
+        "semester": {
+            "type": "enumeration",
+            "enum": ["ganjil", "genap"],
+            "required": true
+        },
+        "nilaiTugas": {
+            "type": "decimal",
+            "min": 0,
+            "max": 100
+        },
+        "nilaiUts": {
+            "type": "decimal",
+            "min": 0,
+            "max": 100
+        },
+        "nilaiUas": {
+            "type": "decimal",
+            "min": 0,
+            "max": 100
+        },
+        "nilaiAkhir": {
+            "type": "decimal",
+            "min": 0,
+            "max": 100
+        },
+        "grade": {
+            "type": "string",
+            "maxLength": 10
+        },
+        "bobot": {
+            "type": "decimal",
+            "min": 0,
+            "max": 4
+        },
+        "statusNilai": {
+            "type": "enumeration",
+            "enum": ["proses", "final"],
+            "default": "proses"
+        },
+        "keterangan": {
+            "type": "text"
+        }
+    }
+}

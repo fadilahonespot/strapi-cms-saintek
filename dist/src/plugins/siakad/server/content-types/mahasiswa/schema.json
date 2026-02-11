@@ -1,0 +1,106 @@
+{
+    "kind": "collectionType",
+    "collectionName": "siakad_mahasiswas",
+    "info": {
+        "singularName": "mahasiswa",
+        "pluralName": "mahasiswas",
+        "displayName": "Siakad - Mahasiswa",
+        "description": "Data mahasiswa kampus",
+        "mainField": "displayName"
+    },
+    "options": {
+        "draftAndPublish": true
+    },
+    "pluginOptions": {},
+    "attributes": {
+        "nim": {
+            "type": "string",
+            "required": true,
+            "unique": true,
+            "maxLength": 20
+        },
+        "nama": {
+            "type": "string",
+            "required": true,
+            "maxLength": 100
+        },
+        "displayName": {
+            "type": "string",
+            "maxLength": 150,
+            "private": false
+        },
+        "email": {
+            "type": "email",
+            "required": true,
+            "unique": true
+        },
+        "telepon": {
+            "type": "string",
+            "maxLength": 20
+        },
+        "tanggalLahir": {
+            "type": "date"
+        },
+        "tempatLahir": {
+            "type": "string",
+            "maxLength": 100
+        },
+        "jenisKelamin": {
+            "type": "enumeration",
+            "enum": ["L", "P"],
+            "default": "L"
+        },
+        "alamat": {
+            "type": "text"
+        },
+        "foto": {
+            "type": "media",
+            "multiple": false,
+            "allowedTypes": ["images"]
+        },
+        "tahunMasuk": {
+            "type": "integer",
+            "required": true,
+            "min": 2000,
+            "max": 2100
+        },
+        "semester": {
+            "type": "integer",
+            "default": 1,
+            "min": 1,
+            "max": 14
+        },
+        "statusMahasiswa": {
+            "type": "enumeration",
+            "enum": ["aktif", "cuti", "do", "lulus", "mengundurkan_diri"],
+            "default": "aktif"
+        },
+        "ipk": {
+            "type": "decimal",
+            "default": 0,
+            "min": 0,
+            "max": 4
+        },
+        "totalSks": {
+            "type": "integer",
+            "default": 0,
+            "min": 0
+        },
+        "program": {
+            "type": "relation",
+            "relation": "manyToOne",
+            "target": "api::program.program"
+        },
+        "dosenWali": {
+            "type": "relation",
+            "relation": "manyToOne",
+            "target": "plugin::siakad.dosen"
+        },
+        "user": {
+            "type": "relation",
+            "relation": "oneToOne",
+            "target": "plugin::users-permissions.user",
+            "visible": false
+        }
+    }
+}

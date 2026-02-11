@@ -1,0 +1,36 @@
+{
+  "kind": "collectionType",
+  "collectionName": "siakad_bimbingans",
+  "info": {
+    "singularName": "bimbingan",
+    "pluralName": "bimbingans",
+    "displayName": "Siakad - Bimbingan",
+    "description": "Catatan bimbingan mahasiswa wali oleh dosen"
+  },
+  "options": {
+    "draftAndPublish": false
+  },
+  "pluginOptions": {},
+  "attributes": {
+    "dosen": {
+      "type": "relation",
+      "relation": "manyToOne",
+      "target": "plugin::siakad.dosen",
+      "required": true
+    },
+    "mahasiswa": {
+      "type": "relation",
+      "relation": "manyToOne",
+      "target": "plugin::siakad.mahasiswa",
+      "required": true
+    },
+    "tanggal": {
+      "type": "date",
+      "required": true
+    },
+    "catatan": {
+      "type": "text",
+      "required": true
+    }
+  }
+}

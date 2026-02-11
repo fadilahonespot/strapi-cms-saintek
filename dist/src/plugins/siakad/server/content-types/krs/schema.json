@@ -1,0 +1,62 @@
+{
+    "kind": "collectionType",
+    "collectionName": "siakad_krs",
+    "info": {
+        "singularName": "krs",
+        "pluralName": "krs-items",
+        "displayName": "Siakad - KRS",
+        "description": "Kartu Rencana Studi - Pengambilan mata kuliah per semester"
+    },
+    "options": {
+        "draftAndPublish": false
+    },
+    "pluginOptions": {},
+    "attributes": {
+        "mahasiswa": {
+            "type": "relation",
+            "relation": "manyToOne",
+            "target": "plugin::siakad.mahasiswa",
+            "required": true
+        },
+        "matakuliah": {
+            "type": "relation",
+            "relation": "manyToOne",
+            "target": "plugin::siakad.matakuliah",
+            "required": true
+        },
+        "jadwal": {
+            "type": "relation",
+            "relation": "manyToOne",
+            "target": "plugin::siakad.jadwal"
+        },
+        "tahunAkademik": {
+            "type": "string",
+            "required": true,
+            "maxLength": 10
+        },
+        "semester": {
+            "type": "enumeration",
+            "enum": ["ganjil", "genap"],
+            "required": true
+        },
+        "statusKrs": {
+            "type": "enumeration",
+            "enum": ["pending", "approved", "rejected", "cancelled"],
+            "default": "pending"
+        },
+        "tanggalPengajuan": {
+            "type": "datetime"
+        },
+        "tanggalApproval": {
+            "type": "datetime"
+        },
+        "approvedBy": {
+            "type": "relation",
+            "relation": "manyToOne",
+            "target": "plugin::siakad.dosen"
+        },
+        "catatan": {
+            "type": "text"
+        }
+    }
+}

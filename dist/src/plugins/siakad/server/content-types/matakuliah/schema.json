@@ -1,0 +1,79 @@
+{
+    "kind": "collectionType",
+    "collectionName": "siakad_matakuliahs",
+    "info": {
+        "singularName": "matakuliah",
+        "pluralName": "matakuliahs",
+        "displayName": "Siakad - Mata Kuliah",
+        "description": "Data mata kuliah",
+        "mainField": "displayName"
+    },
+    "options": {
+        "draftAndPublish": true
+    },
+    "pluginOptions": {},
+    "attributes": {
+        "kode": {
+            "type": "string",
+            "required": true,
+            "unique": true,
+            "maxLength": 20
+        },
+        "nama": {
+            "type": "string",
+            "required": true,
+            "maxLength": 200
+        },
+        "displayName": {
+            "type": "string",
+            "maxLength": 250,
+            "private": false
+        },
+        "sks": {
+            "type": "integer",
+            "required": true,
+            "min": 1,
+            "max": 6,
+            "default": 3
+        },
+        "semester": {
+            "type": "integer",
+            "required": true,
+            "min": 1,
+            "max": 8
+        },
+        "jenis": {
+            "type": "enumeration",
+            "enum": ["wajib", "pilihan", "praktikum", "tugas_akhir"],
+            "default": "wajib"
+        },
+        "deskripsi": {
+            "type": "text"
+        },
+        "kuota": {
+            "type": "integer",
+            "default": 40,
+            "min": 1
+        },
+        "statusMatakuliah": {
+            "type": "enumeration",
+            "enum": ["aktif", "tidak_aktif"],
+            "default": "aktif"
+        },
+        "program": {
+            "type": "relation",
+            "relation": "manyToOne",
+            "target": "api::program.program"
+        },
+        "dosenPengampu": {
+            "type": "relation",
+            "relation": "manyToMany",
+            "target": "plugin::siakad.dosen"
+        },
+        "prerequisite": {
+            "type": "relation",
+            "relation": "manyToOne",
+            "target": "plugin::siakad.matakuliah"
+        }
+    }
+}

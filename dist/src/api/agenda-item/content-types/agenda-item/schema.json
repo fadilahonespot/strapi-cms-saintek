@@ -1,0 +1,59 @@
+{
+    "kind": "collectionType",
+    "collectionName": "agenda_items",
+    "info": {
+        "singularName": "agenda-item",
+        "pluralName": "agenda-items",
+        "displayName": "Kampus - Agenda Kegiatan"
+    },
+    "options": {
+        "draftAndPublish": true
+    },
+    "pluginOptions": {},
+    "attributes": {
+        "title": {
+            "type": "string",
+            "required": true
+        },
+        "dateFrom": {
+            "type": "datetime",
+            "required": true
+        },
+        "dateTo": {
+            "type": "datetime"
+        },
+        "slug": {
+            "type": "uid",
+            "targetField": "title"
+        },
+        "location": {
+            "type": "string"
+        },
+        "description": {
+            "type": "customField",
+            "customField": "plugin::ckeditor5.CKEditor",
+            "options": {
+                "preset": "defaultHtml"
+            }
+        },
+        "poster": {
+            "type": "media",
+            "multiple": false,
+            "required": false,
+            "allowedTypes": [
+                "images"
+            ]
+        },
+        "file": {
+            "type": "media",
+            "multiple": false,
+            "required": false,
+            "allowedTypes": [
+                "files"
+            ]
+        },
+        "mapEmbedUrl": {
+            "type": "text"
+        }
+    }
+}

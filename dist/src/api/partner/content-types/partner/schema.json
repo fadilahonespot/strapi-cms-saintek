@@ -1,0 +1,25 @@
+{
+    "kind": "collectionType",
+    "collectionName": "partners",
+    "info": {
+        "singularName": "partner",
+        "pluralName": "partners",
+        "displayName": "Kampus - Mitra"
+    },
+    "options": {
+        "draftAndPublish": true
+    },
+    "pluginOptions": {},
+    "attributes": {
+        "name": {
+            "type": "string",
+            "required": true
+        },
+        "url": {
+            "type": "string"
+        },
+        "logo": {
+            "type": "string"
+        }
+    }
+}

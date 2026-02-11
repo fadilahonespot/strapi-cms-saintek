@@ -1,0 +1,130 @@
+{
+  "kind": "singleType",
+  "collectionName": "site",
+  "info": {
+    "singularName": "site",
+    "pluralName": "sites",
+    "displayName": "CMS - Pengaturan Situs"
+  },
+  "options": {
+    "draftAndPublish": false
+  },
+  "pluginOptions": {},
+  "attributes": {
+    "siteName": {
+      "type": "string"
+    },
+    "tagline": {
+      "type": "string"
+    },
+    "shortDesc": {
+      "type": "text"
+    },
+    "websiteUrl": {
+      "type": "string"
+    },
+    "welcomeTitle": {
+      "type": "string"
+    },
+    "welcomeName": {
+      "type": "string"
+    },
+    "welcomePosition": {
+      "type": "string"
+    },
+    "welcomeImage": {
+      "type": "string"
+    },
+    "aboutTitle": {
+      "type": "string"
+    },
+    "aboutDescription": {
+      "type": "text"
+    },
+    "aboutVision": {
+      "type": "text"
+    },
+    "aboutMission": {
+      "type": "json"
+    },
+    "stats": {
+      "type": "json"
+    },
+    "pmbTitle": {
+      "type": "string"
+    },
+    "pmbSubtitle": {
+      "type": "string"
+    },
+    "pmbDescription": {
+      "type": "text"
+    },
+    "pmbCtaText": {
+      "type": "string"
+    },
+    "pmbCtaUrl": {
+      "type": "string"
+    },
+    "pmbPeriod": {
+      "type": "string"
+    },
+    "contactTitle": {
+      "type": "string"
+    },
+    "contactAddress": {
+      "type": "text"
+    },
+    "contactPhone": {
+      "type": "string"
+    },
+    "contactEmail": {
+      "type": "string"
+    },
+    "contactHours": {
+      "type": "string"
+    },
+    "contactMapUrl": {
+      "type": "string"
+    },
+    "contactSocial": {
+      "type": "json"
+    },
+    "footerCopyright": {
+      "type": "string"
+    },
+    "footerLinks": {
+      "type": "json"
+    },
+    "footerExternalLinks": {
+      "type": "json"
+    },
+    "assetLogo": {
+      "type": "string"
+    },
+    "assetHeroImage": {
+      "type": "string"
+    },
+    "assetBackgroundPattern": {
+      "type": "string"
+    },
+    "assetGallery": {
+      "type": "json"
+    },
+    "mapEmbedUrl": {
+      "type": "text"
+    },
+    "videoTitle": {
+      "type": "string"
+    },
+    "videoEmbedUrl": {
+      "type": "string"
+    },
+    "welcomeQuote": {
+      "type": "customField",
+      "customField": "plugin::ckeditor5.CKEditor",
+      "options": {
+        "preset": "defaultHtml"
+      }
+    }
+  }
+}

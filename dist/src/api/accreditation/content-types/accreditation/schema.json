@@ -1,0 +1,38 @@
+{
+    "kind": "collectionType",
+    "collectionName": "accreditations",
+    "info": {
+        "singularName": "accreditation",
+        "pluralName": "accreditations",
+        "displayName": "Kampus - Akreditasi",
+        "description": "Akreditasi program studi atau institusi"
+    },
+    "options": {
+        "draftAndPublish": true
+    },
+    "pluginOptions": {},
+    "attributes": {
+        "program": {
+            "type": "string",
+            "required": true
+        },
+        "level": {
+            "type": "enumeration",
+            "enum": ["Unggul", "Baik Sekali", "Baik", "C"],
+            "required": true
+        },
+        "year": {
+            "type": "string"
+        },
+        "certificateUrl": {
+            "type": "string"
+        },
+        "badge": {
+            "type": "string"
+        },
+        "institution": {
+            "type": "string",
+            "default": "BAN-PT"
+        }
+    }
+}

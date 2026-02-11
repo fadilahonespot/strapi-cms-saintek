@@ -1,0 +1,123 @@
+/**
+ * Service Mahasiswa
+ * Business logic untuk data mahasiswa
+ */
+
+import type { Core } from '@strapi/strapi';
+
+export default ({ strapi }: { strapi: Core.Strapi }) => ({
+  /**
+   * Cari mahasiswa berdasarkan NIM
+   */
+  async findByNim(nim: string) {
+    return await strapi.db.query('plugin::siakad.mahasiswa').findOne({
+      where: { nim },
+      populate: ['program', 'dosenWali', 'user', 'foto'],
+    });
+  },
+
+  /**
+   * Dapatkan daftar mahasiswa aktif per program studi
+   */
+  async getByProgram(programId: number | string, status = 'aktif') {
+    return await strapi.db.query('plugin::siakad.mahasiswa').findMany({
+      where: { 
+        program: programId,
+        statusMahasiswa: status,
+      },
+      orderBy: { nim: 'asc' },
+    });
+  },
+
+  /**
+   * Update semester mahasiswa (naik semester)
+   */
+  async naikSemester(mahasiswaId: number | string) {
+    const mahasiswa = await strapi.db.query('plugin::siakad.mahasiswa').findOne({
+      where: { id: mahasiswaId },
+    });
+
+    if (!mahasiswa) {
+      throw new Error('Mahasiswa tidak ditemukan');
+    }
+
+    const currentSemester = (mahasiswa as any).semester || 1;
+    const newSemester = Math.min(currentSemester + 1, 14);
+
+    return await strapi.db.query('plugin::siakad.mahasiswa').update({
+      where: { id: mahasiswaId },
+      data: { semester: newSemester },
+    });
+  },
+
+  /**
+   * Update status mahasiswa
+   */
+  async updateStatus(mahasiswaId: number | string, status: string) {
+    const validStatus = ['aktif', 'cuti', 'do', 'lulus', 'mengundurkan_diri'];
+    
+    if (!validStatus.includes(status)) {
+      throw new Error(`Status tidak valid. Pilih: ${validStatus.join(', ')}`);
+    }
+
+    return await strapi.db.query('plugin::siakad.mahasiswa').update({
+      where: { id: mahasiswaId },
+      data: { statusMahasiswa: status },
+    });
+  },
+
+  /**
+   * Dapatkan statistik mahasiswa
+   */
+  async getStatistik() {
+    const total = await strapi.db.query('plugin::siakad.mahasiswa').count();
+    const aktif = await strapi.db.query('plugin::siakad.mahasiswa').count({
+      where: { statusMahasiswa: 'aktif' },
+    });
+    const cuti = await strapi.db.query('plugin::siakad.mahasiswa').count({
+      where: { statusMahasiswa: 'cuti' },
+    });
+    const lulus = await strapi.db.query('plugin::siakad.mahasiswa').count({
+      where: { statusMahasiswa: 'lulus' },
+    });
+
+    return { total, aktif, cuti, lulus };
+  },
+
+  /**
+   * Generate NIM baru
+   */
+  async generateNim(programId: number | string, tahunMasuk: number) {
+    // Format NIM: TTPP001 (TT = 2 digit tahun, PP = kode prodi, 001 = urutan)
+    const program = await strapi.db.query('api::program.program').findOne({
+      where: { id: programId },
+    });
+
+    if (!program) {
+      throw new Error('Program studi tidak ditemukan');
+    }
+
+    // Ambil 2 digit terakhir tahun
+    const tahun = String(tahunMasuk).slice(-2);
+    
+    // Kode prodi dari slug (ambil 2 karakter pertama uppercase)
+    const kodeProdi = ((program as any).slug || 'XX').slice(0, 2).toUpperCase();
+
+    // Cari urutan terakhir
+    const lastMahasiswa = await strapi.db.query('plugin::siakad.mahasiswa').findMany({
+      where: {
+        nim: { $startsWith: `${tahun}${kodeProdi}` },
+      },
+      orderBy: { nim: 'desc' },
+      limit: 1,
+    });
+
+    let urutan = 1;
+    if (lastMahasiswa.length > 0) {
+      const lastNim = (lastMahasiswa[0] as any).nim;
+      urutan = parseInt(lastNim.slice(-3)) + 1;
+    }
+
+    return `${tahun}${kodeProdi}${String(urutan).padStart(3, '0')}`;
+  },
+});

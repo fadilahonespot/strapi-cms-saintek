@@ -1,0 +1,22 @@
+{
+  "name": "siakad",
+  "version": "1.0.0",
+  "description": "Plugin SIAKAD (Sistem Informasi Akademik) untuk Strapi CMS Kampus",
+  "kind": "plugin",
+  "strapi": {
+    "name": "siakad",
+    "displayName": "SIAKAD",
+    "description": "Sistem Informasi Akademik - Kelola Mahasiswa, Dosen, Mata Kuliah, Nilai, KRS, dan Jadwal",
+    "kind": "plugin"
+  },
+  "dependencies": {},
+  "peerDependencies": {
+    "@strapi/strapi": "^5.0.0"
+  },
+  "author": "Ahmad Fadilah",
+  "license": "MIT",
+  "engines": {
+    "node": ">=18.0.0",
+    "npm": ">=6.0.0"
+  }
+}

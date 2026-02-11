@@ -1,0 +1,38 @@
+{
+    "kind": "collectionType",
+    "collectionName": "siakad_absensis",
+    "info": {
+        "singularName": "absensi",
+        "pluralName": "absensis",
+        "displayName": "Siakad - Absensi",
+        "description": "Absensi perkuliahan per pertemuan per jadwal (hadir/izin/alfa)"
+    },
+    "options": {
+        "draftAndPublish": false
+    },
+    "pluginOptions": {},
+    "attributes": {
+        "jadwal": {
+            "type": "relation",
+            "relation": "manyToOne",
+            "target": "plugin::siakad.jadwal",
+            "required": true
+        },
+        "tanggal": {
+            "type": "date",
+            "required": true
+        },
+        "mahasiswa": {
+            "type": "relation",
+            "relation": "manyToOne",
+            "target": "plugin::siakad.mahasiswa",
+            "required": true
+        },
+        "status": {
+            "type": "enumeration",
+            "enum": ["hadir", "izin", "alfa"],
+            "required": true,
+            "default": "hadir"
+        }
+    }
+}
