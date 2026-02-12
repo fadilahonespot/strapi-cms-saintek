@@ -5,9 +5,117 @@
  */
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.default = async ({ strapi }) => {
-    var _a, _b, _c, _d, _e, _f, _g, _h, _j;
+    var _a, _b, _c, _d, _e, _f, _g, _h, _j, _k, _l;
     // Bootstrap logic untuk plugin SIAKAD
     strapi.log.info('[SIAKAD] Plugin bootstrapped successfully');
+    // Berikan permission upload ke role Dosen dan Mahasiswa
+    // Membuat permission upload jika belum ada, kemudian memberikannya ke role
+    try {
+        await new Promise((resolve) => setTimeout(resolve, 2000)); // Tunggu users-permissions plugin siap
+        const permissionService = strapi.plugin('users-permissions').service('permission');
+        const roleService = strapi.plugin('users-permissions').service('role');
+        const rolesToGrant = ['Dosen', 'Mahasiswa'];
+        // Action untuk upload permission
+        const uploadAction = 'plugin::upload.upload';
+        // Cari permission upload yang sudah ada
+        let uploadPermission = await strapi.db.query('plugin::users-permissions.permission').findOne({
+            where: { action: uploadAction },
+        });
+        if (!uploadPermission) {
+            // Jika permission belum ada, coba buat menggunakan service
+            try {
+                // Coba buat permission untuk setiap role yang akan diberikan
+                // Permission akan dibuat otomatis saat di-assign ke role
+                strapi.log.info(`[SIAKAD] Permission ${uploadAction} belum ada, akan dibuat saat di-assign ke role`);
+            }
+            catch (createErr) {
+                const createErrorMsg = createErr instanceof Error ? createErr.message : String(createErr);
+                strapi.log.warn(`[SIAKAD] Error saat mencari permission ${uploadAction}: ${createErrorMsg}`);
+            }
+        }
+        // Berikan permission ke setiap role
+        for (const roleName of rolesToGrant) {
+            try {
+                const role = await roleService.findOne({ name: roleName });
+                if (!role) {
+                    strapi.log.warn(`[SIAKAD] Role ${roleName} tidak ditemukan. Pastikan role sudah dibuat di admin panel.`);
+                    continue;
+                }
+                // Dapatkan role dengan permissions yang sudah di-populate
+                const roleWithPerms = await strapi.db.query('plugin::users-permissions.role').findOne({
+                    where: { id: role.id },
+                    populate: ['permissions'],
+                });
+                if (!roleWithPerms) {
+                    strapi.log.warn(`[SIAKAD] Tidak dapat mengambil data role ${roleName}`);
+                    continue;
+                }
+                // Cek apakah role sudah punya permission ini
+                const hasPermission = (_a = roleWithPerms.permissions) === null || _a === void 0 ? void 0 : _a.some((p) => p.id === uploadPermission.id);
+                if (!hasPermission) {
+                    // Jika permission belum ada, buat dulu untuk role ini
+                    if (!uploadPermission) {
+                        try {
+                            // Buat permission baru langsung di database untuk role ini
+                            const newPermission = await strapi.db.query('plugin::users-permissions.permission').create({
+                                data: {
+                                    action: uploadAction,
+                                    role: role.id,
+                                },
+                            });
+                            uploadPermission = newPermission;
+                            strapi.log.info(`[SIAKAD] Permission ${uploadAction} dibuat untuk role ${roleName}`);
+                        }
+                        catch (createErr) {
+                            const createErrorMsg = createErr instanceof Error ? createErr.message : String(createErr);
+                            strapi.log.warn(`[SIAKAD] Gagal membuat permission untuk role ${roleName}: ${createErrorMsg}`);
+                            // Coba alternatif: buat permission tanpa role dulu, lalu assign
+                            try {
+                                const permWithoutRole = await strapi.db.query('plugin::users-permissions.permission').create({
+                                    data: {
+                                        action: uploadAction,
+                                    },
+                                });
+                                uploadPermission = permWithoutRole;
+                                // Lalu assign ke role
+                                const currentPermissionIds = roleWithPerms.permissions.map((p) => p.id);
+                                const updatedPermissionIds = [...currentPermissionIds, uploadPermission.id];
+                                await roleService.update({ id: role.id }, {
+                                    permissions: updatedPermissionIds,
+                                });
+                                strapi.log.info(`[SIAKAD] Permission ${uploadAction} dibuat dan diberikan ke role ${roleName}`);
+                            }
+                            catch (altErr) {
+                                strapi.log.error(`[SIAKAD] Gagal membuat permission dengan alternatif: ${altErr instanceof Error ? altErr.message : String(altErr)}`);
+                                continue;
+                            }
+                        }
+                    }
+                    else {
+                        // Permission sudah ada, tambahkan ke role
+                        const currentPermissionIds = roleWithPerms.permissions.map((p) => p.id);
+                        const updatedPermissionIds = [...currentPermissionIds, uploadPermission.id];
+                        // Update role dengan permission baru menggunakan service
+                        await roleService.update({ id: role.id }, {
+                            permissions: updatedPermissionIds,
+                        });
+                    }
+                    strapi.log.info(`[SIAKAD] Permission upload (${uploadAction}) diberikan ke role ${roleName}`);
+                }
+                else {
+                    strapi.log.debug(`[SIAKAD] Role ${roleName} sudah memiliki permission upload`);
+                }
+            }
+            catch (err) {
+                const errorMsg = err instanceof Error ? err.message : String(err);
+                strapi.log.warn(`[SIAKAD] Error saat memberikan permission upload ke role ${roleName}: ${errorMsg}`);
+            }
+        }
+    }
+    catch (err) {
+        const errorMsg = err instanceof Error ? err.message : String(err);
+        strapi.log.warn(`[SIAKAD] Error saat konfigurasi upload permissions: ${errorMsg}`);
+    }
     // Konfigurasi mainField untuk semua relasi yang menggunakan Mahasiswa atau Dosen
     try {
         const contentTypeService = strapi.plugin('content-manager').service('content-types');
@@ -40,9 +148,9 @@ exports.default = async ({ strapi }) => {
                         metadatas: {
                             ...config.metadatas,
                             [field]: {
-                                ...(((_a = config.metadatas) === null || _a === void 0 ? void 0 : _a[field]) || {}),
+                                ...(((_b = config.metadatas) === null || _b === void 0 ? void 0 : _b[field]) || {}),
                                 edit: {
-                                    ...(((_c = (_b = config.metadatas) === null || _b === void 0 ? void 0 : _b[field]) === null || _c === void 0 ? void 0 : _c.edit) || {}),
+                                    ...(((_d = (_c = config.metadatas) === null || _c === void 0 ? void 0 : _c[field]) === null || _d === void 0 ? void 0 : _d.edit) || {}),
                                     mainField,
                                 },
                             },
@@ -82,14 +190,14 @@ exports.default = async ({ strapi }) => {
                         metadatas: {
                             ...config.metadatas,
                             displayName: {
-                                ...(((_d = config.metadatas) === null || _d === void 0 ? void 0 : _d.displayName) || {}),
+                                ...(((_e = config.metadatas) === null || _e === void 0 ? void 0 : _e.displayName) || {}),
                                 edit: {
-                                    ...(((_f = (_e = config.metadatas) === null || _e === void 0 ? void 0 : _e.displayName) === null || _f === void 0 ? void 0 : _f.edit) || {}),
+                                    ...(((_g = (_f = config.metadatas) === null || _f === void 0 ? void 0 : _f.displayName) === null || _g === void 0 ? void 0 : _g.edit) || {}),
                                     visible: false,
                                     editable: false,
                                 },
                                 list: {
-                                    ...(((_h = (_g = config.metadatas) === null || _g === void 0 ? void 0 : _g.displayName) === null || _h === void 0 ? void 0 : _h.list) || {}),
+                                    ...(((_j = (_h = config.metadatas) === null || _h === void 0 ? void 0 : _h.displayName) === null || _j === void 0 ? void 0 : _j.list) || {}),
                                     visible: false,
                                 },
                             },
@@ -113,7 +221,7 @@ exports.default = async ({ strapi }) => {
     try {
         const cmService = strapi.plugin('content-manager').service('content-types');
         const config = await cmService.findConfiguration({ uid: 'plugin::siakad.krs' });
-        if (((_j = config === null || config === void 0 ? void 0 : config.layouts) === null || _j === void 0 ? void 0 : _j.list) && Array.isArray(config.layouts.list)) {
+        if (((_k = config === null || config === void 0 ? void 0 : config.layouts) === null || _k === void 0 ? void 0 : _k.list) && Array.isArray(config.layouts.list)) {
             const list = config.layouts.list;
             const toAdd = ['tahunAkademik', 'createdAt'].filter((f) => !list.includes(f));
             if (toAdd.length > 0) {
@@ -132,6 +240,38 @@ exports.default = async ({ strapi }) => {
     catch (err) {
         const errorMsg = err instanceof Error ? err.message : String(err);
         strapi.log.warn(`[SIAKAD] Error saat konfigurasi list view KRS: ${errorMsg}`);
+    }
+    // List view Mata Kuliah: tambahkan semester dan program (jurusan) ke kolom yang ditampilkan
+    try {
+        const cmService = strapi.plugin('content-manager').service('content-types');
+        const config = await cmService.findConfiguration({ uid: 'plugin::siakad.matakuliah' });
+        let list = (((_l = config === null || config === void 0 ? void 0 : config.layouts) === null || _l === void 0 ? void 0 : _l.list) && Array.isArray(config.layouts.list)) ? config.layouts.list : [];
+        if (list.length === 0) {
+            list = ['kode', 'nama', 'sks', 'semester', 'program'];
+        }
+        const toAdd = [];
+        if (!list.includes('semester'))
+            toAdd.push('semester');
+        if (!list.includes('program'))
+            toAdd.push('program');
+        if (toAdd.length > 0) {
+            const sksIndex = list.indexOf('sks');
+            const insertIndex = sksIndex >= 0 ? sksIndex + 1 : list.indexOf('nama') >= 0 ? list.indexOf('nama') + 1 : list.length;
+            const newList = [...list.slice(0, insertIndex), ...toAdd.filter((f) => !list.includes(f)), ...list.slice(insertIndex)];
+            const updatedConfig = {
+                ...config,
+                layouts: {
+                    ...((config === null || config === void 0 ? void 0 : config.layouts) || {}),
+                    list: newList,
+                },
+            };
+            await cmService.updateConfiguration({ uid: 'plugin::siakad.matakuliah' }, updatedConfig);
+            strapi.log.info(`[SIAKAD] Kolom ${toAdd.join(', ')} ditambahkan ke list view Mata Kuliah.`);
+        }
+    }
+    catch (err) {
+        const errorMsg = err instanceof Error ? err.message : String(err);
+        strapi.log.warn(`[SIAKAD] Error saat konfigurasi list view Mata Kuliah: ${errorMsg}`);
     }
     // Register middleware untuk memastikan Content Manager API selalu populate relasi KRS
     try {

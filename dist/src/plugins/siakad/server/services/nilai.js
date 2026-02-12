@@ -77,8 +77,10 @@ exports.default = ({ strapi }) => ({
     },
     /**
      * Dapatkan transkrip nilai mahasiswa
+     * Termasuk matakuliah yang nilai kosong (belum diisi, deadline terlewat) sebagai E
      */
     async getTranskrip(mahasiswaId) {
+        var _a, _b, _c, _d;
         const mahasiswa = await strapi.db.query('plugin::siakad.mahasiswa').findOne({
             where: { id: mahasiswaId },
             populate: ['program'],
@@ -86,10 +88,29 @@ exports.default = ({ strapi }) => ({
         if (!mahasiswa) {
             throw new Error('Mahasiswa tidak ditemukan');
         }
+        const semesterService = strapi.plugin('siakad').service('semester');
         const nilaiList = await strapi.db.query('plugin::siakad.nilai').findMany({
             where: {
                 mahasiswa: mahasiswaId,
                 statusNilai: 'final',
+            },
+            populate: {
+                matakuliah: { populate: ['program'] },
+            },
+            orderBy: [
+                { tahunAkademik: 'asc' },
+                { semester: 'asc' },
+            ],
+        });
+        const nilaiMap = new Map();
+        for (const n of nilaiList) {
+            const key = `${(_b = (_a = n.matakuliah) === null || _a === void 0 ? void 0 : _a.id) !== null && _b !== void 0 ? _b : n.matakuliah}-${n.tahunAkademik}-${n.semester}`;
+            nilaiMap.set(key, n);
+        }
+        const krsList = await strapi.db.query('plugin::siakad.krs').findMany({
+            where: {
+                mahasiswa: mahasiswaId,
+                statusKrs: 'approved',
             },
             populate: ['matakuliah'],
             orderBy: [
@@ -97,18 +118,52 @@ exports.default = ({ strapi }) => ({
                 { semester: 'asc' },
             ],
         });
-        // Group by semester
-        const perSemester = {};
-        for (const n of nilaiList) {
-            const key = `${n.tahunAkademik}-${n.semester}`;
-            if (!perSemester[key]) {
-                perSemester[key] = [];
+        const transkripList = [];
+        for (const krs of krsList) {
+            const k = krs;
+            const mkId = (_d = (_c = k.matakuliah) === null || _c === void 0 ? void 0 : _c.id) !== null && _d !== void 0 ? _d : k.matakuliah;
+            const ta = k.tahunAkademik;
+            const sem = k.semester;
+            const key = `${mkId}-${ta}-${sem}`;
+            const existing = nilaiMap.get(key);
+            if (existing) {
+                transkripList.push(existing);
             }
+            else if (semesterService.isPastDeadlineNilai(ta, sem)) {
+                transkripList.push({
+                    mahasiswa: mahasiswaId,
+                    matakuliah: k.matakuliah,
+                    tahunAkademik: ta,
+                    semester: sem,
+                    nilaiTugas: null,
+                    nilaiUts: null,
+                    nilaiUas: null,
+                    nilaiAkhir: 0,
+                    grade: 'E',
+                    bobot: 0,
+                    statusNilai: 'kosong',
+                    _isKosong: true,
+                });
+            }
+        }
+        transkripList.sort((a, b) => {
+            var _a, _b;
+            const taCmp = (a.tahunAkademik || '').localeCompare(b.tahunAkademik || '');
+            if (taCmp !== 0)
+                return taCmp;
+            const semOrder = { ganjil: 0, genap: 1 };
+            return ((_a = semOrder[a.semester]) !== null && _a !== void 0 ? _a : 0) - ((_b = semOrder[b.semester]) !== null && _b !== void 0 ? _b : 0);
+        });
+        const perSemester = {};
+        for (const n of transkripList) {
+            const key = `${n.tahunAkademik}-${n.semester}`;
+            if (!perSemester[key])
+                perSemester[key] = [];
             perSemester[key].push(n);
         }
         return {
             mahasiswa,
-            nilai: nilaiList,
+            nilai: transkripList,
             perSemester,
             ipk: mahasiswa.ipk,
             totalSks: mahasiswa.totalSks,

@@ -1,0 +1,57 @@
+{
+  "kind": "collectionType",
+  "collectionName": "siakad_notifications",
+  "info": {
+    "singularName": "siakad-notification",
+    "pluralName": "siakad-notifications",
+    "displayName": "Siakad - Notifikasi",
+    "description": "Notifikasi diskusi (balasan komentar, mention)"
+  },
+  "options": {
+    "draftAndPublish": false
+  },
+  "pluginOptions": {},
+  "attributes": {
+    "type": {
+      "type": "enumeration",
+      "enum": ["comment_reply", "comment_mention"],
+      "required": true
+    },
+    "recipientMahasiswa": {
+      "type": "relation",
+      "relation": "manyToOne",
+      "target": "plugin::siakad.mahasiswa"
+    },
+    "recipientDosen": {
+      "type": "relation",
+      "relation": "manyToOne",
+      "target": "plugin::siakad.dosen"
+    },
+    "materiAjar": {
+      "type": "relation",
+      "relation": "manyToOne",
+      "target": "plugin::siakad.materi-ajar",
+      "required": true
+    },
+    "comment": {
+      "type": "relation",
+      "relation": "manyToOne",
+      "target": "plugin::siakad.materi-ajar-comment",
+      "required": true
+    },
+    "actorMahasiswa": {
+      "type": "relation",
+      "relation": "manyToOne",
+      "target": "plugin::siakad.mahasiswa"
+    },
+    "actorDosen": {
+      "type": "relation",
+      "relation": "manyToOne",
+      "target": "plugin::siakad.dosen"
+    },
+    "read": {
+      "type": "boolean",
+      "default": false
+    }
+  }
+}

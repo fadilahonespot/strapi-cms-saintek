@@ -32,6 +32,31 @@ export default ({ strapi }: { strapi: Core.Strapi }) => ({
   },
 
   /**
+   * GET /siakad/bimbingan/mahasiswa/:mahasiswaId
+   * List catatan bimbingan untuk mahasiswa (dari dosen wali)
+   */
+  async listByMahasiswa(ctx: any) {
+    const { mahasiswaId } = ctx.params;
+    const id = Number(mahasiswaId);
+    if (!id || Number.isNaN(id)) {
+      return ctx.badRequest('mahasiswaId tidak valid');
+    }
+
+    try {
+      const list = await strapi.db.query('plugin::siakad.bimbingan').findMany({
+        where: { mahasiswa: id },
+        populate: ['mahasiswa', 'dosen'],
+        orderBy: [{ tanggal: 'desc' }, { createdAt: 'desc' }],
+      });
+
+      ctx.body = { data: list };
+    } catch (error: any) {
+      strapi.log.error('[siakad:bimbingan] Error listByMahasiswa:', error);
+      ctx.throw(500, error.message || 'Gagal mengambil daftar bimbingan');
+    }
+  },
+
+  /**
    * POST /siakad/bimbingan
    * Buat catatan bimbingan. Body: dosenId, mahasiswaId, tanggal, catatan
    */
@@ -45,12 +70,16 @@ export default ({ strapi }: { strapi: Core.Strapi }) => ({
     try {
       const mahasiswa = await strapi.db.query('plugin::siakad.mahasiswa').findOne({
         where: { id: mahasiswaId },
+        populate: ['dosenWali'],
       });
       if (!mahasiswa) return ctx.notFound('Mahasiswa tidak ditemukan');
 
       const raw = mahasiswa as any;
       const currentDosenWaliId = raw.dosenWali?.id ?? raw.dosenWali;
-      if (currentDosenWaliId == null || Number(currentDosenWaliId) !== Number(dosenId)) {
+      if (currentDosenWaliId == null) {
+        return ctx.forbidden('Mahasiswa ini belum memiliki dosen wali. Atur dosen wali di data mahasiswa terlebih dahulu.');
+      }
+      if (Number(currentDosenWaliId) !== Number(dosenId)) {
         return ctx.forbidden('Mahasiswa ini bukan bimbingan Anda');
       }
 

@@ -29,6 +29,29 @@ exports.default = ({ strapi }) => ({
         }
     },
     /**
+     * GET /siakad/bimbingan/mahasiswa/:mahasiswaId
+     * List catatan bimbingan untuk mahasiswa (dari dosen wali)
+     */
+    async listByMahasiswa(ctx) {
+        const { mahasiswaId } = ctx.params;
+        const id = Number(mahasiswaId);
+        if (!id || Number.isNaN(id)) {
+            return ctx.badRequest('mahasiswaId tidak valid');
+        }
+        try {
+            const list = await strapi.db.query('plugin::siakad.bimbingan').findMany({
+                where: { mahasiswa: id },
+                populate: ['mahasiswa', 'dosen'],
+                orderBy: [{ tanggal: 'desc' }, { createdAt: 'desc' }],
+            });
+            ctx.body = { data: list };
+        }
+        catch (error) {
+            strapi.log.error('[siakad:bimbingan] Error listByMahasiswa:', error);
+            ctx.throw(500, error.message || 'Gagal mengambil daftar bimbingan');
+        }
+    },
+    /**
      * POST /siakad/bimbingan
      * Buat catatan bimbingan. Body: dosenId, mahasiswaId, tanggal, catatan
      */
@@ -41,12 +64,16 @@ exports.default = ({ strapi }) => ({
         try {
             const mahasiswa = await strapi.db.query('plugin::siakad.mahasiswa').findOne({
                 where: { id: mahasiswaId },
+                populate: ['dosenWali'],
             });
             if (!mahasiswa)
                 return ctx.notFound('Mahasiswa tidak ditemukan');
             const raw = mahasiswa;
             const currentDosenWaliId = (_b = (_a = raw.dosenWali) === null || _a === void 0 ? void 0 : _a.id) !== null && _b !== void 0 ? _b : raw.dosenWali;
-            if (currentDosenWaliId == null || Number(currentDosenWaliId) !== Number(dosenId)) {
+            if (currentDosenWaliId == null) {
+                return ctx.forbidden('Mahasiswa ini belum memiliki dosen wali. Atur dosen wali di data mahasiswa terlebih dahulu.');
+            }
+            if (Number(currentDosenWaliId) !== Number(dosenId)) {
                 return ctx.forbidden('Mahasiswa ini bukan bimbingan Anda');
             }
             const entry = await strapi.db.query('plugin::siakad.bimbingan').create({

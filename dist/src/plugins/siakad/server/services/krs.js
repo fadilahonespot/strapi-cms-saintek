@@ -473,6 +473,7 @@ exports.default = ({ strapi }) => ({
             orderBy: [
                 { tahunAkademik: 'desc' },
                 { semester: 'desc' },
+                { createdAt: 'desc' }, // Terbaru ke terlama berdasarkan tanggal pengajuan
             ],
         });
     },

@@ -12,7 +12,12 @@ export default ({ strapi }: { strapi: Core.Strapi }) => ({
   async findByNim(nim: string) {
     return await strapi.db.query('plugin::siakad.mahasiswa').findOne({
       where: { nim },
-      populate: ['program', 'dosenWali', 'user', 'foto'],
+      populate: {
+        program: true,
+        dosenWali: true,
+        user: true,
+        foto: true,
+      },
     });
   },
 

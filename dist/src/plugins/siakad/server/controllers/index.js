@@ -18,6 +18,12 @@ const dosen_1 = __importDefault(require("./dosen"));
 const bimbingan_1 = __importDefault(require("./bimbingan"));
 const absensi_1 = __importDefault(require("./absensi"));
 const materi_ajar_1 = __importDefault(require("./materi-ajar"));
+const materi_ajar_progress_1 = __importDefault(require("./materi-ajar-progress"));
+const materi_ajar_comment_1 = __importDefault(require("./materi-ajar-comment"));
+const materi_ajar_bookmark_1 = __importDefault(require("./materi-ajar-bookmark"));
+const materi_ajar_rating_1 = __importDefault(require("./materi-ajar-rating"));
+const materi_ajar_download_1 = __importDefault(require("./materi-ajar-download"));
+const siakad_notification_1 = __importDefault(require("./siakad-notification"));
 exports.default = {
     mahasiswa: mahasiswa_1.default,
     nilai: nilai_1.default,
@@ -30,4 +36,10 @@ exports.default = {
     bimbingan: bimbingan_1.default,
     absensi: absensi_1.default,
     'materi-ajar': materi_ajar_1.default,
+    'materi-ajar-progress': materi_ajar_progress_1.default,
+    'materi-ajar-comment': materi_ajar_comment_1.default,
+    'materi-ajar-bookmark': materi_ajar_bookmark_1.default,
+    'materi-ajar-rating': materi_ajar_rating_1.default,
+    'materi-ajar-download': materi_ajar_download_1.default,
+    'siakad-notification': siakad_notification_1.default,
 };

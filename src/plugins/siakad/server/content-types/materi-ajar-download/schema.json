@@ -1,0 +1,35 @@
+{
+  "kind": "collectionType",
+  "collectionName": "siakad_materi_ajar_downloads",
+  "info": {
+    "singularName": "materi-ajar-download",
+    "pluralName": "materi-ajar-downloads",
+    "displayName": "Siakad - Materi Ajar Download",
+    "description": "Riwayat download materi ajar oleh mahasiswa"
+  },
+  "options": {
+    "draftAndPublish": false
+  },
+  "pluginOptions": {},
+  "attributes": {
+    "materiAjar": {
+      "type": "relation",
+      "relation": "manyToOne",
+      "target": "plugin::siakad.materi-ajar",
+      "required": true
+    },
+    "mahasiswa": {
+      "type": "relation",
+      "relation": "manyToOne",
+      "target": "plugin::siakad.mahasiswa",
+      "required": true
+    },
+    "downloadedAt": {
+      "type": "datetime",
+      "required": true
+    },
+    "fileUrl": {
+      "type": "string"
+    }
+  }
+}

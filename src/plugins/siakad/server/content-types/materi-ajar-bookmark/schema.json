@@ -1,0 +1,28 @@
+{
+  "kind": "collectionType",
+  "collectionName": "siakad_materi_ajar_bookmarks",
+  "info": {
+    "singularName": "materi-ajar-bookmark",
+    "pluralName": "materi-ajar-bookmarks",
+    "displayName": "Siakad - Materi Ajar Bookmark",
+    "description": "Bookmark materi ajar oleh mahasiswa"
+  },
+  "options": {
+    "draftAndPublish": false
+  },
+  "pluginOptions": {},
+  "attributes": {
+    "mahasiswa": {
+      "type": "relation",
+      "relation": "manyToOne",
+      "target": "plugin::siakad.mahasiswa",
+      "required": true
+    },
+    "materiAjar": {
+      "type": "relation",
+      "relation": "manyToOne",
+      "target": "plugin::siakad.materi-ajar",
+      "required": true
+    }
+  }
+}

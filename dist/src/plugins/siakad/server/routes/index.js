@@ -240,6 +240,15 @@ exports.default = {
                 },
             },
             {
+                method: 'GET',
+                path: '/bimbingan/mahasiswa/:mahasiswaId',
+                handler: 'bimbingan.listByMahasiswa',
+                config: {
+                    policies: [],
+                    auth: false,
+                },
+            },
+            {
                 method: 'POST',
                 path: '/bimbingan',
                 handler: 'bimbingan.create',
@@ -295,6 +304,15 @@ exports.default = {
             },
             {
                 method: 'GET',
+                path: '/dosen/:dosenId/nilai-history',
+                handler: 'dosen.getNilaiHistory',
+                config: {
+                    policies: [],
+                    auth: false,
+                },
+            },
+            {
+                method: 'GET',
                 path: '/dosen/:dosenId/laporan-mengajar',
                 handler: 'dosen.getLaporanMengajar',
                 config: {
@@ -322,6 +340,15 @@ exports.default = {
             },
             {
                 method: 'GET',
+                path: '/dosen/:dosenId/materi-ajar/jadwal',
+                handler: 'materi-ajar.listJadwal',
+                config: {
+                    policies: [],
+                    auth: false,
+                },
+            },
+            {
+                method: 'GET',
                 path: '/dosen/:dosenId/materi-ajar',
                 handler: 'materi-ajar.list',
                 config: {
@@ -333,6 +360,15 @@ exports.default = {
                 method: 'POST',
                 path: '/dosen/:dosenId/materi-ajar',
                 handler: 'materi-ajar.create',
+                config: {
+                    policies: [],
+                    auth: false,
+                },
+            },
+            {
+                method: 'PUT',
+                path: '/dosen/:dosenId/materi-ajar/:materiAjarId',
+                handler: 'materi-ajar.update',
                 config: {
                     policies: [],
                     auth: false,
@@ -376,6 +412,33 @@ exports.default = {
                 },
             },
             {
+                method: 'POST',
+                path: '/mahasiswa/:mahasiswaId/materi-ajar/:materiAjarId/mark-read',
+                handler: 'materi-ajar-progress.markRead',
+                config: {
+                    policies: [],
+                    auth: false,
+                },
+            },
+            {
+                method: 'GET',
+                path: '/mahasiswa/:mahasiswaId/materi-ajar/progress',
+                handler: 'materi-ajar-progress.getProgress',
+                config: {
+                    policies: [],
+                    auth: false,
+                },
+            },
+            {
+                method: 'GET',
+                path: '/mahasiswa/:mahasiswaId/materi-ajar/:materiAjarId/progress',
+                handler: 'materi-ajar-progress.getProgressByMateri',
+                config: {
+                    policies: [],
+                    auth: false,
+                },
+            },
+            {
                 method: 'GET',
                 path: '/mahasiswa/:mahasiswaId/absensi',
                 handler: 'absensi.listByMahasiswa',
@@ -383,6 +446,141 @@ exports.default = {
                     policies: [],
                     auth: false,
                 },
+            },
+            // ==================== MATERI AJAR STATS (rating + diskusi count) ====================
+            {
+                method: 'GET',
+                path: '/materi-ajar/stats',
+                handler: 'materi-ajar.stats',
+                config: { policies: [], auth: false },
+            },
+            // ==================== MATERI AJAR COMMENTS ====================
+            {
+                method: 'GET',
+                path: '/materi-ajar/:materiAjarId/comments',
+                handler: 'materi-ajar-comment.list',
+                config: {
+                    policies: [],
+                    auth: false,
+                },
+            },
+            {
+                method: 'GET',
+                path: '/materi-ajar/:materiAjarId/mentionables',
+                handler: 'materi-ajar.mentionables',
+                config: { policies: [], auth: false },
+            },
+            {
+                method: 'POST',
+                path: '/mahasiswa/:mahasiswaId/materi-ajar/:materiAjarId/comments',
+                handler: 'materi-ajar-comment.createByMahasiswa',
+                config: {
+                    policies: [],
+                    auth: false,
+                },
+            },
+            {
+                method: 'POST',
+                path: '/dosen/:dosenId/materi-ajar/:materiAjarId/comments',
+                handler: 'materi-ajar-comment.createByDosen',
+                config: {
+                    policies: [],
+                    auth: false,
+                },
+            },
+            // ==================== MATERI AJAR BOOKMARK ====================
+            {
+                method: 'GET',
+                path: '/mahasiswa/:mahasiswaId/materi-ajar/bookmarks',
+                handler: 'materi-ajar-bookmark.list',
+                config: { policies: [], auth: false },
+            },
+            {
+                method: 'GET',
+                path: '/mahasiswa/:mahasiswaId/materi-ajar/bookmark-ids',
+                handler: 'materi-ajar-bookmark.ids',
+                config: { policies: [], auth: false },
+            },
+            {
+                method: 'POST',
+                path: '/mahasiswa/:mahasiswaId/materi-ajar/:materiAjarId/bookmark',
+                handler: 'materi-ajar-bookmark.toggle',
+                config: { policies: [], auth: false },
+            },
+            // ==================== MATERI AJAR RATING ====================
+            {
+                method: 'POST',
+                path: '/mahasiswa/:mahasiswaId/materi-ajar/:materiAjarId/rating',
+                handler: 'materi-ajar-rating.submit',
+                config: { policies: [], auth: false },
+            },
+            {
+                method: 'GET',
+                path: '/materi-ajar/:materiAjarId/rating',
+                handler: 'materi-ajar-rating.getByMateri',
+                config: { policies: [], auth: false },
+            },
+            {
+                method: 'GET',
+                path: '/mahasiswa/:mahasiswaId/materi-ajar/:materiAjarId/rating',
+                handler: 'materi-ajar-rating.myRating',
+                config: { policies: [], auth: false },
+            },
+            // ==================== MATERI AJAR DOWNLOAD ====================
+            {
+                method: 'POST',
+                path: '/mahasiswa/:mahasiswaId/materi-ajar/:materiAjarId/download-log',
+                handler: 'materi-ajar-download.log',
+                config: { policies: [], auth: false },
+            },
+            {
+                method: 'GET',
+                path: '/mahasiswa/:mahasiswaId/materi-ajar/downloads',
+                handler: 'materi-ajar-download.list',
+                config: { policies: [], auth: false },
+            },
+            {
+                method: 'GET',
+                path: '/mahasiswa/:mahasiswaId/materi-ajar/downloaded-ids',
+                handler: 'materi-ajar-download.materiIds',
+                config: { policies: [], auth: false },
+            },
+            // ==================== NOTIFIKASI (diskusi: balasan & mention) ====================
+            {
+                method: 'GET',
+                path: '/mahasiswa/:mahasiswaId/notifications',
+                handler: 'siakad-notification.listForMahasiswa',
+                config: { policies: [], auth: false },
+            },
+            {
+                method: 'PATCH',
+                path: '/mahasiswa/:mahasiswaId/notifications/:id/read',
+                handler: 'siakad-notification.markReadMahasiswa',
+                config: { policies: [], auth: false },
+            },
+            {
+                method: 'PATCH',
+                path: '/mahasiswa/:mahasiswaId/notifications/read-all',
+                handler: 'siakad-notification.markAllReadMahasiswa',
+                config: { policies: [], auth: false },
+            },
+            {
+                method: 'GET',
+                path: '/dosen/:dosenId/notifications',
+                handler: 'siakad-notification.listForDosen',
+                config: { policies: [], auth: false },
+            },
+            {
+                method: 'PATCH',
+                path: '/dosen/:dosenId/notifications/:id/read',
+                handler: 'siakad-notification.markReadDosen',
+                config: { policies: [], auth: false },
+            },
+            {
+                method: 'PATCH',
+                path: '/dosen/:dosenId/notifications/read-all',
+                handler: 'siakad-notification.markAllReadDosen',
+                config: { policies: [], auth: false },
             },
             // ==================== CONFIG ====================
             {

@@ -1,0 +1,37 @@
+{
+  "kind": "collectionType",
+  "collectionName": "siakad_materi_ajar_ratings",
+  "info": {
+    "singularName": "materi-ajar-rating",
+    "pluralName": "materi-ajar-ratings",
+    "displayName": "Siakad - Materi Ajar Rating",
+    "description": "Rating dan feedback materi ajar oleh mahasiswa"
+  },
+  "options": {
+    "draftAndPublish": false
+  },
+  "pluginOptions": {},
+  "attributes": {
+    "materiAjar": {
+      "type": "relation",
+      "relation": "manyToOne",
+      "target": "plugin::siakad.materi-ajar",
+      "required": true
+    },
+    "mahasiswa": {
+      "type": "relation",
+      "relation": "manyToOne",
+      "target": "plugin::siakad.mahasiswa",
+      "required": true
+    },
+    "rating": {
+      "type": "integer",
+      "min": 1,
+      "max": 5,
+      "required": true
+    },
+    "feedback": {
+      "type": "text"
+    }
+  }
+}

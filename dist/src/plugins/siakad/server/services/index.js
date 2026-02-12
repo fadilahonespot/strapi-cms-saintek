@@ -11,9 +11,11 @@ const mahasiswa_1 = __importDefault(require("./mahasiswa"));
 const nilai_1 = __importDefault(require("./nilai"));
 const krs_1 = __importDefault(require("./krs"));
 const matakuliah_1 = __importDefault(require("./matakuliah"));
+const semester_1 = __importDefault(require("./semester"));
 exports.default = {
     mahasiswa: mahasiswa_1.default,
     nilai: nilai_1.default,
     krs: krs_1.default,
     matakuliah: matakuliah_1.default,
+    semester: semester_1.default,
 };

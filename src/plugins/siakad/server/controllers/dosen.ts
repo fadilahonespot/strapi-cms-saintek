@@ -274,6 +274,8 @@ export default ({ strapi }: { strapi: Core.Strapi }) => ({
   /**
    * GET /siakad/dosen/:dosenId/nilai-input
    * List mahasiswa + nilai existing untuk input nilai. Query: jadwalId (wajib)
+   * Hanya menampilkan nilai yang statusNilai != 'final' atau belum ada nilai.
+   * Return deadlineNilai, isLewatDeadline untuk informasi batas pengisian.
    */
   async getNilaiInputList(ctx: any) {
     const { dosenId } = ctx.params;
@@ -289,6 +291,10 @@ export default ({ strapi }: { strapi: Core.Strapi }) => ({
       if (!jadwal) return ctx.forbidden('Jadwal tidak ditemukan atau bukan kelas Anda');
 
       const jadwalData = jadwal as any;
+      const semesterService = strapi.plugin('siakad').service('semester') as { getSemesterInfo: (ta: string, sem: string) => { deadlineFormatted: string; isLewatDeadline: boolean } | null };
+      const semesterInfo = semesterService.getSemesterInfo(jadwalData.tahunAkademik, jadwalData.semester);
+      const deadlineNilai = semesterInfo?.deadlineFormatted ?? null;
+      const isLewatDeadline = semesterInfo?.isLewatDeadline ?? false;
       const krsList = await strapi.db.query('plugin::siakad.krs').findMany({
         where: { jadwal: jadwalId, statusKrs: 'approved' },
         populate: ['mahasiswa'],
@@ -306,13 +312,107 @@ export default ({ strapi }: { strapi: Core.Strapi }) => ({
             semester: jadwalData.semester,
           },
         });
-        rows.push({
-          mahasiswa: krs.mahasiswa,
-          matakuliah: jadwalData.matakuliah,
-          tahunAkademik: jadwalData.tahunAkademik,
-          semester: jadwalData.semester,
-          nilai: nilai || null,
+        
+        // Hanya tambahkan ke list jika nilai belum final atau belum ada nilai
+        if (!nilai || (nilai as any).statusNilai !== 'final') {
+          rows.push({
+            mahasiswa: krs.mahasiswa,
+            matakuliah: jadwalData.matakuliah,
+            tahunAkademik: jadwalData.tahunAkademik,
+            semester: jadwalData.semester,
+            nilai: nilai || null,
+          });
+        }
+      }
+
+      ctx.body = {
+        data: {
+          jadwal: {
+            id: jadwalData.id,
+            displayName: jadwalData.displayName,
+            matakuliah: jadwalData.matakuliah,
+            tahunAkademik: jadwalData.tahunAkademik,
+            semester: jadwalData.semester,
+          },
+          deadlineNilai,
+          isLewatDeadline,
+          rows,
+        },
+      };
+    } catch (error: any) {
+      strapi.log.error('[siakad:dosen] Error getNilaiInputList:', error);
+      ctx.throw(500, error.message || 'Gagal mengambil data nilai');
+    }
+  },
+
+  /**
+   * GET /siakad/dosen/:dosenId/nilai-history
+   * List nilai final (history) termasuk nilai kosong (belum diisi, deadline terlewat)
+   */
+  async getNilaiHistory(ctx: any) {
+    const { dosenId } = ctx.params;
+    const { jadwalId } = ctx.query;
+
+    if (!jadwalId) return ctx.badRequest('jadwalId wajib diisi');
+
+    try {
+      const jadwal = await strapi.db.query('plugin::siakad.jadwal').findOne({
+        where: { id: jadwalId, dosen: dosenId, publishedAt: { $notNull: true } },
+        populate: ['matakuliah'],
+      });
+      if (!jadwal) return ctx.forbidden('Jadwal tidak ditemukan atau bukan kelas Anda');
+
+      const jadwalData = jadwal as any;
+      const ta = jadwalData.tahunAkademik;
+      const sem = jadwalData.semester;
+      const semesterService = strapi.plugin('siakad').service('semester') as { isPastDeadlineNilai: (ta: string, sem: string) => boolean };
+      const isLewatDeadline = semesterService.isPastDeadlineNilai(ta, sem);
+
+      const krsList = await strapi.db.query('plugin::siakad.krs').findMany({
+        where: { jadwal: jadwalId, statusKrs: 'approved' },
+        populate: ['mahasiswa'],
+      });
+
+      const rows = [];
+      for (const krs of krsList as any[]) {
+        const mhsId = krs.mahasiswa?.id ?? krs.mahasiswa;
+        const mkId = jadwalData.matakuliah?.id ?? jadwalData.matakuliah;
+        const nilai = await strapi.db.query('plugin::siakad.nilai').findOne({
+          where: {
+            mahasiswa: mhsId,
+            matakuliah: mkId,
+            tahunAkademik: ta,
+            semester: sem,
+            statusNilai: 'final',
+          },
         });
+
+        if (nilai) {
+          rows.push({
+            mahasiswa: krs.mahasiswa,
+            matakuliah: jadwalData.matakuliah,
+            tahunAkademik: ta,
+            semester: sem,
+            nilai,
+          });
+        } else if (isLewatDeadline) {
+          rows.push({
+            mahasiswa: krs.mahasiswa,
+            matakuliah: jadwalData.matakuliah,
+            tahunAkademik: ta,
+            semester: sem,
+            nilai: {
+              nilaiTugas: null,
+              nilaiUts: null,
+              nilaiUas: null,
+              nilaiAkhir: 0,
+              grade: 'E',
+              bobot: 0,
+              statusNilai: 'kosong',
+              _isKosong: true,
+            },
+          });
+        }
       }
 
       ctx.body = {
@@ -328,8 +428,8 @@ export default ({ strapi }: { strapi: Core.Strapi }) => ({
         },
       };
     } catch (error: any) {
-      strapi.log.error('[siakad:dosen] Error getNilaiInputList:', error);
-      ctx.throw(500, error.message || 'Gagal mengambil data nilai');
+      strapi.log.error('[siakad:dosen] Error getNilaiHistory:', error);
+      ctx.throw(500, error.message || 'Gagal mengambil history nilai');
     }
   },
 
@@ -344,6 +444,13 @@ export default ({ strapi }: { strapi: Core.Strapi }) => ({
 
     if (!mahasiswaId || !matakuliahId || !tahunAkademik || !semester) {
       return ctx.badRequest('mahasiswaId, matakuliahId, tahunAkademik, semester wajib diisi');
+    }
+
+    const semesterService = strapi.plugin('siakad').service('semester') as { isPastDeadlineNilai: (ta: string, sem: string) => boolean };
+    if (semesterService.isPastDeadlineNilai(tahunAkademik, semester)) {
+      return ctx.forbidden(
+        'Batas waktu pengisian nilai telah berakhir. Nilai yang belum diisi akan tercatat kosong.'
+      );
     }
 
     try {
@@ -377,6 +484,11 @@ export default ({ strapi }: { strapi: Core.Strapi }) => ({
           semester,
         },
       });
+
+      // Cegah update jika nilai sudah final
+      if (existing && (existing as any).statusNilai === 'final') {
+        return ctx.forbidden('Nilai sudah final dan tidak dapat diubah. Silakan lihat di history nilai.');
+      }
 
       const ex = existing as any;
       const payload: any = {

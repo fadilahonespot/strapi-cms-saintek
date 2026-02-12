@@ -1,0 +1,53 @@
+{
+  "kind": "collectionType",
+  "collectionName": "siakad_materi_ajar_comments",
+  "info": {
+    "singularName": "materi-ajar-comment",
+    "pluralName": "materi-ajar-comments",
+    "displayName": "Siakad - Materi Ajar Comment",
+    "description": "Komentar dan diskusi per materi ajar"
+  },
+  "options": {
+    "draftAndPublish": false
+  },
+  "pluginOptions": {},
+  "attributes": {
+    "materiAjar": {
+      "type": "relation",
+      "relation": "manyToOne",
+      "target": "plugin::siakad.materi-ajar",
+      "required": true
+    },
+    "mahasiswa": {
+      "type": "relation",
+      "relation": "manyToOne",
+      "target": "plugin::siakad.mahasiswa"
+    },
+    "dosen": {
+      "type": "relation",
+      "relation": "manyToOne",
+      "target": "plugin::siakad.dosen"
+    },
+    "content": {
+      "type": "text",
+      "required": true
+    },
+    "parentComment": {
+      "type": "relation",
+      "relation": "manyToOne",
+      "target": "plugin::siakad.materi-ajar-comment"
+    },
+    "mentionedMahasiswa": {
+      "type": "relation",
+      "relation": "manyToMany",
+      "target": "plugin::siakad.mahasiswa",
+      "description": "Mahasiswa yang di-mention (@)"
+    },
+    "mentionedDosen": {
+      "type": "relation",
+      "relation": "manyToMany",
+      "target": "plugin::siakad.dosen",
+      "description": "Dosen yang di-mention (@)"
+    }
+  }
+}

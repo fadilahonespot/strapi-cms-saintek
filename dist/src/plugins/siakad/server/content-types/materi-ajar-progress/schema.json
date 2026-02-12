@@ -1,0 +1,48 @@
+{
+    "kind": "collectionType",
+    "collectionName": "siakad_materi_ajar_progresses",
+    "info": {
+        "singularName": "materi-ajar-progress",
+        "pluralName": "materi-ajar-progresses",
+        "displayName": "Siakad - Materi Ajar Progress",
+        "description": "Progress tracking untuk mahasiswa membaca materi ajar"
+    },
+    "options": {
+        "draftAndPublish": false
+    },
+    "pluginOptions": {},
+    "attributes": {
+        "mahasiswa": {
+            "type": "relation",
+            "relation": "manyToOne",
+            "target": "plugin::siakad.mahasiswa",
+            "required": true
+        },
+        "materiAjar": {
+            "type": "relation",
+            "relation": "manyToOne",
+            "target": "plugin::siakad.materi-ajar",
+            "required": true
+        },
+        "status": {
+            "type": "enumeration",
+            "enum": ["unread", "reading", "completed"],
+            "required": true,
+            "default": "unread"
+        },
+        "progress": {
+            "type": "integer",
+            "min": 0,
+            "max": 100,
+            "default": 0
+        },
+        "lastAccessed": {
+            "type": "datetime"
+        },
+        "timeSpent": {
+            "type": "integer",
+            "default": 0,
+            "description": "Waktu yang dihabiskan dalam detik"
+        }
+    }
+}

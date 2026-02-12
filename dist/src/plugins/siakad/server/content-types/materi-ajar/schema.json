@@ -48,6 +48,29 @@
             "multiple": false,
             "required": false,
             "allowedTypes": ["files"]
+        },
+        "videoUrl": {
+            "type": "string",
+            "maxLength": 500
+        },
+        "embedCode": {
+            "type": "text"
+        },
+        "relatedTasks": {
+            "type": "relation",
+            "relation": "manyToMany",
+            "target": "plugin::siakad.materi-ajar",
+            "mappedBy": "relatedMateri"
+        },
+        "relatedMateri": {
+            "type": "relation",
+            "relation": "manyToMany",
+            "target": "plugin::siakad.materi-ajar",
+            "inversedBy": "relatedTasks"
+        },
+        "tampilkanKeMahasiswa": {
+            "type": "boolean",
+            "default": true
         }
     }
 }

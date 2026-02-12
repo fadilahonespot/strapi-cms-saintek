@@ -1752,6 +1752,7 @@ export interface PluginSiakadMateriAjar extends Struct.CollectionTypeSchema {
     createdBy: Schema.Attribute.Relation<'oneToOne', 'admin::user'> &
       Schema.Attribute.Private;
     deskripsi: Schema.Attribute.Text;
+    embedCode: Schema.Attribute.Text;
     file: Schema.Attribute.Media<'files'>;
     jadwal: Schema.Attribute.Relation<'manyToOne', 'plugin::siakad.jadwal'> &
       Schema.Attribute.Required;
@@ -1781,7 +1782,255 @@ export interface PluginSiakadMateriAjar extends Struct.CollectionTypeSchema {
         number
       >;
     publishedAt: Schema.Attribute.DateTime;
+    relatedMateri: Schema.Attribute.Relation<
+      'manyToMany',
+      'plugin::siakad.materi-ajar'
+    >;
+    relatedTasks: Schema.Attribute.Relation<
+      'manyToMany',
+      'plugin::siakad.materi-ajar'
+    >;
+    tampilkanKeMahasiswa: Schema.Attribute.Boolean &
+      Schema.Attribute.DefaultTo<true>;
     tanggal: Schema.Attribute.Date;
+    updatedAt: Schema.Attribute.DateTime;
+    updatedBy: Schema.Attribute.Relation<'oneToOne', 'admin::user'> &
+      Schema.Attribute.Private;
+    videoUrl: Schema.Attribute.String &
+      Schema.Attribute.SetMinMaxLength<{
+        maxLength: 500;
+      }>;
+  };
+}
+
+export interface PluginSiakadMateriAjarBookmark
+  extends Struct.CollectionTypeSchema {
+  collectionName: 'siakad_materi_ajar_bookmarks';
+  info: {
+    description: 'Bookmark materi ajar oleh mahasiswa';
+    displayName: 'Siakad - Materi Ajar Bookmark';
+    pluralName: 'materi-ajar-bookmarks';
+    singularName: 'materi-ajar-bookmark';
+  };
+  options: {
+    draftAndPublish: false;
+  };
+  attributes: {
+    createdAt: Schema.Attribute.DateTime;
+    createdBy: Schema.Attribute.Relation<'oneToOne', 'admin::user'> &
+      Schema.Attribute.Private;
+    locale: Schema.Attribute.String & Schema.Attribute.Private;
+    localizations: Schema.Attribute.Relation<
+      'oneToMany',
+      'plugin::siakad.materi-ajar-bookmark'
+    > &
+      Schema.Attribute.Private;
+    mahasiswa: Schema.Attribute.Relation<
+      'manyToOne',
+      'plugin::siakad.mahasiswa'
+    > &
+      Schema.Attribute.Required;
+    materiAjar: Schema.Attribute.Relation<
+      'manyToOne',
+      'plugin::siakad.materi-ajar'
+    > &
+      Schema.Attribute.Required;
+    publishedAt: Schema.Attribute.DateTime;
+    updatedAt: Schema.Attribute.DateTime;
+    updatedBy: Schema.Attribute.Relation<'oneToOne', 'admin::user'> &
+      Schema.Attribute.Private;
+  };
+}
+
+export interface PluginSiakadMateriAjarComment
+  extends Struct.CollectionTypeSchema {
+  collectionName: 'siakad_materi_ajar_comments';
+  info: {
+    description: 'Komentar dan diskusi per materi ajar';
+    displayName: 'Siakad - Materi Ajar Comment';
+    pluralName: 'materi-ajar-comments';
+    singularName: 'materi-ajar-comment';
+  };
+  options: {
+    draftAndPublish: false;
+  };
+  attributes: {
+    content: Schema.Attribute.Text & Schema.Attribute.Required;
+    createdAt: Schema.Attribute.DateTime;
+    createdBy: Schema.Attribute.Relation<'oneToOne', 'admin::user'> &
+      Schema.Attribute.Private;
+    dosen: Schema.Attribute.Relation<'manyToOne', 'plugin::siakad.dosen'>;
+    locale: Schema.Attribute.String & Schema.Attribute.Private;
+    localizations: Schema.Attribute.Relation<
+      'oneToMany',
+      'plugin::siakad.materi-ajar-comment'
+    > &
+      Schema.Attribute.Private;
+    mahasiswa: Schema.Attribute.Relation<
+      'manyToOne',
+      'plugin::siakad.mahasiswa'
+    >;
+    materiAjar: Schema.Attribute.Relation<
+      'manyToOne',
+      'plugin::siakad.materi-ajar'
+    > &
+      Schema.Attribute.Required;
+    mentionedDosen: Schema.Attribute.Relation<
+      'manyToMany',
+      'plugin::siakad.dosen'
+    >;
+    mentionedMahasiswa: Schema.Attribute.Relation<
+      'manyToMany',
+      'plugin::siakad.mahasiswa'
+    >;
+    parentComment: Schema.Attribute.Relation<
+      'manyToOne',
+      'plugin::siakad.materi-ajar-comment'
+    >;
+    publishedAt: Schema.Attribute.DateTime;
+    updatedAt: Schema.Attribute.DateTime;
+    updatedBy: Schema.Attribute.Relation<'oneToOne', 'admin::user'> &
+      Schema.Attribute.Private;
+  };
+}
+
+export interface PluginSiakadMateriAjarDownload
+  extends Struct.CollectionTypeSchema {
+  collectionName: 'siakad_materi_ajar_downloads';
+  info: {
+    description: 'Riwayat download materi ajar oleh mahasiswa';
+    displayName: 'Siakad - Materi Ajar Download';
+    pluralName: 'materi-ajar-downloads';
+    singularName: 'materi-ajar-download';
+  };
+  options: {
+    draftAndPublish: false;
+  };
+  attributes: {
+    createdAt: Schema.Attribute.DateTime;
+    createdBy: Schema.Attribute.Relation<'oneToOne', 'admin::user'> &
+      Schema.Attribute.Private;
+    downloadedAt: Schema.Attribute.DateTime & Schema.Attribute.Required;
+    fileUrl: Schema.Attribute.String;
+    locale: Schema.Attribute.String & Schema.Attribute.Private;
+    localizations: Schema.Attribute.Relation<
+      'oneToMany',
+      'plugin::siakad.materi-ajar-download'
+    > &
+      Schema.Attribute.Private;
+    mahasiswa: Schema.Attribute.Relation<
+      'manyToOne',
+      'plugin::siakad.mahasiswa'
+    > &
+      Schema.Attribute.Required;
+    materiAjar: Schema.Attribute.Relation<
+      'manyToOne',
+      'plugin::siakad.materi-ajar'
+    > &
+      Schema.Attribute.Required;
+    publishedAt: Schema.Attribute.DateTime;
+    updatedAt: Schema.Attribute.DateTime;
+    updatedBy: Schema.Attribute.Relation<'oneToOne', 'admin::user'> &
+      Schema.Attribute.Private;
+  };
+}
+
+export interface PluginSiakadMateriAjarProgress
+  extends Struct.CollectionTypeSchema {
+  collectionName: 'siakad_materi_ajar_progresses';
+  info: {
+    description: 'Progress tracking untuk mahasiswa membaca materi ajar';
+    displayName: 'Siakad - Materi Ajar Progress';
+    pluralName: 'materi-ajar-progresses';
+    singularName: 'materi-ajar-progress';
+  };
+  options: {
+    draftAndPublish: false;
+  };
+  attributes: {
+    createdAt: Schema.Attribute.DateTime;
+    createdBy: Schema.Attribute.Relation<'oneToOne', 'admin::user'> &
+      Schema.Attribute.Private;
+    lastAccessed: Schema.Attribute.DateTime;
+    locale: Schema.Attribute.String & Schema.Attribute.Private;
+    localizations: Schema.Attribute.Relation<
+      'oneToMany',
+      'plugin::siakad.materi-ajar-progress'
+    > &
+      Schema.Attribute.Private;
+    mahasiswa: Schema.Attribute.Relation<
+      'manyToOne',
+      'plugin::siakad.mahasiswa'
+    > &
+      Schema.Attribute.Required;
+    materiAjar: Schema.Attribute.Relation<
+      'manyToOne',
+      'plugin::siakad.materi-ajar'
+    > &
+      Schema.Attribute.Required;
+    progress: Schema.Attribute.Integer &
+      Schema.Attribute.SetMinMax<
+        {
+          max: 100;
+          min: 0;
+        },
+        number
+      > &
+      Schema.Attribute.DefaultTo<0>;
+    publishedAt: Schema.Attribute.DateTime;
+    status: Schema.Attribute.Enumeration<['unread', 'reading', 'completed']> &
+      Schema.Attribute.Required &
+      Schema.Attribute.DefaultTo<'unread'>;
+    timeSpent: Schema.Attribute.Integer & Schema.Attribute.DefaultTo<0>;
+    updatedAt: Schema.Attribute.DateTime;
+    updatedBy: Schema.Attribute.Relation<'oneToOne', 'admin::user'> &
+      Schema.Attribute.Private;
+  };
+}
+
+export interface PluginSiakadMateriAjarRating
+  extends Struct.CollectionTypeSchema {
+  collectionName: 'siakad_materi_ajar_ratings';
+  info: {
+    description: 'Rating dan feedback materi ajar oleh mahasiswa';
+    displayName: 'Siakad - Materi Ajar Rating';
+    pluralName: 'materi-ajar-ratings';
+    singularName: 'materi-ajar-rating';
+  };
+  options: {
+    draftAndPublish: false;
+  };
+  attributes: {
+    createdAt: Schema.Attribute.DateTime;
+    createdBy: Schema.Attribute.Relation<'oneToOne', 'admin::user'> &
+      Schema.Attribute.Private;
+    feedback: Schema.Attribute.Text;
+    locale: Schema.Attribute.String & Schema.Attribute.Private;
+    localizations: Schema.Attribute.Relation<
+      'oneToMany',
+      'plugin::siakad.materi-ajar-rating'
+    > &
+      Schema.Attribute.Private;
+    mahasiswa: Schema.Attribute.Relation<
+      'manyToOne',
+      'plugin::siakad.mahasiswa'
+    > &
+      Schema.Attribute.Required;
+    materiAjar: Schema.Attribute.Relation<
+      'manyToOne',
+      'plugin::siakad.materi-ajar'
+    > &
+      Schema.Attribute.Required;
+    publishedAt: Schema.Attribute.DateTime;
+    rating: Schema.Attribute.Integer &
+      Schema.Attribute.Required &
+      Schema.Attribute.SetMinMax<
+        {
+          max: 5;
+          min: 1;
+        },
+        number
+      >;
     updatedAt: Schema.Attribute.DateTime;
     updatedBy: Schema.Attribute.Relation<'oneToOne', 'admin::user'> &
       Schema.Attribute.Private;
@@ -1874,6 +2123,61 @@ export interface PluginSiakadNilai extends Struct.CollectionTypeSchema {
       Schema.Attribute.SetMinMaxLength<{
         maxLength: 10;
       }>;
+    updatedAt: Schema.Attribute.DateTime;
+    updatedBy: Schema.Attribute.Relation<'oneToOne', 'admin::user'> &
+      Schema.Attribute.Private;
+  };
+}
+
+export interface PluginSiakadSiakadNotification
+  extends Struct.CollectionTypeSchema {
+  collectionName: 'siakad_notifications';
+  info: {
+    description: 'Notifikasi diskusi (balasan komentar, mention)';
+    displayName: 'Siakad - Notifikasi';
+    pluralName: 'siakad-notifications';
+    singularName: 'siakad-notification';
+  };
+  options: {
+    draftAndPublish: false;
+  };
+  attributes: {
+    actorDosen: Schema.Attribute.Relation<'manyToOne', 'plugin::siakad.dosen'>;
+    actorMahasiswa: Schema.Attribute.Relation<
+      'manyToOne',
+      'plugin::siakad.mahasiswa'
+    >;
+    comment: Schema.Attribute.Relation<
+      'manyToOne',
+      'plugin::siakad.materi-ajar-comment'
+    > &
+      Schema.Attribute.Required;
+    createdAt: Schema.Attribute.DateTime;
+    createdBy: Schema.Attribute.Relation<'oneToOne', 'admin::user'> &
+      Schema.Attribute.Private;
+    locale: Schema.Attribute.String & Schema.Attribute.Private;
+    localizations: Schema.Attribute.Relation<
+      'oneToMany',
+      'plugin::siakad.siakad-notification'
+    > &
+      Schema.Attribute.Private;
+    materiAjar: Schema.Attribute.Relation<
+      'manyToOne',
+      'plugin::siakad.materi-ajar'
+    > &
+      Schema.Attribute.Required;
+    publishedAt: Schema.Attribute.DateTime;
+    read: Schema.Attribute.Boolean & Schema.Attribute.DefaultTo<false>;
+    recipientDosen: Schema.Attribute.Relation<
+      'manyToOne',
+      'plugin::siakad.dosen'
+    >;
+    recipientMahasiswa: Schema.Attribute.Relation<
+      'manyToOne',
+      'plugin::siakad.mahasiswa'
+    >;
+    type: Schema.Attribute.Enumeration<['comment_reply', 'comment_mention']> &
+      Schema.Attribute.Required;
     updatedAt: Schema.Attribute.DateTime;
     updatedBy: Schema.Attribute.Relation<'oneToOne', 'admin::user'> &
       Schema.Attribute.Private;
@@ -2182,7 +2486,13 @@ declare module '@strapi/strapi' {
       'plugin::siakad.mahasiswa': PluginSiakadMahasiswa;
       'plugin::siakad.matakuliah': PluginSiakadMatakuliah;
       'plugin::siakad.materi-ajar': PluginSiakadMateriAjar;
+      'plugin::siakad.materi-ajar-bookmark': PluginSiakadMateriAjarBookmark;
+      'plugin::siakad.materi-ajar-comment': PluginSiakadMateriAjarComment;
+      'plugin::siakad.materi-ajar-download': PluginSiakadMateriAjarDownload;
+      'plugin::siakad.materi-ajar-progress': PluginSiakadMateriAjarProgress;
+      'plugin::siakad.materi-ajar-rating': PluginSiakadMateriAjarRating;
       'plugin::siakad.nilai': PluginSiakadNilai;
+      'plugin::siakad.siakad-notification': PluginSiakadSiakadNotification;
       'plugin::upload.file': PluginUploadFile;
       'plugin::upload.folder': PluginUploadFolder;
       'plugin::users-permissions.permission': PluginUsersPermissionsPermission;
