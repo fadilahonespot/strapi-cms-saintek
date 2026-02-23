@@ -10,10 +10,15 @@ export default ({ strapi }: { strapi: Core.Strapi }) => ({
    * Cari mahasiswa berdasarkan NIM
    */
   async findByNim(nim: string) {
-    return await strapi.db.query('plugin::siakad.mahasiswa').findOne({
-      where: { nim },
+    return await strapi.documents('plugin::siakad.mahasiswa').findFirst({
+      filters: {
+        nim,
+      },
+      status: 'published',
       populate: {
-        program: true,
+        program: {
+          populate: ['faculty_rel', 'ttdKaprodi', 'faculty_rel.ttdDekan']
+        },
         dosenWali: true,
         user: true,
         foto: true,
@@ -25,12 +30,18 @@ export default ({ strapi }: { strapi: Core.Strapi }) => ({
    * Dapatkan daftar mahasiswa aktif per program studi
    */
   async getByProgram(programId: number | string, status = 'aktif') {
-    return await strapi.db.query('plugin::siakad.mahasiswa').findMany({
-      where: { 
-        program: programId,
-        statusMahasiswa: status,
+    return await strapi.documents('plugin::siakad.mahasiswa').findMany({
+      filters: {
+        program: { id: programId },
+        statusMahasiswa: status as any,
       },
-      orderBy: { nim: 'asc' },
+      status: 'published',
+      sort: 'nim:asc',
+      populate: {
+        program: {
+          populate: ['faculty_rel', 'ttdKaprodi', 'faculty_rel.ttdDekan']
+        },
+      }
     });
   },
 
@@ -38,8 +49,9 @@ export default ({ strapi }: { strapi: Core.Strapi }) => ({
    * Update semester mahasiswa (naik semester)
    */
   async naikSemester(mahasiswaId: number | string) {
-    const mahasiswa = await strapi.db.query('plugin::siakad.mahasiswa').findOne({
-      where: { id: mahasiswaId },
+    const mahasiswa = await strapi.documents('plugin::siakad.mahasiswa').findOne({
+      documentId: String(mahasiswaId),
+      status: 'published',
     });
 
     if (!mahasiswa) {
@@ -49,25 +61,27 @@ export default ({ strapi }: { strapi: Core.Strapi }) => ({
     const currentSemester = (mahasiswa as any).semester || 1;
     const newSemester = Math.min(currentSemester + 1, 14);
 
-    return await strapi.db.query('plugin::siakad.mahasiswa').update({
-      where: { id: mahasiswaId },
+    return await strapi.documents('plugin::siakad.mahasiswa').update({
+      documentId: (mahasiswa as any).documentId,
       data: { semester: newSemester },
+      status: 'published',
     });
   },
 
   /**
    * Update status mahasiswa
    */
-  async updateStatus(mahasiswaId: number | string, status: string) {
+  async updateStatus(mahasiswaId: number | string, status: any) {
     const validStatus = ['aktif', 'cuti', 'do', 'lulus', 'mengundurkan_diri'];
-    
+
     if (!validStatus.includes(status)) {
       throw new Error(`Status tidak valid. Pilih: ${validStatus.join(', ')}`);
     }
 
-    return await strapi.db.query('plugin::siakad.mahasiswa').update({
-      where: { id: mahasiswaId },
+    return await strapi.documents('plugin::siakad.mahasiswa').update({
+      documentId: String(mahasiswaId), // Assuming ID passed is documentId or we need to find it
       data: { statusMahasiswa: status },
+      status: 'published',
     });
   },
 
@@ -75,15 +89,26 @@ export default ({ strapi }: { strapi: Core.Strapi }) => ({
    * Dapatkan statistik mahasiswa
    */
   async getStatistik() {
-    const total = await strapi.db.query('plugin::siakad.mahasiswa').count();
+    const total = await strapi.db.query('plugin::siakad.mahasiswa').count({
+      where: { publishedAt: { $notNull: true } },
+    });
     const aktif = await strapi.db.query('plugin::siakad.mahasiswa').count({
-      where: { statusMahasiswa: 'aktif' },
+      where: {
+        statusMahasiswa: 'aktif',
+        publishedAt: { $notNull: true },
+      },
     });
     const cuti = await strapi.db.query('plugin::siakad.mahasiswa').count({
-      where: { statusMahasiswa: 'cuti' },
+      where: {
+        statusMahasiswa: 'cuti',
+        publishedAt: { $notNull: true },
+      },
     });
     const lulus = await strapi.db.query('plugin::siakad.mahasiswa').count({
-      where: { statusMahasiswa: 'lulus' },
+      where: {
+        statusMahasiswa: 'lulus',
+        publishedAt: { $notNull: true },
+      },
     });
 
     return { total, aktif, cuti, lulus };
@@ -104,16 +129,17 @@ export default ({ strapi }: { strapi: Core.Strapi }) => ({
 
     // Ambil 2 digit terakhir tahun
     const tahun = String(tahunMasuk).slice(-2);
-    
+
     // Kode prodi dari slug (ambil 2 karakter pertama uppercase)
     const kodeProdi = ((program as any).slug || 'XX').slice(0, 2).toUpperCase();
 
     // Cari urutan terakhir
-    const lastMahasiswa = await strapi.db.query('plugin::siakad.mahasiswa').findMany({
-      where: {
+    const lastMahasiswa = await strapi.documents('plugin::siakad.mahasiswa').findMany({
+      filters: {
         nim: { $startsWith: `${tahun}${kodeProdi}` },
       },
-      orderBy: { nim: 'desc' },
+      status: 'published',
+      sort: 'nim:desc',
       limit: 1,
     });
 

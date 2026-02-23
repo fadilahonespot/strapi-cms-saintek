@@ -1,0 +1,112 @@
+{
+    "kind": "singleType",
+    "collectionName": "siakad_konfigurasi_semester",
+    "info": {
+        "singularName": "konfigurasi-semester",
+        "pluralName": "konfigurasi-semesters",
+        "displayName": "Siakad - Konfigurasi Semester",
+        "description": "Aturan pola kalender akademik: bulan & tanggal mulai, akhir semester serta deadline input nilai. Berlaku otomatis untuk semua tahun akademik."
+    },
+    "options": {
+        "draftAndPublish": false
+    },
+    "pluginOptions": {},
+    "attributes": {
+        "ganjilMulaiBulan": {
+            "type": "integer",
+            "required": true,
+            "min": 1,
+            "max": 12,
+            "default": 9,
+            "description": "Bulan dimulainya semester ganjil (1=Jan, dst). Default: 9 (September)"
+        },
+        "ganjilMulaiTanggal": {
+            "type": "integer",
+            "required": true,
+            "min": 1,
+            "max": 31,
+            "default": 1,
+            "description": "Tanggal dimulainya semester ganjil. Default: 1"
+        },
+        "ganjilAkhirBulan": {
+            "type": "integer",
+            "required": true,
+            "min": 1,
+            "max": 12,
+            "default": 1,
+            "description": "Bulan berakhirnya semester ganjil (1=Jan, dst). Default: 1 (Januari)"
+        },
+        "ganjilAkhirTanggal": {
+            "type": "integer",
+            "required": true,
+            "min": 1,
+            "max": 31,
+            "default": 31,
+            "description": "Tanggal berakhirnya semester ganjil. Default: 31"
+        },
+        "ganjilDeadlineBulan": {
+            "type": "integer",
+            "required": true,
+            "min": 1,
+            "max": 12,
+            "default": 2,
+            "description": "Bulan deadline input nilai semester ganjil. Default: 2 (Februari)"
+        },
+        "ganjilDeadlineTanggal": {
+            "type": "integer",
+            "required": true,
+            "min": 1,
+            "max": 31,
+            "default": 15,
+            "description": "Tanggal deadline input nilai semester ganjil. Default: 15"
+        },
+        "genapMulaiBulan": {
+            "type": "integer",
+            "required": true,
+            "min": 1,
+            "max": 12,
+            "default": 2,
+            "description": "Bulan dimulainya semester genap (1=Jan, dst). Default: 2 (Februari)"
+        },
+        "genapMulaiTanggal": {
+            "type": "integer",
+            "required": true,
+            "min": 1,
+            "max": 31,
+            "default": 1,
+            "description": "Tanggal dimulainya semester genap. Default: 1"
+        },
+        "genapAkhirBulan": {
+            "type": "integer",
+            "required": true,
+            "min": 1,
+            "max": 12,
+            "default": 7,
+            "description": "Bulan berakhirnya semester genap (1=Jan, dst). Default: 7 (Juli)"
+        },
+        "genapAkhirTanggal": {
+            "type": "integer",
+            "required": true,
+            "min": 1,
+            "max": 31,
+            "default": 31,
+            "description": "Tanggal berakhirnya semester genap. Default: 31"
+        },
+        "genapDeadlineBulan": {
+            "type": "integer",
+            "required": true,
+            "min": 1,
+            "max": 12,
+            "default": 8,
+            "description": "Bulan deadline input nilai semester genap. Default: 8 (Agustus)"
+        },
+        "genapDeadlineTanggal": {
+            "type": "integer",
+            "required": true,
+            "min": 1,
+            "max": 31,
+            "default": 15,
+            "description": "Tanggal deadline input nilai semester genap. Default: 15"
+        }
+    }
+}

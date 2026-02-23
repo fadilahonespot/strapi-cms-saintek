@@ -148,11 +148,11 @@ exports.default = ({ strapi }) => ({
             // Coba dengan email
             if (user.email && !mahasiswa) {
                 try {
-                    const mahasiswaList = await strapi.db.query('plugin::siakad.mahasiswa').findMany({
-                        where: {
+                    const mahasiswaList = await strapi.documents('plugin::siakad.mahasiswa').findMany({
+                        filters: {
                             email: user.email,
-                            publishedAt: { $notNull: true },
                         },
+                        status: 'published',
                         limit: 1,
                     });
                     if (mahasiswaList.length > 0) {
@@ -227,9 +227,10 @@ exports.default = ({ strapi }) => ({
             return ctx.badRequest('Tidak ada field yang diubah');
         }
         try {
-            const updated = await strapi.db.query('plugin::siakad.mahasiswa').update({
-                where: { id: mahasiswa.id },
+            const updated = await strapi.documents('plugin::siakad.mahasiswa').update({
+                documentId: mahasiswa.documentId,
                 data: allowed,
+                status: 'published',
             });
             ctx.body = { data: updated };
         }

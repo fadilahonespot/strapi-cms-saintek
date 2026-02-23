@@ -19,8 +19,13 @@
         "description": {
             "type": "text"
         },
-        "icon": {
-            "type": "string"
+        "image": {
+            "type": "media",
+            "multiple": false,
+            "required": false,
+            "allowedTypes": [
+                "images"
+            ]
         }
     }
 }

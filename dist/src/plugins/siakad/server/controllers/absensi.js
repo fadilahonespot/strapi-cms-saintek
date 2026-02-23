@@ -120,9 +120,22 @@ exports.default = ({ strapi }) => ({
         const { mahasiswaId } = ctx.params;
         const { tahunAkademik, semester, jadwalId } = ctx.query;
         try {
+            let documentId = String(mahasiswaId);
+            let mhsVersions = await strapi.db.query('plugin::siakad.mahasiswa').findMany({
+                where: { documentId },
+                select: ['id'],
+            });
+            if (mhsVersions.length === 0 && !isNaN(Number(mahasiswaId))) {
+                const mhs = await strapi.db.query('plugin::siakad.mahasiswa').findOne({
+                    where: { id: mahasiswaId },
+                    select: ['documentId'],
+                });
+                if (mhs)
+                    documentId = mhs.documentId;
+            }
             // Ambil KRS yang sudah approved untuk mahasiswa ini
             const whereKrs = {
-                mahasiswa: mahasiswaId,
+                mahasiswa: { documentId },
                 statusKrs: 'approved',
             };
             if (tahunAkademik)
@@ -138,8 +151,8 @@ exports.default = ({ strapi }) => ({
                 .filter((krs) => krs.jadwal)
                 .map((krs) => {
                 var _a, _b;
-                const jadwalId = (_b = (_a = krs.jadwal) === null || _a === void 0 ? void 0 : _a.id) !== null && _b !== void 0 ? _b : krs.jadwal;
-                return Number(jadwalId);
+                const jId = (_b = (_a = krs.jadwal) === null || _a === void 0 ? void 0 : _a.id) !== null && _b !== void 0 ? _b : krs.jadwal;
+                return Number(jId);
             })
                 .filter((id) => !isNaN(id));
             if (jadwalIds.length === 0) {
@@ -153,10 +166,8 @@ exports.default = ({ strapi }) => ({
             // Ambil semua absensi untuk mahasiswa ini di jadwal-jadwal tersebut
             const absensiList = await strapi.db.query('plugin::siakad.absensi').findMany({
                 where: {
-                    $and: [
-                        { mahasiswa: mahasiswaId },
-                        { $or: filteredJadwalIds.map((id) => ({ jadwal: id })) },
-                    ],
+                    mahasiswa: { documentId },
+                    jadwal: { $in: filteredJadwalIds }
                 },
                 populate: ['jadwal', 'jadwal.matakuliah'],
                 orderBy: [{ tanggal: 'desc' }, { createdAt: 'desc' }],

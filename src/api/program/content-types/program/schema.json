@@ -19,8 +19,86 @@
       "type": "uid",
       "targetField": "name"
     },
-    "faculty": {
+    "namaKaprodi": {
       "type": "string"
+    },
+    "nidnKaprodi": {
+      "type": "string"
+    },
+    "faculty_rel": {
+      "type": "relation",
+      "relation": "manyToOne",
+      "target": "api::faculty.faculty",
+      "inversedBy": "programs"
+    },
+    "ttdKaprodi": {
+      "type": "media",
+      "multiple": false,
+      "required": false,
+      "allowedTypes": [
+        "images"
+      ]
+    },
+    "description": {
+      "type": "text"
+    },
+    "logo": {
+      "type": "media",
+      "multiple": false,
+      "required": false,
+      "allowedTypes": [
+        "images"
+      ]
+    },
+    "visi": {
+      "type": "text"
+    },
+    "misi": {
+      "type": "richtext"
+    },
+    "akreditasi": {
+      "type": "relation",
+      "relation": "manyToOne",
+      "target": "api::accreditation.accreditation",
+      "inversedBy": "programs"
+    },
+    "gelar": {
+      "type": "string"
+    },
+    "masaStudi": {
+      "type": "string",
+      "default": "8 Semester (4 Tahun)"
+    },
+    "fotoKaprodi": {
+      "type": "media",
+      "multiple": false,
+      "required": false,
+      "allowedTypes": [
+        "images"
+      ]
+    },
+    "scholarships": {
+      "type": "relation",
+      "relation": "manyToMany",
+      "target": "api::scholarship.scholarship"
+    },
+    "partners": {
+      "type": "relation",
+      "relation": "manyToMany",
+      "target": "api::partner.partner"
+    },
+    "facilities": {
+      "type": "relation",
+      "relation": "manyToMany",
+      "target": "api::facility.facility"
+    },
+    "cover": {
+      "type": "media",
+      "multiple": false,
+      "required": false,
+      "allowedTypes": [
+        "images"
+      ]
     }
   }
 }

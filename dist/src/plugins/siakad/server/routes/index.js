@@ -229,6 +229,15 @@ exports.default = {
                     auth: false,
                 },
             },
+            {
+                method: 'PUT',
+                path: '/dosen/update-profile',
+                handler: 'dosen.updateProfile',
+                config: {
+                    policies: [],
+                    auth: false,
+                },
+            },
             // ==================== BIMBINGAN ====================
             {
                 method: 'GET',
@@ -582,11 +591,28 @@ exports.default = {
                 handler: 'siakad-notification.markAllReadDosen',
                 config: { policies: [], auth: false },
             },
-            // ==================== CONFIG ====================
             {
                 method: 'GET',
                 path: '/config/tahun-akademik',
                 handler: 'config.getTahunAkademik',
+                config: {
+                    policies: [],
+                    auth: false,
+                },
+            },
+            {
+                method: 'GET',
+                path: '/config/academic-info',
+                handler: 'config.getAcademicInfo',
+                config: {
+                    policies: [],
+                    auth: false,
+                },
+            },
+            {
+                method: 'GET',
+                path: '/config/deadline-nilai',
+                handler: 'config.getDeadlineNilai',
                 config: {
                     policies: [],
                     auth: false,

@@ -430,6 +430,50 @@ export interface AdminUser extends Struct.CollectionTypeSchema {
   };
 }
 
+export interface ApiAcademicInfoAcademicInfo extends Struct.SingleTypeSchema {
+  collectionName: 'academic_infos';
+  info: {
+    description: 'Informasi institusi untuk keperluan surat-menyurat dan dokumen formal';
+    displayName: 'Pengaturan - Informasi Akademik';
+    pluralName: 'academic-infos';
+    singularName: 'academic-info';
+  };
+  options: {
+    draftAndPublish: false;
+  };
+  attributes: {
+    alamat: Schema.Attribute.Text &
+      Schema.Attribute.DefaultTo<'Jl. Raya Kelapa Dua Wetan No.17'>;
+    createdAt: Schema.Attribute.DateTime;
+    createdBy: Schema.Attribute.Relation<'oneToOne', 'admin::user'> &
+      Schema.Attribute.Private;
+    email: Schema.Attribute.String &
+      Schema.Attribute.DefaultTo<'ahmad.fadilah7@gmail.com'>;
+    kota: Schema.Attribute.String & Schema.Attribute.DefaultTo<'Surabaya'>;
+    locale: Schema.Attribute.String & Schema.Attribute.Private;
+    localizations: Schema.Attribute.Relation<
+      'oneToMany',
+      'api::academic-info.academic-info'
+    > &
+      Schema.Attribute.Private;
+    logoUrl: Schema.Attribute.String &
+      Schema.Attribute.DefaultTo<'/Universitas_Saintek_Muhammadiyah.png'>;
+    namaKampus: Schema.Attribute.String &
+      Schema.Attribute.Required &
+      Schema.Attribute.DefaultTo<'Universitas Saintek Muhammadiyah'>;
+    namaRektor: Schema.Attribute.String;
+    nidnRektor: Schema.Attribute.String;
+    publishedAt: Schema.Attribute.DateTime;
+    telepon: Schema.Attribute.String &
+      Schema.Attribute.DefaultTo<'(021) 87755959'>;
+    updatedAt: Schema.Attribute.DateTime;
+    updatedBy: Schema.Attribute.Relation<'oneToOne', 'admin::user'> &
+      Schema.Attribute.Private;
+    website: Schema.Attribute.String &
+      Schema.Attribute.DefaultTo<'www.ahmadfadilah.com'>;
+  };
+}
+
 export interface ApiAccreditationAccreditation
   extends Struct.CollectionTypeSchema {
   collectionName: 'accreditations';
@@ -443,7 +487,7 @@ export interface ApiAccreditationAccreditation
     draftAndPublish: true;
   };
   attributes: {
-    badge: Schema.Attribute.String;
+    badge: Schema.Attribute.Media<'images'>;
     certificateUrl: Schema.Attribute.String;
     createdAt: Schema.Attribute.DateTime;
     createdBy: Schema.Attribute.Relation<'oneToOne', 'admin::user'> &
@@ -459,7 +503,9 @@ export interface ApiAccreditationAccreditation
       'api::accreditation.accreditation'
     > &
       Schema.Attribute.Private;
+    noSK: Schema.Attribute.String;
     program: Schema.Attribute.String & Schema.Attribute.Required;
+    programs: Schema.Attribute.Relation<'oneToMany', 'api::program.program'>;
     publishedAt: Schema.Attribute.DateTime;
     updatedAt: Schema.Attribute.DateTime;
     updatedBy: Schema.Attribute.Relation<'oneToOne', 'admin::user'> &
@@ -563,9 +609,11 @@ export interface ApiAnnouncementAnnouncement
       'manyToMany',
       'api::category.category'
     >;
+    cover: Schema.Attribute.Media<'images'>;
     createdAt: Schema.Attribute.DateTime;
     createdBy: Schema.Attribute.Relation<'oneToOne', 'admin::user'> &
       Schema.Attribute.Private;
+    file: Schema.Attribute.Media<'files' | 'images' | 'videos'>;
     locale: Schema.Attribute.String & Schema.Attribute.Private;
     localizations: Schema.Attribute.Relation<
       'oneToMany',
@@ -615,7 +663,6 @@ export interface ApiArticleArticle extends Struct.CollectionTypeSchema {
     createdAt: Schema.Attribute.DateTime;
     createdBy: Schema.Attribute.Relation<'oneToOne', 'admin::user'> &
       Schema.Attribute.Private;
-    excerpt: Schema.Attribute.Text;
     locale: Schema.Attribute.String & Schema.Attribute.Private;
     localizations: Schema.Attribute.Relation<
       'oneToMany',
@@ -628,6 +675,7 @@ export interface ApiArticleArticle extends Struct.CollectionTypeSchema {
     updatedAt: Schema.Attribute.DateTime;
     updatedBy: Schema.Attribute.Relation<'oneToOne', 'admin::user'> &
       Schema.Attribute.Private;
+    views: Schema.Attribute.Integer & Schema.Attribute.DefaultTo<0>;
   };
 }
 
@@ -674,7 +722,7 @@ export interface ApiCommentComment extends Struct.CollectionTypeSchema {
     singularName: 'comment';
   };
   options: {
-    draftAndPublish: true;
+    draftAndPublish: false;
   };
   attributes: {
     article: Schema.Attribute.Relation<'manyToOne', 'api::article.article'> &
@@ -714,7 +762,7 @@ export interface ApiFacilityFacility extends Struct.CollectionTypeSchema {
     createdBy: Schema.Attribute.Relation<'oneToOne', 'admin::user'> &
       Schema.Attribute.Private;
     description: Schema.Attribute.Text;
-    icon: Schema.Attribute.String;
+    image: Schema.Attribute.Media<'images'>;
     locale: Schema.Attribute.String & Schema.Attribute.Private;
     localizations: Schema.Attribute.Relation<
       'oneToMany',
@@ -723,6 +771,42 @@ export interface ApiFacilityFacility extends Struct.CollectionTypeSchema {
       Schema.Attribute.Private;
     publishedAt: Schema.Attribute.DateTime;
     title: Schema.Attribute.String & Schema.Attribute.Required;
+    updatedAt: Schema.Attribute.DateTime;
+    updatedBy: Schema.Attribute.Relation<'oneToOne', 'admin::user'> &
+      Schema.Attribute.Private;
+  };
+}
+
+export interface ApiFacultyFaculty extends Struct.CollectionTypeSchema {
+  collectionName: 'faculties';
+  info: {
+    description: 'Data fakultas di lingkungan universitas';
+    displayName: 'Kampus - Fakultas';
+    pluralName: 'faculties';
+    singularName: 'faculty';
+  };
+  options: {
+    draftAndPublish: false;
+  };
+  attributes: {
+    createdAt: Schema.Attribute.DateTime;
+    createdBy: Schema.Attribute.Relation<'oneToOne', 'admin::user'> &
+      Schema.Attribute.Private;
+    kodeFakultas: Schema.Attribute.String;
+    locale: Schema.Attribute.String & Schema.Attribute.Private;
+    localizations: Schema.Attribute.Relation<
+      'oneToMany',
+      'api::faculty.faculty'
+    > &
+      Schema.Attribute.Private;
+    namaDekan: Schema.Attribute.String;
+    namaFakultas: Schema.Attribute.String &
+      Schema.Attribute.Required &
+      Schema.Attribute.Unique;
+    nidnDekan: Schema.Attribute.String;
+    programs: Schema.Attribute.Relation<'oneToMany', 'api::program.program'>;
+    publishedAt: Schema.Attribute.DateTime;
+    ttdDekan: Schema.Attribute.Media<'images'>;
     updatedAt: Schema.Attribute.DateTime;
     updatedBy: Schema.Attribute.Relation<'oneToOne', 'admin::user'> &
       Schema.Attribute.Private;
@@ -810,7 +894,7 @@ export interface ApiPartnerPartner extends Struct.CollectionTypeSchema {
       'api::partner.partner'
     > &
       Schema.Attribute.Private;
-    logo: Schema.Attribute.String;
+    logo: Schema.Attribute.Media<'images'>;
     name: Schema.Attribute.String & Schema.Attribute.Required;
     publishedAt: Schema.Attribute.DateTime;
     updatedAt: Schema.Attribute.DateTime;
@@ -831,22 +915,47 @@ export interface ApiProgramProgram extends Struct.CollectionTypeSchema {
     draftAndPublish: true;
   };
   attributes: {
+    akreditasi: Schema.Attribute.Relation<
+      'manyToOne',
+      'api::accreditation.accreditation'
+    >;
+    cover: Schema.Attribute.Media<'images'>;
     createdAt: Schema.Attribute.DateTime;
     createdBy: Schema.Attribute.Relation<'oneToOne', 'admin::user'> &
       Schema.Attribute.Private;
-    faculty: Schema.Attribute.String;
+    description: Schema.Attribute.Text;
+    facilities: Schema.Attribute.Relation<
+      'manyToMany',
+      'api::facility.facility'
+    >;
+    faculty_rel: Schema.Attribute.Relation<'manyToOne', 'api::faculty.faculty'>;
+    fotoKaprodi: Schema.Attribute.Media<'images'>;
+    gelar: Schema.Attribute.String;
     locale: Schema.Attribute.String & Schema.Attribute.Private;
     localizations: Schema.Attribute.Relation<
       'oneToMany',
       'api::program.program'
     > &
       Schema.Attribute.Private;
+    logo: Schema.Attribute.Media<'images'>;
+    masaStudi: Schema.Attribute.String &
+      Schema.Attribute.DefaultTo<'8 Semester (4 Tahun)'>;
+    misi: Schema.Attribute.RichText;
+    namaKaprodi: Schema.Attribute.String;
     name: Schema.Attribute.String & Schema.Attribute.Required;
+    nidnKaprodi: Schema.Attribute.String;
+    partners: Schema.Attribute.Relation<'manyToMany', 'api::partner.partner'>;
     publishedAt: Schema.Attribute.DateTime;
+    scholarships: Schema.Attribute.Relation<
+      'manyToMany',
+      'api::scholarship.scholarship'
+    >;
     slug: Schema.Attribute.UID<'name'>;
+    ttdKaprodi: Schema.Attribute.Media<'images'>;
     updatedAt: Schema.Attribute.DateTime;
     updatedBy: Schema.Attribute.Relation<'oneToOne', 'admin::user'> &
       Schema.Attribute.Private;
+    visi: Schema.Attribute.Text;
   };
 }
 
@@ -939,6 +1048,9 @@ export interface ApiSiteSite extends Struct.SingleTypeSchema {
     createdAt: Schema.Attribute.DateTime;
     createdBy: Schema.Attribute.Relation<'oneToOne', 'admin::user'> &
       Schema.Attribute.Private;
+    features: Schema.Attribute.JSON;
+    featuresSubtitle: Schema.Attribute.String;
+    featuresTitle: Schema.Attribute.String;
     footerCopyright: Schema.Attribute.String;
     footerExternalLinks: Schema.Attribute.JSON;
     footerLinks: Schema.Attribute.JSON;
@@ -974,6 +1086,7 @@ export interface ApiSiteSite extends Struct.SingleTypeSchema {
         }
       >;
     welcomeTitle: Schema.Attribute.String;
+    whatsappNumber: Schema.Attribute.String;
   };
 }
 
@@ -998,7 +1111,7 @@ export interface ApiTestimonialTestimonial extends Struct.CollectionTypeSchema {
     > &
       Schema.Attribute.Private;
     name: Schema.Attribute.String & Schema.Attribute.Required;
-    photo: Schema.Attribute.String;
+    photo: Schema.Attribute.Media<'images'>;
     program: Schema.Attribute.String;
     publishedAt: Schema.Attribute.DateTime;
     quote: Schema.Attribute.Text & Schema.Attribute.Required;
@@ -1484,6 +1597,155 @@ export interface PluginSiakadJadwal extends Struct.CollectionTypeSchema {
         number
       > &
       Schema.Attribute.DefaultTo<0>;
+    updatedAt: Schema.Attribute.DateTime;
+    updatedBy: Schema.Attribute.Relation<'oneToOne', 'admin::user'> &
+      Schema.Attribute.Private;
+  };
+}
+
+export interface PluginSiakadKonfigurasiSemester
+  extends Struct.SingleTypeSchema {
+  collectionName: 'siakad_konfigurasi_semester';
+  info: {
+    description: 'Aturan pola kalender akademik: bulan & tanggal mulai, akhir semester serta deadline input nilai. Berlaku otomatis untuk semua tahun akademik.';
+    displayName: 'Siakad - Konfigurasi Semester';
+    pluralName: 'konfigurasi-semesters';
+    singularName: 'konfigurasi-semester';
+  };
+  options: {
+    draftAndPublish: false;
+  };
+  attributes: {
+    createdAt: Schema.Attribute.DateTime;
+    createdBy: Schema.Attribute.Relation<'oneToOne', 'admin::user'> &
+      Schema.Attribute.Private;
+    ganjilAkhirBulan: Schema.Attribute.Integer &
+      Schema.Attribute.Required &
+      Schema.Attribute.SetMinMax<
+        {
+          max: 12;
+          min: 1;
+        },
+        number
+      > &
+      Schema.Attribute.DefaultTo<1>;
+    ganjilAkhirTanggal: Schema.Attribute.Integer &
+      Schema.Attribute.Required &
+      Schema.Attribute.SetMinMax<
+        {
+          max: 31;
+          min: 1;
+        },
+        number
+      > &
+      Schema.Attribute.DefaultTo<31>;
+    ganjilDeadlineBulan: Schema.Attribute.Integer &
+      Schema.Attribute.Required &
+      Schema.Attribute.SetMinMax<
+        {
+          max: 12;
+          min: 1;
+        },
+        number
+      > &
+      Schema.Attribute.DefaultTo<2>;
+    ganjilDeadlineTanggal: Schema.Attribute.Integer &
+      Schema.Attribute.Required &
+      Schema.Attribute.SetMinMax<
+        {
+          max: 31;
+          min: 1;
+        },
+        number
+      > &
+      Schema.Attribute.DefaultTo<15>;
+    ganjilMulaiBulan: Schema.Attribute.Integer &
+      Schema.Attribute.Required &
+      Schema.Attribute.SetMinMax<
+        {
+          max: 12;
+          min: 1;
+        },
+        number
+      > &
+      Schema.Attribute.DefaultTo<9>;
+    ganjilMulaiTanggal: Schema.Attribute.Integer &
+      Schema.Attribute.Required &
+      Schema.Attribute.SetMinMax<
+        {
+          max: 31;
+          min: 1;
+        },
+        number
+      > &
+      Schema.Attribute.DefaultTo<1>;
+    genapAkhirBulan: Schema.Attribute.Integer &
+      Schema.Attribute.Required &
+      Schema.Attribute.SetMinMax<
+        {
+          max: 12;
+          min: 1;
+        },
+        number
+      > &
+      Schema.Attribute.DefaultTo<7>;
+    genapAkhirTanggal: Schema.Attribute.Integer &
+      Schema.Attribute.Required &
+      Schema.Attribute.SetMinMax<
+        {
+          max: 31;
+          min: 1;
+        },
+        number
+      > &
+      Schema.Attribute.DefaultTo<31>;
+    genapDeadlineBulan: Schema.Attribute.Integer &
+      Schema.Attribute.Required &
+      Schema.Attribute.SetMinMax<
+        {
+          max: 12;
+          min: 1;
+        },
+        number
+      > &
+      Schema.Attribute.DefaultTo<8>;
+    genapDeadlineTanggal: Schema.Attribute.Integer &
+      Schema.Attribute.Required &
+      Schema.Attribute.SetMinMax<
+        {
+          max: 31;
+          min: 1;
+        },
+        number
+      > &
+      Schema.Attribute.DefaultTo<15>;
+    genapMulaiBulan: Schema.Attribute.Integer &
+      Schema.Attribute.Required &
+      Schema.Attribute.SetMinMax<
+        {
+          max: 12;
+          min: 1;
+        },
+        number
+      > &
+      Schema.Attribute.DefaultTo<2>;
+    genapMulaiTanggal: Schema.Attribute.Integer &
+      Schema.Attribute.Required &
+      Schema.Attribute.SetMinMax<
+        {
+          max: 31;
+          min: 1;
+        },
+        number
+      > &
+      Schema.Attribute.DefaultTo<1>;
+    locale: Schema.Attribute.String & Schema.Attribute.Private;
+    localizations: Schema.Attribute.Relation<
+      'oneToMany',
+      'plugin::siakad.konfigurasi-semester'
+    > &
+      Schema.Attribute.Private;
+    publishedAt: Schema.Attribute.DateTime;
     updatedAt: Schema.Attribute.DateTime;
     updatedBy: Schema.Attribute.Relation<'oneToOne', 'admin::user'> &
       Schema.Attribute.Private;
@@ -2457,6 +2719,7 @@ declare module '@strapi/strapi' {
       'admin::transfer-token': AdminTransferToken;
       'admin::transfer-token-permission': AdminTransferTokenPermission;
       'admin::user': AdminUser;
+      'api::academic-info.academic-info': ApiAcademicInfoAcademicInfo;
       'api::accreditation.accreditation': ApiAccreditationAccreditation;
       'api::achievement.achievement': ApiAchievementAchievement;
       'api::agenda-item.agenda-item': ApiAgendaItemAgendaItem;
@@ -2465,6 +2728,7 @@ declare module '@strapi/strapi' {
       'api::category.category': ApiCategoryCategory;
       'api::comment.comment': ApiCommentComment;
       'api::facility.facility': ApiFacilityFacility;
+      'api::faculty.faculty': ApiFacultyFaculty;
       'api::faq.faq': ApiFaqFaq;
       'api::page.page': ApiPagePage;
       'api::partner.partner': ApiPartnerPartner;
@@ -2482,6 +2746,7 @@ declare module '@strapi/strapi' {
       'plugin::siakad.bimbingan': PluginSiakadBimbingan;
       'plugin::siakad.dosen': PluginSiakadDosen;
       'plugin::siakad.jadwal': PluginSiakadJadwal;
+      'plugin::siakad.konfigurasi-semester': PluginSiakadKonfigurasiSemester;
       'plugin::siakad.krs': PluginSiakadKrs;
       'plugin::siakad.mahasiswa': PluginSiakadMahasiswa;
       'plugin::siakad.matakuliah': PluginSiakadMatakuliah;

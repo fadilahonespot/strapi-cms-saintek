@@ -1,0 +1,51 @@
+{
+  "kind": "singleType",
+  "collectionName": "academic_infos",
+  "info": {
+    "singularName": "academic-info",
+    "pluralName": "academic-infos",
+    "displayName": "Pengaturan - Informasi Akademik",
+    "description": "Informasi institusi untuk keperluan surat-menyurat dan dokumen formal"
+  },
+  "options": {
+    "draftAndPublish": false
+  },
+  "pluginOptions": {},
+  "attributes": {
+    "logoUrl": {
+      "type": "string",
+      "default": "/Universitas_Saintek_Muhammadiyah.png"
+    },
+    "namaKampus": {
+      "type": "string",
+      "required": true,
+      "default": "Universitas Saintek Muhammadiyah"
+    },
+    "alamat": {
+      "type": "text",
+      "default": "Jl. Raya Kelapa Dua Wetan No.17"
+    },
+    "telepon": {
+      "type": "string",
+      "default": "(021) 87755959"
+    },
+    "website": {
+      "type": "string",
+      "default": "www.ahmadfadilah.com"
+    },
+    "email": {
+      "type": "string",
+      "default": "ahmad.fadilah7@gmail.com"
+    },
+    "namaRektor": {
+      "type": "string"
+    },
+    "nidnRektor": {
+      "type": "string"
+    },
+    "kota": {
+      "type": "string",
+      "default": "Surabaya"
+    }
+  }
+}

@@ -28,11 +28,25 @@
       "type": "string"
     },
     "badge": {
-      "type": "string"
+      "type": "media",
+      "multiple": false,
+      "required": false,
+      "allowedTypes": [
+        "images"
+      ]
     },
     "institution": {
       "type": "string",
       "default": "BAN-PT"
+    },
+    "noSK": {
+      "type": "string"
+    },
+    "programs": {
+      "type": "relation",
+      "relation": "oneToMany",
+      "target": "api::program.program",
+      "mappedBy": "akreditasi"
     }
   }
 }

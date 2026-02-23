@@ -169,7 +169,7 @@ export default ({ strapi }: { strapi: Core.Strapi }) => ({
   ) {
     // Validasi dulu
     const validation = await this.validateKRS(mahasiswaId, matakuliahIds, tahunAkademik, semester);
-    
+
     if (!validation.valid) {
       return {
         success: false,
@@ -183,9 +183,9 @@ export default ({ strapi }: { strapi: Core.Strapi }) => ({
     for (const mkId of matakuliahIds) {
       // Pastikan matakuliah ID adalah number
       const matakuliahId = Number(mkId);
-      
+
       strapi.log.info(`[SIAKAD] Creating KRS for matakuliah ${matakuliahId}, mahasiswa ${mahasiswaId}, tahun ${tahunAkademik}, semester ${semester}`);
-      
+
       // Cari jadwal yang sesuai dengan matakuliah, tahun akademik, dan semester
       const jadwal = await strapi.db.query('plugin::siakad.jadwal').findOne({
         where: {
@@ -199,7 +199,7 @@ export default ({ strapi }: { strapi: Core.Strapi }) => ({
       });
 
       const jadwalId = jadwal ? (jadwal as any).id : null;
-      
+
       if (jadwal) {
         strapi.log.info(`[SIAKAD] Found jadwal ${jadwalId} for matakuliah ${matakuliahId}`);
       } else {
@@ -215,12 +215,12 @@ export default ({ strapi }: { strapi: Core.Strapi }) => ({
         statusKrs: 'pending',
         tanggalPengajuan: new Date(),
       };
-      
+
       // Hanya tambahkan jadwal jika ditemukan (tidak null)
       if (jadwalId) {
         krsData.jadwal = jadwalId;
       }
-      
+
       strapi.log.info(`[SIAKAD] Creating KRS with data:`, {
         mahasiswa: krsData.mahasiswa,
         matakuliah: krsData.matakuliah,
@@ -234,20 +234,20 @@ export default ({ strapi }: { strapi: Core.Strapi }) => ({
       const entry = await strapi.db.query('plugin::siakad.krs').create({
         data: krsData,
       });
-      
+
       // Verifikasi bahwa entry berhasil dibuat dengan data lengkap
       const verified = await strapi.db.query('plugin::siakad.krs').findOne({
         where: { id: entry.id },
         populate: ['matakuliah', 'jadwal'],
       });
-      
+
       strapi.log.info(`[SIAKAD] KRS ${entry.id} created. Verified:`, {
         hasMatakuliah: !!verified?.matakuliah,
         hasJadwal: !!verified?.jadwal,
         matakuliahId: verified?.matakuliah ? (typeof verified.matakuliah === 'object' ? verified.matakuliah.id : verified.matakuliah) : null,
         jadwalId: verified?.jadwal ? (typeof verified.jadwal === 'object' ? verified.jadwal.id : verified.jadwal) : null,
       });
-      
+
       krsEntries.push(verified || entry);
     }
 
@@ -276,7 +276,7 @@ export default ({ strapi }: { strapi: Core.Strapi }) => ({
     }
 
     const krsData = krs as any;
-    
+
     strapi.log.info(`[SIAKAD] Approving KRS ${krsId}`, {
       currentStatus: krsData.statusKrs,
       hasMatakuliah: !!krsData.matakuliah,
@@ -293,7 +293,7 @@ export default ({ strapi }: { strapi: Core.Strapi }) => ({
 
     // Extract matakuliah ID - coba berbagai cara
     let matakuliahId: number | null = null;
-    
+
     if (krsData.matakuliah) {
       if (typeof krsData.matakuliah === 'number') {
         matakuliahId = krsData.matakuliah;
@@ -307,7 +307,7 @@ export default ({ strapi }: { strapi: Core.Strapi }) => ({
         if (mk) matakuliahId = (mk as any).id;
       }
     }
-    
+
     // Jika masih belum dapat, coba query langsung dari database
     if (!matakuliahId) {
       try {
@@ -323,7 +323,7 @@ export default ({ strapi }: { strapi: Core.Strapi }) => ({
         strapi.log.warn(`[SIAKAD] Raw query failed:`, rawErr.message);
       }
     }
-    
+
     if (!matakuliahId) {
       strapi.log.error(`[SIAKAD] Cannot find matakuliah ID for KRS ${krsId}. KRS data:`, {
         id: krsData.id,
@@ -337,7 +337,7 @@ export default ({ strapi }: { strapi: Core.Strapi }) => ({
 
     // Extract atau cari jadwal ID
     let jadwalId: number | null = null;
-    
+
     // Cek apakah jadwal sudah ada
     if (krsData.jadwal) {
       if (typeof krsData.jadwal === 'number') {
@@ -346,11 +346,11 @@ export default ({ strapi }: { strapi: Core.Strapi }) => ({
         jadwalId = krsData.jadwal.id;
       }
     }
-    
+
     // Jika belum ada jadwal, cari yang sesuai
     if (!jadwalId) {
       strapi.log.info(`[SIAKAD] Searching for jadwal for matakuliah ${matakuliahId}, tahun ${krsData.tahunAkademik}, semester ${krsData.semester}`);
-      
+
       const jadwal = await strapi.db.query('plugin::siakad.jadwal').findOne({
         where: {
           matakuliah: matakuliahId,
@@ -361,7 +361,7 @@ export default ({ strapi }: { strapi: Core.Strapi }) => ({
         },
         orderBy: [{ createdAt: 'desc' }],
       });
-      
+
       if (jadwal) {
         jadwalId = (jadwal as any).id;
         strapi.log.info(`[SIAKAD] Found jadwal ${jadwalId} for KRS ${krsId}`);
@@ -378,22 +378,22 @@ export default ({ strapi }: { strapi: Core.Strapi }) => ({
       tanggalApproval: new Date(),
       approvedBy: dosenId,
     };
-    
+
     // Selalu update matakuliah jika belum terisi atau berbeda
     if (matakuliahId) {
       updateData.matakuliah = matakuliahId;
     }
-    
+
     // Update jadwal jika ditemukan
     if (jadwalId) {
       updateData.jadwal = jadwalId;
     }
-    
+
     // Update catatan jika ada
     if (catatan !== undefined) {
       updateData.catatan = catatan;
     }
-    
+
     strapi.log.info(`[SIAKAD] Updating KRS ${krsId} with data:`, updateData);
 
     // Gunakan entityService untuk memastikan lifecycle hooks dipanggil
@@ -435,38 +435,38 @@ export default ({ strapi }: { strapi: Core.Strapi }) => ({
       verifiedJadwal: !!verified?.jadwal,
       updateData: updateData,
     });
-    
+
     // Jika masih kosong setelah update, coba update langsung ke database menggunakan raw query
     if ((!verified?.matakuliah && matakuliahId) || (!verified?.jadwal && jadwalId)) {
       strapi.log.warn(`[SIAKAD] Relations still empty after update, trying raw query update...`);
-      
+
       try {
         const rawUpdates = [];
         const rawParams = [];
-        
+
         if (!verified?.matakuliah && matakuliahId) {
           rawUpdates.push('matakuliah_id = ?');
           rawParams.push(matakuliahId);
         }
-        
+
         if (!verified?.jadwal && jadwalId) {
           rawUpdates.push('jadwal_id = ?');
           rawParams.push(jadwalId);
         }
-        
+
         if (rawUpdates.length > 0) {
           rawParams.push(krsId);
           const rawSql = `UPDATE siakad_krs SET ${rawUpdates.join(', ')} WHERE id = ?`;
           await strapi.db.connection.raw(rawSql, rawParams);
-          
+
           strapi.log.info(`[SIAKAD] Updated KRS ${krsId} directly in database using raw query`);
-          
+
           // Query ulang setelah raw update
           const rawVerified = await strapi.db.query('plugin::siakad.krs').findOne({
             where: { id: krsId },
             populate: ['matakuliah', 'jadwal', 'mahasiswa', 'approvedBy'],
           });
-          
+
           return rawVerified || verified || updated;
         }
       } catch (rawErr: any) {
@@ -528,15 +528,34 @@ export default ({ strapi }: { strapi: Core.Strapi }) => ({
   /**
    * Dapatkan KRS mahasiswa per semester
    */
-  async getKRSMahasiswa(mahasiswaId: number | string, tahunAkademik?: string, semester?: 'ganjil' | 'genap') {
-    const where: any = { mahasiswa: mahasiswaId };
+  async getKRSMahasiswa(mahasiswaIdentifier: number | string, tahunAkademik?: string, semester?: 'ganjil' | 'genap') {
+    let documentId = String(mahasiswaIdentifier);
+
+    // Mengecek apakah identifier adalah documentId (ada hasil di DB)
+    let mhsVersions = await strapi.db.query('plugin::siakad.mahasiswa').findMany({
+      where: { documentId },
+      select: ['id'],
+    });
+
+    // Fallback jika identifier adalah ID numeric
+    if (mhsVersions.length === 0 && !isNaN(Number(mahasiswaIdentifier))) {
+      const mhs = await strapi.db.query('plugin::siakad.mahasiswa').findOne({
+        where: { id: mahasiswaIdentifier },
+        select: ['documentId']
+      });
+      if (mhs) {
+        documentId = (mhs as any).documentId;
+      }
+    }
+
+    const where: any = { mahasiswa: { documentId } };
 
     if (tahunAkademik) where.tahunAkademik = tahunAkademik;
     if (semester) where.semester = semester;
 
     return await strapi.db.query('plugin::siakad.krs').findMany({
       where,
-      populate: ['matakuliah', 'jadwal', 'approvedBy'],
+      populate: ['mahasiswa', 'matakuliah', 'jadwal', 'approvedBy'],
       orderBy: [
         { tahunAkademik: 'desc' },
         { semester: 'desc' },
@@ -548,22 +567,52 @@ export default ({ strapi }: { strapi: Core.Strapi }) => ({
   /**
    * KRS dengan status pending untuk mahasiswa yang dosen walinya = dosenId
    */
-  async getKRSByDosenWali(dosenId: number | string, tahunAkademik?: string, semester?: 'ganjil' | 'genap') {
-    const mahasiswaList = await strapi.db.query('plugin::siakad.mahasiswa').findMany({
-      where: { dosenWali: dosenId },
+  async getKRSByDosenWali(dosenIdentifier: number | string, tahunAkademik?: string, semester?: 'ganjil' | 'genap') {
+    strapi.log.info(`[SIAKAD:KRS] getKRSByDosenWali (Identifier: ${dosenIdentifier})`);
+
+    let documentId = String(dosenIdentifier);
+
+    // 1. Dapatkan SEMUA ID versi dosen ini (draf & publik)
+    let dosenVersions = await strapi.db.query('plugin::siakad.dosen').findMany({
+      where: { documentId },
       select: ['id'],
     });
-    const mahasiswaIds = (mahasiswaList as any[]).map((m) => m.id).filter(Boolean);
-    if (mahasiswaIds.length === 0) return [];
 
+    // Fallback jika identifier adalah ID numeric
+    if (dosenVersions.length === 0 && !isNaN(Number(dosenIdentifier))) {
+      const dosen = await strapi.db.query('plugin::siakad.dosen').findOne({
+        where: { id: dosenIdentifier },
+        select: ['documentId'],
+      });
+      if (!dosen) return [];
+      documentId = (dosen as any).documentId;
+      dosenVersions = await strapi.db.query('plugin::siakad.dosen').findMany({
+        where: { documentId },
+        select: ['id'],
+      });
+    }
+
+    if (dosenVersions.length === 0) return [];
+
+    const dosenIds = dosenVersions.map(v => v.id);
+
+    // 3. Dapatkan Document ID dari semua mahasiswa bimbingan dosen ini
+    const mahasiswas = await strapi.db.query('plugin::siakad.mahasiswa').findMany({
+      where: { dosenWali: { $in: dosenIds } },
+      select: ['documentId'],
+    });
+    const mhsDocIds = [...new Set(mahasiswas.map(m => m.documentId).filter(Boolean))];
+    if (mhsDocIds.length === 0) return [];
+
+    // 4. Cari KRS yang berafiliasi dengan Mahasiswa tersebut
     const where: any = {
       statusKrs: 'pending',
-      mahasiswa: { id: { $in: mahasiswaIds } },
+      mahasiswa: { documentId: { $in: mhsDocIds } },
     };
     if (tahunAkademik) where.tahunAkademik = tahunAkademik;
     if (semester) where.semester = semester;
 
-    return await strapi.db.query('plugin::siakad.krs').findMany({
+    const result = await strapi.db.query('plugin::siakad.krs').findMany({
       where,
       populate: ['mahasiswa', 'matakuliah', 'jadwal'],
       orderBy: [
@@ -572,5 +621,8 @@ export default ({ strapi }: { strapi: Core.Strapi }) => ({
         { tanggalPengajuan: 'desc' },
       ],
     });
+
+    strapi.log.info(`[SIAKAD:KRS] Found ${result.length} entries for Dosen DocID ${documentId}`);
+    return result;
   },
 });

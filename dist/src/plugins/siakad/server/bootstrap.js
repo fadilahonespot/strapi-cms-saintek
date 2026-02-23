@@ -5,7 +5,7 @@
  */
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.default = async ({ strapi }) => {
-    var _a, _b, _c, _d, _e, _f, _g, _h, _j, _k, _l;
+    var _a, _b, _c, _d, _e, _f, _g, _h, _j, _k, _l, _m;
     // Bootstrap logic untuk plugin SIAKAD
     strapi.log.info('[SIAKAD] Plugin bootstrapped successfully');
     // Berikan permission upload ke role Dosen dan Mahasiswa
@@ -169,7 +169,42 @@ exports.default = async ({ strapi }) => {
     catch (err) {
         const errorMsg = err instanceof Error ? err.message : String(err);
         strapi.log.warn(`[SIAKAD] Error saat konfigurasi mainField: ${errorMsg}`);
-        // Jangan throw - ini bukan critical error, konfigurasi bisa diatur manual di admin panel
+    }
+    // Update existing Jadwal displayNames if empty
+    try {
+        strapi.log.info('[SIAKAD] Memulai sinkronisasi displayName Jadwal...');
+        const jadwals = await strapi.db.query('plugin::siakad.jadwal').findMany({
+            populate: ['matakuliah']
+        });
+        if (jadwals && jadwals.length > 0) {
+            strapi.log.info(`[SIAKAD] Memeriksa ${jadwals.length} Jadwal...`);
+            const toUpdate = jadwals.filter((j) => {
+                strapi.log.info(`[SIAKAD] ID ${j.id} displayName: "${j.displayName}"`);
+                return !j.displayName || j.displayName === '-' || j.displayName === '' || j.displayName === 'undefined';
+            });
+            if (toUpdate.length > 0) {
+                strapi.log.info(`[SIAKAD] Menemukan ${toUpdate.length} Jadwal yang perlu diupdate.`);
+                for (const j of toUpdate) {
+                    const mkName = ((_e = j.matakuliah) === null || _e === void 0 ? void 0 : _e.nama) || 'Unknown MK';
+                    const hariLabel = j.hari ? (String(j.hari).charAt(0).toUpperCase() + String(j.hari).slice(1)) : 'Unknown Hari';
+                    const kelasLabel = j.kelas || 'A';
+                    const jam = (j.jamMulai && j.jamSelesai) ? `${j.jamMulai}-${j.jamSelesai}` : 'No Time';
+                    const displayName = `${mkName} - ${kelasLabel} | ${hariLabel}, ${jam}`;
+                    await strapi.db.query('plugin::siakad.jadwal').update({
+                        where: { id: j.id },
+                        data: { displayName }
+                    });
+                    strapi.log.info(`[SIAKAD] OK -> ID ${j.id}: ${displayName}`);
+                }
+                strapi.log.info(`[SIAKAD] Selesai sinkronisasi ${toUpdate.length} Jadwal.`);
+            }
+            else {
+                strapi.log.info('[SIAKAD] Semua displayName Jadwal sudah terisi.');
+            }
+        }
+    }
+    catch (err) {
+        strapi.log.warn(`[SIAKAD] Error saat migrasi displayName Jadwal: ${err.message}`);
     }
     // Nilai: nilaiAkhir, grade, bobot tetap editable di CM agar script real-time bisa update state.
     // Lock input pakai readOnly di script (nilai-realtime.tsx) supaya user tidak bisa edit.
@@ -180,6 +215,7 @@ exports.default = async ({ strapi }) => {
             'plugin::siakad.mahasiswa',
             'plugin::siakad.dosen',
             'plugin::siakad.matakuliah',
+            'plugin::siakad.jadwal',
         ];
         for (const contentType of displayNameHiddenContentTypes) {
             try {
@@ -190,14 +226,14 @@ exports.default = async ({ strapi }) => {
                         metadatas: {
                             ...config.metadatas,
                             displayName: {
-                                ...(((_e = config.metadatas) === null || _e === void 0 ? void 0 : _e.displayName) || {}),
+                                ...(((_f = config.metadatas) === null || _f === void 0 ? void 0 : _f.displayName) || {}),
                                 edit: {
-                                    ...(((_g = (_f = config.metadatas) === null || _f === void 0 ? void 0 : _f.displayName) === null || _g === void 0 ? void 0 : _g.edit) || {}),
+                                    ...(((_h = (_g = config.metadatas) === null || _g === void 0 ? void 0 : _g.displayName) === null || _h === void 0 ? void 0 : _h.edit) || {}),
                                     visible: false,
                                     editable: false,
                                 },
                                 list: {
-                                    ...(((_j = (_h = config.metadatas) === null || _h === void 0 ? void 0 : _h.displayName) === null || _j === void 0 ? void 0 : _j.list) || {}),
+                                    ...(((_k = (_j = config.metadatas) === null || _j === void 0 ? void 0 : _j.displayName) === null || _k === void 0 ? void 0 : _k.list) || {}),
                                     visible: false,
                                 },
                             },
@@ -221,7 +257,7 @@ exports.default = async ({ strapi }) => {
     try {
         const cmService = strapi.plugin('content-manager').service('content-types');
         const config = await cmService.findConfiguration({ uid: 'plugin::siakad.krs' });
-        if (((_k = config === null || config === void 0 ? void 0 : config.layouts) === null || _k === void 0 ? void 0 : _k.list) && Array.isArray(config.layouts.list)) {
+        if (((_l = config === null || config === void 0 ? void 0 : config.layouts) === null || _l === void 0 ? void 0 : _l.list) && Array.isArray(config.layouts.list)) {
             const list = config.layouts.list;
             const toAdd = ['tahunAkademik', 'createdAt'].filter((f) => !list.includes(f));
             if (toAdd.length > 0) {
@@ -245,7 +281,7 @@ exports.default = async ({ strapi }) => {
     try {
         const cmService = strapi.plugin('content-manager').service('content-types');
         const config = await cmService.findConfiguration({ uid: 'plugin::siakad.matakuliah' });
-        let list = (((_l = config === null || config === void 0 ? void 0 : config.layouts) === null || _l === void 0 ? void 0 : _l.list) && Array.isArray(config.layouts.list)) ? config.layouts.list : [];
+        let list = (((_m = config === null || config === void 0 ? void 0 : config.layouts) === null || _m === void 0 ? void 0 : _m.list) && Array.isArray(config.layouts.list)) ? config.layouts.list : [];
         if (list.length === 0) {
             list = ['kode', 'nama', 'sks', 'semester', 'program'];
         }

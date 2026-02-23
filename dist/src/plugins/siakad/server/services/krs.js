@@ -461,15 +461,31 @@ exports.default = ({ strapi }) => ({
     /**
      * Dapatkan KRS mahasiswa per semester
      */
-    async getKRSMahasiswa(mahasiswaId, tahunAkademik, semester) {
-        const where = { mahasiswa: mahasiswaId };
+    async getKRSMahasiswa(mahasiswaIdentifier, tahunAkademik, semester) {
+        let documentId = String(mahasiswaIdentifier);
+        // Mengecek apakah identifier adalah documentId (ada hasil di DB)
+        let mhsVersions = await strapi.db.query('plugin::siakad.mahasiswa').findMany({
+            where: { documentId },
+            select: ['id'],
+        });
+        // Fallback jika identifier adalah ID numeric
+        if (mhsVersions.length === 0 && !isNaN(Number(mahasiswaIdentifier))) {
+            const mhs = await strapi.db.query('plugin::siakad.mahasiswa').findOne({
+                where: { id: mahasiswaIdentifier },
+                select: ['documentId']
+            });
+            if (mhs) {
+                documentId = mhs.documentId;
+            }
+        }
+        const where = { mahasiswa: { documentId } };
         if (tahunAkademik)
             where.tahunAkademik = tahunAkademik;
         if (semester)
             where.semester = semester;
         return await strapi.db.query('plugin::siakad.krs').findMany({
             where,
-            populate: ['matakuliah', 'jadwal', 'approvedBy'],
+            populate: ['mahasiswa', 'matakuliah', 'jadwal', 'approvedBy'],
             orderBy: [
                 { tahunAkademik: 'desc' },
                 { semester: 'desc' },
@@ -480,23 +496,49 @@ exports.default = ({ strapi }) => ({
     /**
      * KRS dengan status pending untuk mahasiswa yang dosen walinya = dosenId
      */
-    async getKRSByDosenWali(dosenId, tahunAkademik, semester) {
-        const mahasiswaList = await strapi.db.query('plugin::siakad.mahasiswa').findMany({
-            where: { dosenWali: dosenId },
+    async getKRSByDosenWali(dosenIdentifier, tahunAkademik, semester) {
+        strapi.log.info(`[SIAKAD:KRS] getKRSByDosenWali (Identifier: ${dosenIdentifier})`);
+        let documentId = String(dosenIdentifier);
+        // 1. Dapatkan SEMUA ID versi dosen ini (draf & publik)
+        let dosenVersions = await strapi.db.query('plugin::siakad.dosen').findMany({
+            where: { documentId },
             select: ['id'],
         });
-        const mahasiswaIds = mahasiswaList.map((m) => m.id).filter(Boolean);
-        if (mahasiswaIds.length === 0)
+        // Fallback jika identifier adalah ID numeric
+        if (dosenVersions.length === 0 && !isNaN(Number(dosenIdentifier))) {
+            const dosen = await strapi.db.query('plugin::siakad.dosen').findOne({
+                where: { id: dosenIdentifier },
+                select: ['documentId'],
+            });
+            if (!dosen)
+                return [];
+            documentId = dosen.documentId;
+            dosenVersions = await strapi.db.query('plugin::siakad.dosen').findMany({
+                where: { documentId },
+                select: ['id'],
+            });
+        }
+        if (dosenVersions.length === 0)
             return [];
+        const dosenIds = dosenVersions.map(v => v.id);
+        // 3. Dapatkan Document ID dari semua mahasiswa bimbingan dosen ini
+        const mahasiswas = await strapi.db.query('plugin::siakad.mahasiswa').findMany({
+            where: { dosenWali: { $in: dosenIds } },
+            select: ['documentId'],
+        });
+        const mhsDocIds = [...new Set(mahasiswas.map(m => m.documentId).filter(Boolean))];
+        if (mhsDocIds.length === 0)
+            return [];
+        // 4. Cari KRS yang berafiliasi dengan Mahasiswa tersebut
         const where = {
             statusKrs: 'pending',
-            mahasiswa: { id: { $in: mahasiswaIds } },
+            mahasiswa: { documentId: { $in: mhsDocIds } },
         };
         if (tahunAkademik)
             where.tahunAkademik = tahunAkademik;
         if (semester)
             where.semester = semester;
-        return await strapi.db.query('plugin::siakad.krs').findMany({
+        const result = await strapi.db.query('plugin::siakad.krs').findMany({
             where,
             populate: ['mahasiswa', 'matakuliah', 'jadwal'],
             orderBy: [
@@ -505,5 +547,7 @@ exports.default = ({ strapi }) => ({
                 { tanggalPengajuan: 'desc' },
             ],
         });
+        strapi.log.info(`[SIAKAD:KRS] Found ${result.length} entries for Dosen DocID ${documentId}`);
+        return result;
     },
 });

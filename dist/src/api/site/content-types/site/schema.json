@@ -119,6 +119,18 @@
         "videoEmbedUrl": {
             "type": "string"
         },
+        "featuresTitle": {
+            "type": "string"
+        },
+        "featuresSubtitle": {
+            "type": "string"
+        },
+        "features": {
+            "type": "json"
+        },
+        "whatsappNumber": {
+            "type": "string"
+        },
         "welcomeQuote": {
             "type": "customField",
             "customField": "plugin::ckeditor5.CKEditor",

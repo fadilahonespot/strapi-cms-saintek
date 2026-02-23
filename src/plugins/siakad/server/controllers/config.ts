@@ -12,26 +12,85 @@ export default ({ strapi }: { strapi: Core.Strapi }) => ({
    */
   async getTahunAkademik(ctx: any) {
     try {
-      // Akses config dari plugin
-      const pluginConfig = strapi.plugin('siakad').config as any;
-      const tahunAkademik = pluginConfig?.tahunAkademik || pluginConfig?.default?.tahunAkademik || '2025/2026';
-      const semesterAktif = pluginConfig?.semesterAktif || pluginConfig?.default?.semesterAktif || 1;
-      
-      ctx.body = { 
+      const semesterService = strapi.plugin('siakad').service('semester') as {
+        getTahunDanSemesterAktif: () => Promise<{ tahunAkademik: string; semester: string }>;
+      };
+
+      const { tahunAkademik, semester } = await semesterService.getTahunDanSemesterAktif();
+
+      ctx.body = {
         data: {
           tahunAkademik,
-          semester: semesterAktif === 1 ? 'ganjil' : 'genap',
+          semester,
         }
       };
     } catch (error: any) {
       strapi.log.error('[siakad:config] Error getting tahun akademik:', error);
-      // Fallback ke default
-      ctx.body = { 
+      // Fallback ke default jika ada masalah
+      ctx.body = {
         data: {
-          tahunAkademik: '2025/2026',
+          tahunAkademik: `${new Date().getFullYear()}/${new Date().getFullYear() + 1}`,
           semester: 'ganjil',
         }
       };
+    }
+  },
+
+  /**
+   * GET /siakad/config/academic-info
+   * Dapatkan informasi akademik institusi
+   */
+  async getAcademicInfo(ctx: any) {
+    try {
+      const info = await strapi.db.query('api::academic-info.academic-info').findOne({});
+
+      if (!info) {
+        return ctx.body = { data: null };
+      }
+
+      ctx.body = { data: info };
+    } catch (error: any) {
+      strapi.log.error('[siakad:config] Error getting academic info:', error);
+      ctx.badRequest('Gagal mengambil informasi akademik');
+    }
+  },
+  /**
+   * GET /siakad/config/deadline-nilai?tahunAkademik=...&semester=...
+   * Dapatkan batas waktu pengisian nilai dari backend (satu sumber kebenaran).
+   * Response: { data: { deadlineNilai: string; isLewatDeadline: boolean } }
+   */
+  async getDeadlineNilai(ctx: any) {
+    const { tahunAkademik, semester } = ctx.query;
+    if (!tahunAkademik || !semester) {
+      return ctx.badRequest('tahunAkademik dan semester wajib diisi');
+    }
+    try {
+      const semesterService = strapi.plugin('siakad').service('semester') as {
+        getSemesterInfoAsync: (ta: string, sem: string) => Promise<{
+          deadlineNilai: Date;
+          isSemesterBerakhir: boolean;
+          isLewatDeadline: boolean;
+          deadlineFormatted: string;
+          periodeMulai: string;
+          periodeAkhir: string;
+        } | null>;
+      };
+      const info = await semesterService.getSemesterInfoAsync(tahunAkademik, semester);
+      if (!info) {
+        return ctx.badRequest('Format tahunAkademik tidak valid (contoh: 2025/2026)');
+      }
+      ctx.body = {
+        data: {
+          deadlineNilai: info.deadlineFormatted,
+          isLewatDeadline: info.isLewatDeadline,
+          isSemesterBerakhir: info.isSemesterBerakhir,
+          periodeMulai: info.periodeMulai,
+          periodeAkhir: info.periodeAkhir,
+        },
+      };
+    } catch (error: any) {
+      strapi.log.error('[siakad:config] Error getting deadline nilai:', error);
+      ctx.throw(500, error.message || 'Gagal mengambil info deadline');
     }
   },
 });

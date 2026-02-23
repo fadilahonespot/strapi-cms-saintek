@@ -29,26 +29,39 @@ exports.default = ({ strapi }) => ({
             });
             const jadwalIds = jadwalList.map((j) => j.id);
             if (jadwalIds.length === 0) {
-                return (ctx.body = { data: [], jadwalList, pagination: { page: 1, pageSize, total: 0, pageCount: 0 } });
+                return (ctx.body = {
+                    data: [],
+                    jadwalList,
+                    pagination: { page: 1, pageSize, total: 0, pageCount: 0 },
+                });
             }
-            const whereMateri = { $or: jadwalIds.map((id) => ({ jadwal: id })) };
-            const orderOpts = [{ tanggal: 'desc' }, { pertemuanKe: 'asc' }, { createdAt: 'desc' }];
-            const [allForCount, list] = await Promise.all([
-                strapi.db.query('plugin::siakad.materi-ajar').findMany({ where: whereMateri }),
-                strapi.db.query('plugin::siakad.materi-ajar').findMany({
-                    where: whereMateri,
-                    populate: ['jadwal', 'jadwal.matakuliah', 'file', 'relatedTasks'],
-                    orderBy: orderOpts,
-                    offset: (page - 1) * pageSize,
-                    limit: pageSize,
-                }),
-            ]);
-            const total = allForCount.length;
+            const filters = {
+                jadwal: {
+                    id: { $in: jadwalIds },
+                },
+            };
+            const list = (await strapi.documents('plugin::siakad.materi-ajar').findMany({
+                filters,
+                populate: ['jadwal', 'jadwal.matakuliah', 'file', 'relatedTasks'],
+                sort: ['tanggal:desc', 'pertemuanKe:asc', 'createdAt:desc'],
+                page,
+                pageSize,
+                status: 'published',
+            }));
+            const total = await strapi.documents('plugin::siakad.materi-ajar').count({
+                filters,
+                status: 'published',
+            });
             const pageCount = Math.max(1, Math.ceil(total / pageSize));
             ctx.body = {
                 data: list,
                 jadwalList,
-                pagination: { page, pageSize, total, pageCount },
+                pagination: {
+                    page,
+                    pageSize,
+                    total,
+                    pageCount,
+                },
             };
         }
         catch (error) {
@@ -107,10 +120,9 @@ exports.default = ({ strapi }) => ({
             if (!jadwal)
                 return ctx.forbidden('Jadwal tidak ditemukan atau bukan kelas Anda');
             const data = {
-                jadwal: jadwalId,
+                jadwal: jadwal.documentId,
                 jenis,
                 judul: judul.trim(),
-                publishedAt: new Date(),
             };
             if (deskripsi != null && String(deskripsi).trim())
                 data.deskripsi = String(deskripsi).trim();
@@ -128,27 +140,35 @@ exports.default = ({ strapi }) => ({
                 data.embedCode = embedCode.trim();
             if (tampilkanKeMahasiswa !== undefined)
                 data.tampilkanKeMahasiswa = Boolean(tampilkanKeMahasiswa);
-            const created = await strapi.db.query('plugin::siakad.materi-ajar').create({
+            const created = await strapi.documents('plugin::siakad.materi-ajar').create({
                 data,
+            });
+            await strapi.documents('plugin::siakad.materi-ajar').publish({
+                documentId: created.documentId,
             });
             // Handle related tasks
             if (relatedTaskIds && Array.isArray(relatedTaskIds) && relatedTaskIds.length > 0) {
                 // Validate that all related tasks exist and are of type "tugas"
-                const relatedTasks = await strapi.db.query('plugin::siakad.materi-ajar').findMany({
-                    where: { id: { $in: relatedTaskIds }, jenis: 'tugas' },
-                });
+                const relatedTasks = (await strapi.documents('plugin::siakad.materi-ajar').findMany({
+                    filters: { id: { $in: relatedTaskIds }, jenis: 'tugas' },
+                    status: 'published',
+                }));
                 if (relatedTasks.length > 0) {
-                    await strapi.db.query('plugin::siakad.materi-ajar').update({
-                        where: { id: created.id },
+                    await strapi.documents('plugin::siakad.materi-ajar').update({
+                        documentId: created.documentId,
                         data: {
-                            relatedTasks: relatedTasks.map((t) => t.id),
+                            relatedTasks: relatedTasks.map((t) => t.documentId),
                         },
+                    });
+                    await strapi.documents('plugin::siakad.materi-ajar').publish({
+                        documentId: created.documentId,
                     });
                 }
             }
-            const populated = await strapi.db.query('plugin::siakad.materi-ajar').findOne({
-                where: { id: created.id },
+            const populated = await strapi.documents('plugin::siakad.materi-ajar').findOne({
+                documentId: created.documentId,
                 populate: ['jadwal', 'jadwal.matakuliah', 'file', 'relatedTasks'],
+                status: 'published',
             });
             ctx.body = { data: populated, message: 'Materi ajar berhasil ditambahkan' };
         }
@@ -167,12 +187,15 @@ exports.default = ({ strapi }) => ({
         const body = ctx.request.body || {};
         const { jenis, judul, deskripsi, pertemuanKe, tanggal, link, fileId, videoUrl, embedCode, relatedTaskIds, tampilkanKeMahasiswa } = body;
         try {
+            // Find documentId first if numeric ID is provided
+            let documentId = String(materiAjarId);
             const existing = await strapi.db.query('plugin::siakad.materi-ajar').findOne({
-                where: { id: materiAjarId },
+                where: { $or: [{ id: materiAjarId }, { documentId: materiAjarId }] },
                 populate: ['jadwal', 'file'],
             });
             if (!existing)
                 return ctx.notFound('Materi ajar tidak ditemukan');
+            documentId = existing.documentId;
             const jadwal = existing.jadwal;
             const jadwalId = (_a = jadwal === null || jadwal === void 0 ? void 0 : jadwal.id) !== null && _a !== void 0 ? _a : jadwal;
             const jadwalRow = await strapi.db.query('plugin::siakad.jadwal').findOne({
@@ -185,15 +208,10 @@ exports.default = ({ strapi }) => ({
             }
             const ex = existing;
             const hasLink = (v) => v && String(v).trim();
-            const hasFile = (v) => v != null;
-            const existingLink = hasLink(ex.link);
-            const existingFileId = (_c = (_b = ex.file) === null || _b === void 0 ? void 0 : _b.id) !== null && _c !== void 0 ? _c : ex.file;
-            const existingVideo = hasLink(ex.videoUrl);
-            const existingEmbed = hasLink(ex.embedCode);
-            const finalLink = link !== undefined ? hasLink(link) : existingLink;
-            const finalFileId = fileId !== undefined ? fileId : existingFileId;
-            const finalVideo = videoUrl !== undefined ? hasLink(videoUrl) : existingVideo;
-            const finalEmbed = embedCode !== undefined ? hasLink(embedCode) : existingEmbed;
+            const finalLink = link !== undefined ? hasLink(link) : hasLink(ex.link);
+            const finalFileId = fileId !== undefined ? fileId : ((_c = (_b = ex.file) === null || _b === void 0 ? void 0 : _b.id) !== null && _c !== void 0 ? _c : ex.file);
+            const finalVideo = videoUrl !== undefined ? hasLink(videoUrl) : hasLink(ex.videoUrl);
+            const finalEmbed = embedCode !== undefined ? hasLink(embedCode) : hasLink(ex.embedCode);
             if (!finalLink && !finalFileId && !finalVideo && !finalEmbed) {
                 return ctx.badRequest('Isi link, unggah file, atau masukkan videoUrl/embedCode');
             }
@@ -222,25 +240,27 @@ exports.default = ({ strapi }) => ({
                 data.embedCode = embedCode && String(embedCode).trim() ? embedCode.trim() : null;
             if (tampilkanKeMahasiswa !== undefined)
                 data.tampilkanKeMahasiswa = Boolean(tampilkanKeMahasiswa);
-            await strapi.db.query('plugin::siakad.materi-ajar').update({
-                where: { id: materiAjarId },
+            if (relatedTaskIds !== undefined && Array.isArray(relatedTaskIds)) {
+                const taskIds = relatedTaskIds.filter((id) => id);
+                const relatedTasks = taskIds.length > 0
+                    ? (await strapi.documents('plugin::siakad.materi-ajar').findMany({
+                        filters: { id: { $in: taskIds }, jenis: 'tugas' },
+                        status: 'published',
+                    }))
+                    : [];
+                data.relatedTasks = relatedTasks.map((t) => t.documentId);
+            }
+            await strapi.documents('plugin::siakad.materi-ajar').update({
+                documentId,
                 data,
             });
-            if (relatedTaskIds !== undefined && Array.isArray(relatedTaskIds)) {
-                const taskIds = relatedTaskIds.filter((id) => id > 0);
-                const relatedTasks = taskIds.length > 0
-                    ? await strapi.db.query('plugin::siakad.materi-ajar').findMany({
-                        where: { id: { $in: taskIds }, jenis: 'tugas' },
-                    })
-                    : [];
-                await strapi.db.query('plugin::siakad.materi-ajar').update({
-                    where: { id: materiAjarId },
-                    data: { relatedTasks: relatedTasks.map((t) => t.id) },
-                });
-            }
-            const populated = await strapi.db.query('plugin::siakad.materi-ajar').findOne({
-                where: { id: materiAjarId },
+            await strapi.documents('plugin::siakad.materi-ajar').publish({
+                documentId,
+            });
+            const populated = await strapi.documents('plugin::siakad.materi-ajar').findOne({
+                documentId,
                 populate: ['jadwal', 'jadwal.matakuliah', 'file', 'relatedTasks'],
+                status: 'published',
             });
             ctx.body = { data: populated, message: 'Materi ajar berhasil diperbarui' };
         }
@@ -263,8 +283,21 @@ exports.default = ({ strapi }) => ({
         const page = Math.max(1, parseInt(String(pageParam || '1'), 10) || 1);
         const pageSize = Math.min(50, Math.max(5, parseInt(String(pageSizeParam || '10'), 10) || 10));
         try {
+            let documentId = String(mahasiswaId);
+            let mhsVersions = await strapi.db.query('plugin::siakad.mahasiswa').findMany({
+                where: { documentId },
+                select: ['id'],
+            });
+            if (mhsVersions.length === 0 && !isNaN(Number(mahasiswaId))) {
+                const mhs = await strapi.db.query('plugin::siakad.mahasiswa').findOne({
+                    where: { id: mahasiswaId },
+                    select: ['documentId'],
+                });
+                if (mhs)
+                    documentId = mhs.documentId;
+            }
             const whereKrs = {
-                mahasiswa: mahasiswaId,
+                mahasiswa: { documentId },
                 statusKrs: 'approved',
             };
             if (tahunAkademik)
@@ -290,23 +323,23 @@ exports.default = ({ strapi }) => ({
             if (filteredJadwalIds.length === 0) {
                 return (ctx.body = { data: [], jadwalList: [], pagination: { page: 1, pageSize, total: 0, pageCount: 0 } });
             }
-            const whereMateri = {
-                $and: [
-                    { $or: filteredJadwalIds.map((id) => ({ jadwal: id })) },
-                    { $or: [{ tampilkanKeMahasiswa: true }, { tampilkanKeMahasiswa: null }] },
-                ],
+            const filtersMateri = {
+                jadwal: { id: { $in: filteredJadwalIds } },
+                tampilkanKeMahasiswa: { $ne: false },
             };
-            const orderOpts = [{ tanggal: 'desc' }, { pertemuanKe: 'asc' }, { createdAt: 'desc' }];
-            const [allForCount, list] = await Promise.all([
-                strapi.db.query('plugin::siakad.materi-ajar').findMany({ where: whereMateri }),
-                strapi.db.query('plugin::siakad.materi-ajar').findMany({
-                    where: whereMateri,
-                    populate: ['jadwal', 'jadwal.matakuliah', 'jadwal.dosen', 'file', 'relatedTasks'],
-                    orderBy: orderOpts,
-                    offset: (page - 1) * pageSize,
-                    limit: pageSize,
-                }),
-            ]);
+            const list = (await strapi.documents('plugin::siakad.materi-ajar').findMany({
+                filters: filtersMateri,
+                populate: ['jadwal', 'jadwal.matakuliah', 'jadwal.dosen', 'file', 'relatedTasks'],
+                sort: ['tanggal:desc', 'pertemuanKe:asc', 'createdAt:desc'],
+                page,
+                pageSize,
+                status: 'published',
+            }));
+            const total = await strapi.documents('plugin::siakad.materi-ajar').count({
+                filters: filtersMateri,
+                status: 'published',
+            });
+            const pageCount = Math.max(1, Math.ceil(total / pageSize));
             const jadwalMap = new Map();
             for (const krs of krsList) {
                 const jadwal = krs.jadwal;
@@ -324,12 +357,15 @@ exports.default = ({ strapi }) => ({
                     }
                 }
             }
-            const total = allForCount.length;
-            const pageCount = Math.max(1, Math.ceil(total / pageSize));
             ctx.body = {
                 data: list,
                 jadwalList: Array.from(jadwalMap.values()),
-                pagination: { page, pageSize, total, pageCount },
+                pagination: {
+                    page,
+                    pageSize,
+                    total,
+                    pageCount,
+                },
             };
         }
         catch (error) {

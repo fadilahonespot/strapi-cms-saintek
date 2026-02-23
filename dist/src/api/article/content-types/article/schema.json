@@ -20,9 +20,6 @@
             "type": "uid",
             "targetField": "title"
         },
-        "excerpt": {
-            "type": "text"
-        },
         "content": {
             "type": "customField",
             "customField": "plugin::ckeditor5.CKEditor",
@@ -42,6 +39,10 @@
             "relation": "manyToMany",
             "target": "api::category.category",
             "inversedBy": "articles"
+        },
+        "views": {
+            "type": "integer",
+            "default": 0
         }
     }
 }

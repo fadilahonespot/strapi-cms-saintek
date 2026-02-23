@@ -12,12 +12,20 @@ exports.default = ({ strapi }) => ({
     async findByNidn(ctx) {
         const { nidn } = ctx.params;
         try {
-            const dosen = await strapi.db.query('plugin::siakad.dosen').findOne({
-                where: {
-                    nidn,
-                    publishedAt: { $notNull: true },
+            const dosen = await strapi.documents('plugin::siakad.dosen').findFirst({
+                filters: { nidn },
+                status: 'published',
+                populate: {
+                    programs: {
+                        populate: {
+                            faculty_rel: {
+                                populate: ['ttdDekan']
+                            },
+                            ttdKaprodi: true
+                        }
+                    },
+                    user: true
                 },
-                populate: ['programs', 'user'],
             });
             if (!dosen) {
                 return ctx.notFound('Dosen tidak ditemukan');
@@ -37,9 +45,20 @@ exports.default = ({ strapi }) => ({
     async getMahasiswaWali(ctx) {
         const { dosenId } = ctx.params;
         try {
+            const dosen = await strapi.db.query('plugin::siakad.dosen').findOne({
+                where: { id: dosenId },
+                select: ['documentId'],
+            });
+            if (!dosen)
+                return ctx.notFound('Dosen tidak ditemukan');
+            const allVersions = await strapi.db.query('plugin::siakad.dosen').findMany({
+                where: { documentId: dosen.documentId },
+                select: ['id'],
+            });
+            const dosenIds = allVersions.map(v => v.id);
             const list = await strapi.db.query('plugin::siakad.mahasiswa').findMany({
                 where: {
-                    dosenWali: dosenId,
+                    dosenWali: { $in: dosenIds },
                     publishedAt: { $notNull: true },
                 },
                 populate: ['program'],
@@ -95,9 +114,24 @@ exports.default = ({ strapi }) => ({
         const { dosenId } = ctx.params;
         const { tahunAkademik, semester } = ctx.query;
         try {
+            const dosen = await strapi.db.query('plugin::siakad.dosen').findOne({
+                where: { id: dosenId },
+                select: ['documentId'],
+            });
+            if (!dosen)
+                return ctx.notFound('Dosen tidak ditemukan');
+            const documentId = dosen.documentId;
+            const allVersions = await strapi.db.query('plugin::siakad.dosen').findMany({
+                where: { documentId },
+                select: ['id'],
+            });
+            const dosenIds = allVersions.map(v => v.id);
             const [jumlahMahasiswaWali, krsApproved, krsRejected, jadwalList] = await Promise.all([
                 strapi.db.query('plugin::siakad.mahasiswa').count({
-                    where: { dosenWali: dosenId, publishedAt: { $notNull: true } },
+                    where: {
+                        dosenWali: { $in: dosenIds },
+                        publishedAt: { $notNull: true },
+                    },
                 }),
                 strapi.db.query('plugin::siakad.krs').count({
                     where: { approvedBy: dosenId, statusKrs: 'approved' },
@@ -158,6 +192,11 @@ exports.default = ({ strapi }) => ({
         try {
             const dosen = await strapi.db.query('plugin::siakad.dosen').findOne({
                 where: { id: dosenId, publishedAt: { $notNull: true } },
+                populate: {
+                    programs: {
+                        populate: ['faculty_rel', 'ttdKaprodi', 'faculty_rel.ttdDekan']
+                    }
+                },
             });
             if (!dosen)
                 return ctx.notFound('Dosen tidak ditemukan');
@@ -180,6 +219,8 @@ exports.default = ({ strapi }) => ({
                         nidn: dosenData.nidn,
                         gelarDepan: dosenData.gelarDepan,
                         gelarBelakang: dosenData.gelarBelakang,
+                        jabatanFungsional: dosenData.jabatanFungsional,
+                        programs: dosenData.programs,
                     },
                     tahunAkademik,
                     semester,
@@ -275,7 +316,7 @@ exports.default = ({ strapi }) => ({
                 return ctx.forbidden('Jadwal tidak ditemukan atau bukan kelas Anda');
             const jadwalData = jadwal;
             const semesterService = strapi.plugin('siakad').service('semester');
-            const semesterInfo = semesterService.getSemesterInfo(jadwalData.tahunAkademik, jadwalData.semester);
+            const semesterInfo = await semesterService.getSemesterInfoAsync(jadwalData.tahunAkademik, jadwalData.semester);
             const deadlineNilai = (_a = semesterInfo === null || semesterInfo === void 0 ? void 0 : semesterInfo.deadlineFormatted) !== null && _a !== void 0 ? _a : null;
             const isLewatDeadline = (_b = semesterInfo === null || semesterInfo === void 0 ? void 0 : semesterInfo.isLewatDeadline) !== null && _b !== void 0 ? _b : false;
             const krsList = await strapi.db.query('plugin::siakad.krs').findMany({
@@ -330,7 +371,7 @@ exports.default = ({ strapi }) => ({
      * List nilai final (history) termasuk nilai kosong (belum diisi, deadline terlewat)
      */
     async getNilaiHistory(ctx) {
-        var _a, _b, _c, _d;
+        var _a, _b, _c, _d, _e;
         const { dosenId } = ctx.params;
         const { jadwalId } = ctx.query;
         if (!jadwalId)
@@ -346,15 +387,16 @@ exports.default = ({ strapi }) => ({
             const ta = jadwalData.tahunAkademik;
             const sem = jadwalData.semester;
             const semesterService = strapi.plugin('siakad').service('semester');
-            const isLewatDeadline = semesterService.isPastDeadlineNilai(ta, sem);
+            const semInfo = await semesterService.getSemesterInfoAsync(ta, sem);
+            const isLewatDeadline = (_a = semInfo === null || semInfo === void 0 ? void 0 : semInfo.isLewatDeadline) !== null && _a !== void 0 ? _a : false;
             const krsList = await strapi.db.query('plugin::siakad.krs').findMany({
                 where: { jadwal: jadwalId, statusKrs: 'approved' },
                 populate: ['mahasiswa'],
             });
             const rows = [];
             for (const krs of krsList) {
-                const mhsId = (_b = (_a = krs.mahasiswa) === null || _a === void 0 ? void 0 : _a.id) !== null && _b !== void 0 ? _b : krs.mahasiswa;
-                const mkId = (_d = (_c = jadwalData.matakuliah) === null || _c === void 0 ? void 0 : _c.id) !== null && _d !== void 0 ? _d : jadwalData.matakuliah;
+                const mhsId = (_c = (_b = krs.mahasiswa) === null || _b === void 0 ? void 0 : _b.id) !== null && _c !== void 0 ? _c : krs.mahasiswa;
+                const mkId = (_e = (_d = jadwalData.matakuliah) === null || _d === void 0 ? void 0 : _d.id) !== null && _e !== void 0 ? _e : jadwalData.matakuliah;
                 const nilai = await strapi.db.query('plugin::siakad.nilai').findOne({
                     where: {
                         mahasiswa: mhsId,
@@ -423,7 +465,8 @@ exports.default = ({ strapi }) => ({
             return ctx.badRequest('mahasiswaId, matakuliahId, tahunAkademik, semester wajib diisi');
         }
         const semesterService = strapi.plugin('siakad').service('semester');
-        if (semesterService.isPastDeadlineNilai(tahunAkademik, semester)) {
+        const semInfo = await semesterService.getSemesterInfoAsync(tahunAkademik, semester);
+        if (semInfo === null || semInfo === void 0 ? void 0 : semInfo.isLewatDeadline) {
             return ctx.forbidden('Batas waktu pengisian nilai telah berakhir. Nilai yang belum diisi akan tercatat kosong.');
         }
         try {
@@ -538,6 +581,14 @@ exports.default = ({ strapi }) => ({
         const { dosenId } = ctx.params;
         const { tahunAkademik, semester } = ctx.query;
         try {
+            const dosen = await strapi.db.query('plugin::siakad.dosen').findOne({
+                where: { id: dosenId, publishedAt: { $notNull: true } },
+                populate: {
+                    programs: {
+                        populate: ['faculty_rel', 'ttdKaprodi', 'faculty_rel.ttdDekan']
+                    },
+                },
+            });
             const where = { dosen: dosenId, publishedAt: { $notNull: true } };
             if (tahunAkademik)
                 where.tahunAkademik = tahunAkademik;
@@ -568,8 +619,17 @@ exports.default = ({ strapi }) => ({
                 });
             }
             const totalSks = rows.reduce((sum, r) => sum + (r.sks || 0), 0);
+            const dosenData = dosen || {};
             ctx.body = {
                 data: {
+                    dosen: {
+                        nama: dosenData.nama,
+                        nidn: dosenData.nidn,
+                        gelarDepan: dosenData.gelarDepan,
+                        gelarBelakang: dosenData.gelarBelakang,
+                        jabatanFungsional: dosenData.jabatanFungsional,
+                        programs: dosenData.programs,
+                    },
                     rows,
                     totalSks,
                     totalMatakuliah: rows.length,
@@ -579,6 +639,73 @@ exports.default = ({ strapi }) => ({
         catch (error) {
             strapi.log.error('[siakad:dosen] Error getLaporanMengajar:', error);
             ctx.throw(500, error.message || 'Gagal mengambil laporan mengajar');
+        }
+    },
+    /**
+     * PUT /siakad/dosen/update-profile
+     * Update profil dosen (foto, telepon, gelarDepan, gelarBelakang, bidangKeahlian, jenisKelamin, tempatLahir, tanggalLahir)
+     * Hanya untuk dosen yang login (identifikasi via JWT).
+     */
+    async updateProfile(ctx) {
+        var _a;
+        let user = ctx.state.user;
+        if (!user) {
+            const authHeader = (_a = ctx.request.header) === null || _a === void 0 ? void 0 : _a.authorization;
+            if (!authHeader || !authHeader.startsWith('Bearer ')) {
+                return ctx.unauthorized('Token tidak ditemukan');
+            }
+            const token = authHeader.replace('Bearer ', '');
+            try {
+                const jwtService = strapi.plugin('users-permissions').service('jwt');
+                const decoded = await jwtService.verify(token);
+                user = await strapi.db.query('plugin::users-permissions.user').findOne({
+                    where: { id: decoded.id },
+                });
+                if (!user)
+                    return ctx.unauthorized('User tidak ditemukan');
+            }
+            catch {
+                return ctx.unauthorized('Token tidak valid');
+            }
+        }
+        // Cari dosen berdasarkan NIDN (username)
+        let dosen = null;
+        if (user.username) {
+            dosen = await strapi.db.query('plugin::siakad.dosen').findOne({
+                where: { nidn: user.username, publishedAt: { $notNull: true } },
+            });
+        }
+        if (!dosen) {
+            return ctx.notFound('Data dosen tidak ditemukan');
+        }
+        const body = ctx.request.body || {};
+        const allowed = {};
+        if (body.telepon !== undefined)
+            allowed.telepon = body.telepon;
+        if (body.gelarDepan !== undefined)
+            allowed.gelarDepan = body.gelarDepan;
+        if (body.gelarBelakang !== undefined)
+            allowed.gelarBelakang = body.gelarBelakang;
+        if (body.bidangKeahlian !== undefined)
+            allowed.bidangKeahlian = body.bidangKeahlian;
+        if (body.jenisKelamin !== undefined)
+            allowed.jenisKelamin = body.jenisKelamin;
+        if (body.foto !== undefined)
+            allowed.foto = body.foto;
+        if (Object.keys(allowed).length === 0) {
+            return ctx.badRequest('Tidak ada field yang diubah');
+        }
+        try {
+            const updated = await strapi.documents('plugin::siakad.dosen').update({
+                documentId: dosen.documentId,
+                data: allowed,
+                status: 'published',
+            });
+            ctx.body = { data: updated };
+        }
+        catch (error) {
+            strapi.log.error('[siakad:dosen] Error updateProfile:', error);
+            ctx.throw(400, error.message || 'Gagal mengubah profil');
         }
     },
 });

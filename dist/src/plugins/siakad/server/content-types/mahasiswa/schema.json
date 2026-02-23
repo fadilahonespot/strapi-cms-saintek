@@ -94,7 +94,8 @@
         "dosenWali": {
             "type": "relation",
             "relation": "manyToOne",
-            "target": "plugin::siakad.dosen"
+            "target": "plugin::siakad.dosen",
+            "inversedBy": "mahasiswaWali"
         },
         "user": {
             "type": "relation",

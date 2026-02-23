@@ -8,10 +8,17 @@ exports.default = ({ strapi }) => ({
         const { mahasiswaId, materiAjarId } = ctx.params;
         const { fileUrl } = ctx.request.body || {};
         try {
+            let documentId = String(mahasiswaId);
+            let mhsVersions = await strapi.db.query('plugin::siakad.mahasiswa').findMany({ where: { documentId }, select: ['id'] });
+            if (mhsVersions.length === 0 && !isNaN(Number(mahasiswaId))) {
+                const mhs = await strapi.db.query('plugin::siakad.mahasiswa').findOne({ where: { id: mahasiswaId }, select: ['documentId'] });
+                if (mhs)
+                    documentId = mhs.documentId;
+            }
             await strapi.db.query('plugin::siakad.materi-ajar-download').create({
                 data: {
                     materiAjar: materiAjarId,
-                    mahasiswa: mahasiswaId,
+                    mahasiswa: mahasiswaId, // send original id for creation
                     downloadedAt: new Date(),
                     fileUrl: fileUrl || null,
                 },
@@ -26,8 +33,15 @@ exports.default = ({ strapi }) => ({
     async list(ctx) {
         const { mahasiswaId } = ctx.params;
         try {
+            let documentId = String(mahasiswaId);
+            let mhsVersions = await strapi.db.query('plugin::siakad.mahasiswa').findMany({ where: { documentId }, select: ['id'] });
+            if (mhsVersions.length === 0 && !isNaN(Number(mahasiswaId))) {
+                const mhs = await strapi.db.query('plugin::siakad.mahasiswa').findOne({ where: { id: mahasiswaId }, select: ['documentId'] });
+                if (mhs)
+                    documentId = mhs.documentId;
+            }
             const list = await strapi.db.query('plugin::siakad.materi-ajar-download').findMany({
-                where: { mahasiswa: mahasiswaId },
+                where: { mahasiswa: { documentId } },
                 populate: ['materiAjar', 'materiAjar.jadwal', 'materiAjar.jadwal.matakuliah'],
                 orderBy: [{ downloadedAt: 'desc' }],
             });
@@ -42,8 +56,15 @@ exports.default = ({ strapi }) => ({
         var _a;
         const { mahasiswaId } = ctx.params;
         try {
+            let documentId = String(mahasiswaId);
+            let mhsVersions = await strapi.db.query('plugin::siakad.mahasiswa').findMany({ where: { documentId }, select: ['id'] });
+            if (mhsVersions.length === 0 && !isNaN(Number(mahasiswaId))) {
+                const mhs = await strapi.db.query('plugin::siakad.mahasiswa').findOne({ where: { id: mahasiswaId }, select: ['documentId'] });
+                if (mhs)
+                    documentId = mhs.documentId;
+            }
             const list = await strapi.db.query('plugin::siakad.materi-ajar-download').findMany({
-                where: { mahasiswa: mahasiswaId },
+                where: { mahasiswa: { documentId } },
             });
             const ids = list.map((d) => { var _a; return (typeof d.materiAjar === 'object' && ((_a = d.materiAjar) === null || _a === void 0 ? void 0 : _a.id) != null ? d.materiAjar.id : d.materiAjar); }).filter((id) => id != null && id !== '');
             ctx.body = { data: [...new Set(ids)] };

@@ -13,7 +13,7 @@ exports.default = () => ({
         resolve: './dist/src/plugins/siakad',
         config: {
             tahunAkademik: '2025/2026',
-            semesterAktif: 1,
+            semesterAktif: 2, // 1 = ganjil, 2 = genap
         },
     },
 });

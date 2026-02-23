@@ -22,6 +22,7 @@ const materi_ajar_bookmark_1 = __importDefault(require("./materi-ajar-bookmark")
 const materi_ajar_rating_1 = __importDefault(require("./materi-ajar-rating"));
 const materi_ajar_download_1 = __importDefault(require("./materi-ajar-download"));
 const siakad_notification_1 = __importDefault(require("./siakad-notification"));
+const konfigurasi_semester_1 = __importDefault(require("./konfigurasi-semester"));
 exports.default = {
     mahasiswa: mahasiswa_1.default,
     dosen: dosen_1.default,
@@ -38,4 +39,5 @@ exports.default = {
     'materi-ajar-rating': materi_ajar_rating_1.default,
     'materi-ajar-download': materi_ajar_download_1.default,
     'siakad-notification': siakad_notification_1.default,
+    'konfigurasi-semester': konfigurasi_semester_1.default,
 };

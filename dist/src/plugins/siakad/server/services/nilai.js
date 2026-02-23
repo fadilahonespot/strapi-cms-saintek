@@ -129,21 +129,24 @@ exports.default = ({ strapi }) => ({
             if (existing) {
                 transkripList.push(existing);
             }
-            else if (semesterService.isPastDeadlineNilai(ta, sem)) {
-                transkripList.push({
-                    mahasiswa: mahasiswaId,
-                    matakuliah: k.matakuliah,
-                    tahunAkademik: ta,
-                    semester: sem,
-                    nilaiTugas: null,
-                    nilaiUts: null,
-                    nilaiUas: null,
-                    nilaiAkhir: 0,
-                    grade: 'E',
-                    bobot: 0,
-                    statusNilai: 'kosong',
-                    _isKosong: true,
-                });
+            else {
+                const semInfo = await semesterService.getSemesterInfoAsync(ta, sem);
+                if (semInfo === null || semInfo === void 0 ? void 0 : semInfo.isLewatDeadline) {
+                    transkripList.push({
+                        mahasiswa: mahasiswaId,
+                        matakuliah: k.matakuliah,
+                        tahunAkademik: ta,
+                        semester: sem,
+                        nilaiTugas: null,
+                        nilaiUts: null,
+                        nilaiUas: null,
+                        nilaiAkhir: 0,
+                        grade: 'E',
+                        bobot: 0,
+                        statusNilai: 'kosong',
+                        _isKosong: true,
+                    });
+                }
             }
         }
         transkripList.sort((a, b) => {

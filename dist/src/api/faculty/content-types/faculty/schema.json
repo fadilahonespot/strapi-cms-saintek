@@ -1,0 +1,44 @@
+{
+    "kind": "collectionType",
+    "collectionName": "faculties",
+    "info": {
+        "singularName": "faculty",
+        "pluralName": "faculties",
+        "displayName": "Kampus - Fakultas",
+        "description": "Data fakultas di lingkungan universitas"
+    },
+    "options": {
+        "draftAndPublish": false
+    },
+    "pluginOptions": {},
+    "attributes": {
+        "namaFakultas": {
+            "type": "string",
+            "required": true,
+            "unique": true
+        },
+        "namaDekan": {
+            "type": "string"
+        },
+        "nidnDekan": {
+            "type": "string"
+        },
+        "kodeFakultas": {
+            "type": "string"
+        },
+        "programs": {
+            "type": "relation",
+            "relation": "oneToMany",
+            "target": "api::program.program",
+            "mappedBy": "faculty_rel"
+        },
+        "ttdDekan": {
+            "type": "media",
+            "multiple": false,
+            "required": false,
+            "allowedTypes": [
+                "images"
+            ]
+        }
+    }
+}

@@ -25,14 +25,14 @@ export default ({ strapi }: { strapi: Core.Strapi }) => ({
    */
   async findByNim(ctx: any) {
     const { nim } = ctx.params;
-    
+
     try {
       const mahasiswa = await strapi.plugin('siakad').service('mahasiswa').findByNim(nim);
-      
+
       if (!mahasiswa) {
         return ctx.notFound('Mahasiswa tidak ditemukan');
       }
-      
+
       ctx.body = { data: mahasiswa };
     } catch (error: any) {
       ctx.throw(500, error.message);
@@ -46,7 +46,7 @@ export default ({ strapi }: { strapi: Core.Strapi }) => ({
   async byProgram(ctx: any) {
     const { programId } = ctx.params;
     const { status } = ctx.query;
-    
+
     try {
       const mahasiswaList = await strapi.plugin('siakad').service('mahasiswa').getByProgram(
         programId,
@@ -64,7 +64,7 @@ export default ({ strapi }: { strapi: Core.Strapi }) => ({
    */
   async naikSemester(ctx: any) {
     const { id } = ctx.params;
-    
+
     try {
       const result = await strapi.plugin('siakad').service('mahasiswa').naikSemester(id);
       ctx.body = { data: result, message: 'Semester berhasil dinaikkan' };
@@ -79,11 +79,11 @@ export default ({ strapi }: { strapi: Core.Strapi }) => ({
    */
   async generateNim(ctx: any) {
     const { programId, tahunMasuk } = ctx.request.body;
-    
+
     if (!programId || !tahunMasuk) {
       return ctx.badRequest('programId dan tahunMasuk wajib diisi');
     }
-    
+
     try {
       const nim = await strapi.plugin('siakad').service('mahasiswa').generateNim(programId, tahunMasuk);
       ctx.body = { data: { nim } };
@@ -99,22 +99,22 @@ export default ({ strapi }: { strapi: Core.Strapi }) => ({
   async getMe(ctx: any) {
     try {
       strapi.log.info('[siakad:mahasiswa] getMe called');
-      
+
       let user = ctx.state.user;
-      
+
       // Jika ctx.state.user tidak ada, coba decode JWT dari header
       if (!user) {
         const authHeader = ctx.request.header.authorization;
         strapi.log.info('[siakad:mahasiswa] No ctx.state.user, checking header:', { hasAuthHeader: !!authHeader });
-        
+
         if (!authHeader || !authHeader.startsWith('Bearer ')) {
           strapi.log.warn('[siakad:mahasiswa] No Bearer token in header');
           return ctx.unauthorized('Token tidak ditemukan');
         }
-        
+
         const token = authHeader.replace('Bearer ', '');
         strapi.log.info('[siakad:mahasiswa] Token extracted, length:', token.length);
-        
+
         try {
           // Decode JWT token menggunakan Strapi's jwt service
           const jwtService = strapi.plugin('users-permissions').service('jwt');
@@ -122,20 +122,20 @@ export default ({ strapi }: { strapi: Core.Strapi }) => ({
             strapi.log.error('[siakad:mahasiswa] JWT service not found');
             return ctx.unauthorized('JWT service tidak tersedia');
           }
-          
+
           const decoded = await jwtService.verify(token);
           strapi.log.info('[siakad:mahasiswa] JWT decoded:', { id: decoded.id });
-          
+
           // Get user dari database
           user = await strapi.db.query('plugin::users-permissions.user').findOne({
             where: { id: decoded.id },
           });
-          
+
           if (!user) {
             strapi.log.warn('[siakad:mahasiswa] User not found in database:', decoded.id);
             return ctx.unauthorized('User tidak ditemukan');
           }
-          
+
           strapi.log.info('[siakad:mahasiswa] User found:', { id: user.id, username: user.username, email: user.email });
         } catch (jwtError: any) {
           strapi.log.error('[siakad:mahasiswa] JWT decode error:', jwtError);
@@ -143,7 +143,7 @@ export default ({ strapi }: { strapi: Core.Strapi }) => ({
           return ctx.unauthorized('Token tidak valid: ' + jwtError.message);
         }
       }
-      
+
       if (!user) {
         strapi.log.error('[siakad:mahasiswa] User still null after all attempts');
         return ctx.unauthorized('User tidak terautentikasi');
@@ -153,7 +153,7 @@ export default ({ strapi }: { strapi: Core.Strapi }) => ({
 
       // Cari mahasiswa berdasarkan NIM (username) atau email
       let mahasiswa = null;
-      
+
       // Coba dengan NIM dulu (username biasanya adalah NIM)
       if (user.username) {
         try {
@@ -171,14 +171,14 @@ export default ({ strapi }: { strapi: Core.Strapi }) => ({
       // Coba dengan email
       if (user.email && !mahasiswa) {
         try {
-          const mahasiswaList = await strapi.db.query('plugin::siakad.mahasiswa').findMany({
-            where: {
+          const mahasiswaList = await strapi.documents('plugin::siakad.mahasiswa').findMany({
+            filters: {
               email: user.email,
-              publishedAt: { $notNull: true },
             },
+            status: 'published',
             limit: 1,
           });
-          
+
           if (mahasiswaList.length > 0) {
             mahasiswa = mahasiswaList[0];
             strapi.log.info('[siakad:mahasiswa] Found mahasiswa by email:', mahasiswa.id);
@@ -193,7 +193,7 @@ export default ({ strapi }: { strapi: Core.Strapi }) => ({
       // Tidak ditemukan
       strapi.log.warn('[siakad:mahasiswa] Mahasiswa not found for user:', { userId: user.id, username: user.username });
       return ctx.notFound('Data mahasiswa tidak ditemukan');
-      
+
     } catch (error: any) {
       strapi.log.error('[siakad:mahasiswa] Error in getMe:', error);
       ctx.throw(500, error.message || 'Gagal mengambil data mahasiswa');
@@ -247,9 +247,10 @@ export default ({ strapi }: { strapi: Core.Strapi }) => ({
     }
 
     try {
-      const updated = await strapi.db.query('plugin::siakad.mahasiswa').update({
-        where: { id: (mahasiswa as any).id },
+      const updated = await strapi.documents('plugin::siakad.mahasiswa').update({
+        documentId: (mahasiswa as any).documentId,
         data: allowed,
+        status: 'published',
       });
       ctx.body = { data: updated };
     } catch (error: any) {

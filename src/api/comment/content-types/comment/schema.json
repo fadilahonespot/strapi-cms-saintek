@@ -8,7 +8,7 @@
     "description": "Komentar pada artikel blog"
   },
   "options": {
-    "draftAndPublish": true
+    "draftAndPublish": false
   },
   "pluginOptions": {},
   "attributes": {

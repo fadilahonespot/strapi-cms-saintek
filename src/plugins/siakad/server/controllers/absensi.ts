@@ -126,9 +126,24 @@ export default ({ strapi }: { strapi: Core.Strapi }) => ({
     const { tahunAkademik, semester, jadwalId } = ctx.query;
 
     try {
+      let documentId = String(mahasiswaId);
+
+      let mhsVersions = await strapi.db.query('plugin::siakad.mahasiswa').findMany({
+        where: { documentId },
+        select: ['id'],
+      });
+
+      if (mhsVersions.length === 0 && !isNaN(Number(mahasiswaId))) {
+        const mhs = await strapi.db.query('plugin::siakad.mahasiswa').findOne({
+          where: { id: mahasiswaId },
+          select: ['documentId'],
+        });
+        if (mhs) documentId = (mhs as any).documentId;
+      }
+
       // Ambil KRS yang sudah approved untuk mahasiswa ini
       const whereKrs: any = {
-        mahasiswa: mahasiswaId,
+        mahasiswa: { documentId },
         statusKrs: 'approved',
       };
       if (tahunAkademik) whereKrs.tahunAkademik = tahunAkademik;
@@ -143,8 +158,8 @@ export default ({ strapi }: { strapi: Core.Strapi }) => ({
       const jadwalIds = (krsList as any[])
         .filter((krs) => krs.jadwal)
         .map((krs) => {
-          const jadwalId = krs.jadwal?.id ?? krs.jadwal;
-          return Number(jadwalId);
+          const jId = krs.jadwal?.id ?? krs.jadwal;
+          return Number(jId);
         })
         .filter((id) => !isNaN(id));
 
@@ -162,10 +177,8 @@ export default ({ strapi }: { strapi: Core.Strapi }) => ({
       // Ambil semua absensi untuk mahasiswa ini di jadwal-jadwal tersebut
       const absensiList = await strapi.db.query('plugin::siakad.absensi').findMany({
         where: {
-          $and: [
-            { mahasiswa: mahasiswaId },
-            { $or: filteredJadwalIds.map((id) => ({ jadwal: id })) },
-          ],
+          mahasiswa: { documentId },
+          jadwal: { $in: filteredJadwalIds }
         } as any,
         populate: ['jadwal', 'jadwal.matakuliah'],
         orderBy: [{ tanggal: 'desc' }, { createdAt: 'desc' }],

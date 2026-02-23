@@ -18,6 +18,7 @@ import materiAjarBookmark from './materi-ajar-bookmark';
 import materiAjarRating from './materi-ajar-rating';
 import materiAjarDownload from './materi-ajar-download';
 import siakadNotification from './siakad-notification';
+import konfigurasiSemester from './konfigurasi-semester';
 
 export default {
   mahasiswa,
@@ -35,4 +36,5 @@ export default {
   'materi-ajar-rating': materiAjarRating,
   'materi-ajar-download': materiAjarDownload,
   'siakad-notification': siakadNotification,
+  'konfigurasi-semester': konfigurasiSemester,
 };

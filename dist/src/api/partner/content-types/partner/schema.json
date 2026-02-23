@@ -19,7 +19,12 @@
             "type": "string"
         },
         "logo": {
-            "type": "string"
+            "type": "media",
+            "multiple": false,
+            "required": false,
+            "allowedTypes": [
+                "images"
+            ]
         }
     }
 }

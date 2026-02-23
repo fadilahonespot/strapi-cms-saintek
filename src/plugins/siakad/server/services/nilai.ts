@@ -29,7 +29,7 @@ export default ({ strapi }: { strapi: Core.Strapi }) => ({
   async hitungIPK(mahasiswaId: number | string) {
     // Ambil semua nilai final mahasiswa
     const nilaiList = await strapi.db.query('plugin::siakad.nilai').findMany({
-      where: { 
+      where: {
         mahasiswa: mahasiswaId,
         statusNilai: 'final',
       },
@@ -64,7 +64,7 @@ export default ({ strapi }: { strapi: Core.Strapi }) => ({
    */
   async hitungIPS(mahasiswaId: number | string, tahunAkademik: string, semester: 'ganjil' | 'genap') {
     const nilaiList = await strapi.db.query('plugin::siakad.nilai').findMany({
-      where: { 
+      where: {
         mahasiswa: mahasiswaId,
         tahunAkademik,
         semester,
@@ -102,7 +102,9 @@ export default ({ strapi }: { strapi: Core.Strapi }) => ({
       throw new Error('Mahasiswa tidak ditemukan');
     }
 
-    const semesterService = strapi.plugin('siakad').service('semester') as { isPastDeadlineNilai: (ta: string, sem: string) => boolean };
+    const semesterService = strapi.plugin('siakad').service('semester') as {
+      getSemesterInfoAsync: (ta: string, sem: string) => Promise<{ isLewatDeadline: boolean } | null>;
+    };
 
     const nilaiList = await strapi.db.query('plugin::siakad.nilai').findMany({
       where: {
@@ -146,21 +148,24 @@ export default ({ strapi }: { strapi: Core.Strapi }) => ({
       const existing = nilaiMap.get(key);
       if (existing) {
         transkripList.push(existing);
-      } else if (semesterService.isPastDeadlineNilai(ta, sem)) {
-        transkripList.push({
-          mahasiswa: mahasiswaId,
-          matakuliah: k.matakuliah,
-          tahunAkademik: ta,
-          semester: sem,
-          nilaiTugas: null,
-          nilaiUts: null,
-          nilaiUas: null,
-          nilaiAkhir: 0,
-          grade: 'E',
-          bobot: 0,
-          statusNilai: 'kosong',
-          _isKosong: true,
-        });
+      } else {
+        const semInfo = await semesterService.getSemesterInfoAsync(ta, sem);
+        if (semInfo?.isLewatDeadline) {
+          transkripList.push({
+            mahasiswa: mahasiswaId,
+            matakuliah: k.matakuliah,
+            tahunAkademik: ta,
+            semester: sem,
+            nilaiTugas: null,
+            nilaiUts: null,
+            nilaiUas: null,
+            nilaiAkhir: 0,
+            grade: 'E',
+            bobot: 0,
+            statusNilai: 'kosong',
+            _isKosong: true,
+          });
+        }
       }
     }
 

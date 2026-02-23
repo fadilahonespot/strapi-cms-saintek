@@ -11,14 +11,14 @@ export default async ({ strapi }: { strapi: any }) => {
   // Membuat permission upload jika belum ada, kemudian memberikannya ke role
   try {
     await new Promise((resolve) => setTimeout(resolve, 2000)); // Tunggu users-permissions plugin siap
-    
+
     const permissionService = strapi.plugin('users-permissions').service('permission');
     const roleService = strapi.plugin('users-permissions').service('role');
     const rolesToGrant = ['Dosen', 'Mahasiswa'];
-    
+
     // Action untuk upload permission
     const uploadAction = 'plugin::upload.upload';
-    
+
     // Cari permission upload yang sudah ada
     let uploadPermission = await strapi.db.query('plugin::users-permissions.permission').findOne({
       where: { action: uploadAction },
@@ -35,7 +35,7 @@ export default async ({ strapi }: { strapi: any }) => {
         strapi.log.warn(`[SIAKAD] Error saat mencari permission ${uploadAction}: ${createErrorMsg}`);
       }
     }
-    
+
     // Berikan permission ke setiap role
     for (const roleName of rolesToGrant) {
       try {
@@ -107,7 +107,7 @@ export default async ({ strapi }: { strapi: any }) => {
               permissions: updatedPermissionIds,
             });
           }
-          
+
           strapi.log.info(`[SIAKAD] Permission upload (${uploadAction}) diberikan ke role ${roleName}`);
         } else {
           strapi.log.debug(`[SIAKAD] Role ${roleName} sudah memiliki permission upload`);
@@ -125,10 +125,10 @@ export default async ({ strapi }: { strapi: any }) => {
   // Konfigurasi mainField untuk semua relasi yang menggunakan Mahasiswa atau Dosen
   try {
     const contentTypeService = strapi.plugin('content-manager').service('content-types');
-    
+
     // Tunggu sedikit untuk memastikan Content Manager sudah siap
     await new Promise((resolve) => setTimeout(resolve, 1000));
-    
+
     // Daftar content types dan field yang perlu dikonfigurasi (dropdown pakai displayName)
     const relationsToConfigure = [
       // Form Mahasiswa: dropdown Dosen (dosenWali)
@@ -151,7 +151,7 @@ export default async ({ strapi }: { strapi: any }) => {
     for (const { contentType, field, mainField } of relationsToConfigure) {
       try {
         const config = await contentTypeService.findConfiguration({ uid: contentType });
-        
+
         if (config) {
           const updatedConfig = {
             ...config,
@@ -178,7 +178,44 @@ export default async ({ strapi }: { strapi: any }) => {
   } catch (err: unknown) {
     const errorMsg = err instanceof Error ? err.message : String(err);
     strapi.log.warn(`[SIAKAD] Error saat konfigurasi mainField: ${errorMsg}`);
-    // Jangan throw - ini bukan critical error, konfigurasi bisa diatur manual di admin panel
+  }
+
+  // Update existing Jadwal displayNames if empty
+  try {
+    strapi.log.info('[SIAKAD] Memulai sinkronisasi displayName Jadwal...');
+    const jadwals = await strapi.db.query('plugin::siakad.jadwal').findMany({
+      populate: ['matakuliah']
+    });
+
+    if (jadwals && jadwals.length > 0) {
+      strapi.log.info(`[SIAKAD] Memeriksa ${jadwals.length} Jadwal...`);
+      const toUpdate = jadwals.filter((j: any) => {
+        strapi.log.info(`[SIAKAD] ID ${j.id} displayName: "${j.displayName}"`);
+        return !j.displayName || j.displayName === '-' || j.displayName === '' || j.displayName === 'undefined';
+      });
+
+      if (toUpdate.length > 0) {
+        strapi.log.info(`[SIAKAD] Menemukan ${toUpdate.length} Jadwal yang perlu diupdate.`);
+        for (const j of toUpdate) {
+          const mkName = j.matakuliah?.nama || 'Unknown MK';
+          const hariLabel = j.hari ? (String(j.hari).charAt(0).toUpperCase() + String(j.hari).slice(1)) : 'Unknown Hari';
+          const kelasLabel = j.kelas || 'A';
+          const jam = (j.jamMulai && j.jamSelesai) ? `${j.jamMulai}-${j.jamSelesai}` : 'No Time';
+          const displayName = `${mkName} - ${kelasLabel} | ${hariLabel}, ${jam}`;
+
+          await strapi.db.query('plugin::siakad.jadwal').update({
+            where: { id: j.id },
+            data: { displayName }
+          });
+          strapi.log.info(`[SIAKAD] OK -> ID ${j.id}: ${displayName}`);
+        }
+        strapi.log.info(`[SIAKAD] Selesai sinkronisasi ${toUpdate.length} Jadwal.`);
+      } else {
+        strapi.log.info('[SIAKAD] Semua displayName Jadwal sudah terisi.');
+      }
+    }
+  } catch (err: any) {
+    strapi.log.warn(`[SIAKAD] Error saat migrasi displayName Jadwal: ${err.message}`);
   }
 
   // Nilai: nilaiAkhir, grade, bobot tetap editable di CM agar script real-time bisa update state.
@@ -191,6 +228,7 @@ export default async ({ strapi }: { strapi: any }) => {
       'plugin::siakad.mahasiswa',
       'plugin::siakad.dosen',
       'plugin::siakad.matakuliah',
+      'plugin::siakad.jadwal',
     ];
 
     for (const contentType of displayNameHiddenContentTypes) {
@@ -287,29 +325,29 @@ export default async ({ strapi }: { strapi: any }) => {
     strapi.server.use(async (ctx: any, next: any) => {
       // Hanya untuk Content Manager API yang mengambil KRS
       const url = ctx.request.url || '';
-      const isContentManagerKRS = 
+      const isContentManagerKRS =
         url.includes('/content-manager/collection-types/plugin::siakad.krs') ||
         url.includes('/content-manager/relations/plugin::siakad.krs');
-      
+
       // Tangkap endpoint relations untuk KRS: matakuliah, jadwal, mahasiswa, approvedBy
       const relationsMatch = url.match(/\/content-manager\/relations\/plugin::siakad\.krs\/([^\/\?]+)\/(matakuliah|jadwal|mahasiswa|approvedBy)/);
       const isRelationsForKRS = !!relationsMatch;
-      
+
       // Skip untuk relations endpoint yang mengambil list relasi dengan query (bukan single relation)
-      const isRelationsListEndpoint = url.includes('/content-manager/relations/plugin::siakad.krs/') && 
-                                      url.includes('?') && 
-                                      (url.includes('id=') || url.includes('_q=')) &&
-                                      !isRelationsForKRS;
-      
+      const isRelationsListEndpoint = url.includes('/content-manager/relations/plugin::siakad.krs/') &&
+        url.includes('?') &&
+        (url.includes('id=') || url.includes('_q=')) &&
+        !isRelationsForKRS;
+
       if (isContentManagerKRS && ctx.method === 'GET' && !isRelationsListEndpoint) {
         // Selalu panggil next() dulu agar request diproses oleh Content Manager
         await next();
-        
+
         // Handle relations endpoint: selalu isi dari DB (meski CM return 404/body kosong)
         if (isRelationsForKRS && relationsMatch) {
           const krsDocumentId = relationsMatch[1];
           const relationType = relationsMatch[2];
-          
+
           try {
             let krs = await strapi.db.query('plugin::siakad.krs').findOne({
               where: { documentId: krsDocumentId },
@@ -320,7 +358,7 @@ export default async ({ strapi }: { strapi: any }) => {
                 where: { documentId: krsDocumentId },
               }) as any;
             }
-            
+
             let relationData = krs ? (krs as any)[relationType] : null;
             const fkColMap: Record<string, string> = {
               matakuliah: 'matakuliah_id',
@@ -337,7 +375,7 @@ export default async ({ strapi }: { strapi: any }) => {
             };
             const targetUid = targetUidMap[relationType] || `plugin::siakad.${relationType}`;
             const krsId = krs ? (krs as any).id : null;
-            
+
             // Selalu coba baca FK dari raw query (paling andal), pakai krs.id
             if (krsId) {
               try {
@@ -358,12 +396,12 @@ export default async ({ strapi }: { strapi: any }) => {
                 strapi.log.debug(`[SIAKAD Middleware] Raw FK query failed for ${relationType}:`, rawErr.message);
               }
             }
-            
+
             if (relationData) {
               const toResultItem = async (entity: any): Promise<any> => {
                 if (!entity || typeof entity !== 'object') return entity;
                 const e = entity as Record<string, unknown>;
-                
+
                 if (e.displayName) {
                   return {
                     id: e.id,
@@ -373,14 +411,14 @@ export default async ({ strapi }: { strapi: any }) => {
                     ...(e.updatedAt !== undefined && { updatedAt: e.updatedAt }),
                   };
                 }
-                
+
                 const fullEntity = await strapi.db.query(targetUid).findOne({
                   where: { id: e.id },
                 });
-                
+
                 if (fullEntity) {
                   const fe = fullEntity as Record<string, unknown>;
-                  
+
                   if (relationType === 'matakuliah') {
                     const displayName = fe.displayName ||
                       (fe.kode && fe.nama ? `${fe.kode} - ${fe.nama}` : fe.nama || fe.kode || String(fe.id));
@@ -392,7 +430,7 @@ export default async ({ strapi }: { strapi: any }) => {
                       ...(fe.updatedAt !== undefined && { updatedAt: fe.updatedAt }),
                     };
                   }
-                  
+
                   if (relationType === 'jadwal') {
                     let displayName = fe.displayName;
                     if (!displayName || String(displayName).trim() === '') {
@@ -411,7 +449,7 @@ export default async ({ strapi }: { strapi: any }) => {
                       ...(fe.updatedAt !== undefined && { updatedAt: fe.updatedAt }),
                     };
                   }
-                  
+
                   // Mahasiswa: displayName atau NIM - Nama
                   if (relationType === 'mahasiswa') {
                     const displayName = fe.displayName ||
@@ -424,7 +462,7 @@ export default async ({ strapi }: { strapi: any }) => {
                       ...(fe.updatedAt !== undefined && { updatedAt: fe.updatedAt }),
                     };
                   }
-                  
+
                   // ApprovedBy (dosen): displayName atau NIDN - Nama
                   if (relationType === 'approvedBy') {
                     const displayName = fe.displayName ||
@@ -437,7 +475,7 @@ export default async ({ strapi }: { strapi: any }) => {
                       ...(fe.updatedAt !== undefined && { updatedAt: fe.updatedAt }),
                     };
                   }
-                  
+
                   return {
                     id: fe.id,
                     documentId: fe.documentId,
@@ -446,7 +484,7 @@ export default async ({ strapi }: { strapi: any }) => {
                     ...(fe.updatedAt !== undefined && { updatedAt: fe.updatedAt }),
                   };
                 }
-                
+
                 return {
                   id: e.id,
                   documentId: e.documentId,
@@ -455,7 +493,7 @@ export default async ({ strapi }: { strapi: any }) => {
                   ...(e.updatedAt !== undefined && { updatedAt: e.updatedAt }),
                 };
               };
-              
+
               let formattedRelation: any = null;
               if (Array.isArray(relationData)) {
                 formattedRelation = await Promise.all(
@@ -473,7 +511,7 @@ export default async ({ strapi }: { strapi: any }) => {
                   if (relEntity) formattedRelation = await toResultItem(relEntity);
                 }
               }
-              
+
               if (formattedRelation) {
                 const responseData = Array.isArray(formattedRelation) ? formattedRelation : [formattedRelation];
                 // Content Manager relations API expect { results, pagination } (bukan data + meta)
@@ -497,14 +535,14 @@ export default async ({ strapi }: { strapi: any }) => {
           }
           return;
         }
-        
+
         // Jangan modifikasi response lain jika status bukan 2xx
         if (ctx.status >= 300) {
           return;
         }
-        
+
         strapi.log.info(`[SIAKAD Middleware] Intercepting Content Manager response for: ${url}`);
-        
+
         // Intercept response setelah Content Manager selesai
         // Strapi 5 list pakai ctx.body.results; single entry pakai ctx.body.data
         const hasList = Array.isArray(ctx.body?.results) || Array.isArray(ctx.body?.data);
@@ -515,26 +553,26 @@ export default async ({ strapi }: { strapi: any }) => {
             const entry = ctx.body.data;
             const krsId = entry.id;
             const krsDocumentId = entry.documentId;
-            
+
             if (krsId || krsDocumentId) {
               try {
                 // Di Strapi 5, lebih baik gunakan documentId untuk query
                 let populated = null;
-                
+
                 if (krsDocumentId) {
                   populated = await strapi.db.query('plugin::siakad.krs').findOne({
                     where: { documentId: krsDocumentId },
                     populate: ['matakuliah', 'jadwal', 'mahasiswa', 'approvedBy'],
                   });
                 }
-                
+
                 if (!populated && krsId) {
                   populated = await strapi.db.query('plugin::siakad.krs').findOne({
                     where: { id: krsId },
                     populate: ['matakuliah', 'jadwal', 'mahasiswa', 'approvedBy'],
                   });
                 }
-                
+
                 // Jika populate kosong tapi KRS ada, baca FK langsung dari DB (Strapi kadang tidak populate dari FK)
                 if (populated && (!populated.matakuliah || !populated.jadwal)) {
                   try {
@@ -559,20 +597,20 @@ export default async ({ strapi }: { strapi: any }) => {
                         if (jd) (populated as any).jadwal = jd;
                       }
                     }
-                  } catch (_) {}
+                  } catch (_) { }
                 }
-                
+
                 strapi.log.debug(`[SIAKAD Middleware] Query result for KRS ${krsId || krsDocumentId}:`, {
                   found: !!populated,
                   hasMatakuliah: !!populated?.matakuliah,
                   hasJadwal: !!populated?.jadwal,
                 });
-                
+
                 if (populated) {
                   // Extract relasi dari populated data
                   let matakuliahRel = entry.matakuliah;
                   let jadwalRel = entry.jadwal;
-                  
+
                   if (populated.matakuliah) {
                     if (typeof populated.matakuliah === 'object') {
                       matakuliahRel = {
@@ -592,7 +630,7 @@ export default async ({ strapi }: { strapi: any }) => {
                       }
                     }
                   }
-                  
+
                   if (populated.jadwal) {
                     if (typeof populated.jadwal === 'object') {
                       jadwalRel = {
@@ -612,13 +650,13 @@ export default async ({ strapi }: { strapi: any }) => {
                       }
                     }
                   }
-                  
+
                   // Merge populated data ke response
                   // Pastikan format sesuai dengan yang diharapkan Content Manager
                   const updatedEntry: any = {
                     ...entry,
                   };
-                  
+
                   // Set matakuliah - prioritaskan dari populated jika entry kosong
                   if (!entry.matakuliah && matakuliahRel) {
                     updatedEntry.matakuliah = matakuliahRel;
@@ -646,7 +684,7 @@ export default async ({ strapi }: { strapi: any }) => {
                       }
                     }
                   }
-                  
+
                   // Set jadwal - prioritaskan dari populated jika entry kosong
                   if (!entry.jadwal && jadwalRel) {
                     updatedEntry.jadwal = jadwalRel;
@@ -674,7 +712,7 @@ export default async ({ strapi }: { strapi: any }) => {
                       }
                     }
                   }
-                  
+
                   // Set mahasiswa dan approvedBy jika belum ada
                   if (!updatedEntry.mahasiswa && populated.mahasiswa) {
                     updatedEntry.mahasiswa = populated.mahasiswa;
@@ -682,9 +720,9 @@ export default async ({ strapi }: { strapi: any }) => {
                   if (!updatedEntry.approvedBy && populated.approvedBy) {
                     updatedEntry.approvedBy = populated.approvedBy;
                   }
-                  
+
                   ctx.body.data = updatedEntry;
-                  
+
                   // Log detail untuk debugging
                   strapi.log.info(`[SIAKAD Middleware] Populated KRS ${krsId || krsDocumentId} for Content Manager`, {
                     url: url,
@@ -716,7 +754,7 @@ export default async ({ strapi }: { strapi: any }) => {
               listData.map(async (entry: any) => {
                 const krsId = entry.id;
                 const krsDocumentId = entry.documentId;
-                
+
                 if (krsId || krsDocumentId) {
                   try {
                     let populated = null;
@@ -726,14 +764,14 @@ export default async ({ strapi }: { strapi: any }) => {
                         populate: ['matakuliah', 'jadwal', 'mahasiswa', 'approvedBy'],
                       });
                     }
-                    
+
                     if (!populated && krsDocumentId) {
                       populated = await strapi.db.query('plugin::siakad.krs').findOne({
                         where: { documentId: krsDocumentId },
                         populate: ['matakuliah', 'jadwal', 'mahasiswa', 'approvedBy'],
                       });
                     }
-                    
+
                     if (populated) {
                       // Helper: ambil displayName untuk list view (agar tampil nama, bukan documentId)
                       const withDisplayName = async (rel: any, type: 'matakuliah' | 'jadwal' | 'mahasiswa' | 'dosen') => {
@@ -762,12 +800,12 @@ export default async ({ strapi }: { strapi: any }) => {
                           displayName: displayName != null ? String(displayName) : undefined,
                         };
                       };
-                      
+
                       let matakuliahRel = entry.matakuliah;
                       let jadwalRel = entry.jadwal;
                       let mahasiswaRel = entry.mahasiswa;
                       let approvedByRel = entry.approvedBy;
-                      
+
                       if (populated.matakuliah) {
                         const id = typeof populated.matakuliah === 'object' ? (populated.matakuliah as any).id : populated.matakuliah;
                         matakuliahRel = await withDisplayName(id ? { id } : populated.matakuliah, 'matakuliah');
@@ -784,7 +822,7 @@ export default async ({ strapi }: { strapi: any }) => {
                         const id = typeof populated.approvedBy === 'object' ? (populated.approvedBy as any).id : populated.approvedBy;
                         approvedByRel = await withDisplayName(id ? { id } : populated.approvedBy, 'dosen');
                       }
-                      
+
                       return {
                         ...entry,
                         matakuliah: matakuliahRel,
@@ -801,7 +839,7 @@ export default async ({ strapi }: { strapi: any }) => {
                 return { ...entry };
               })
             );
-            
+
             if (Array.isArray(ctx.body.results)) {
               ctx.body.results = populatedEntries;
             } else {
@@ -813,7 +851,7 @@ export default async ({ strapi }: { strapi: any }) => {
         await next();
       }
     });
-    
+
     strapi.log.info('[SIAKAD] Middleware untuk populate Content Manager API registered');
   } catch (err: unknown) {
     const errorMsg = err instanceof Error ? err.message : String(err);

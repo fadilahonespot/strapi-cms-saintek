@@ -15,13 +15,28 @@ export default ({ strapi }: { strapi: Core.Strapi }) => ({
   async byMahasiswa(ctx: any) {
     const { mahasiswaId } = ctx.params;
     const { tahunAkademik, semester } = ctx.query;
-    
+
     try {
-      const where: any = { 
-        mahasiswa: mahasiswaId,
+      let documentId = String(mahasiswaId);
+
+      let mhsVersions = await strapi.db.query('plugin::siakad.mahasiswa').findMany({
+        where: { documentId },
+        select: ['id'],
+      });
+
+      if (mhsVersions.length === 0 && !isNaN(Number(mahasiswaId))) {
+        const mhs = await strapi.db.query('plugin::siakad.mahasiswa').findOne({
+          where: { id: mahasiswaId },
+          select: ['documentId'],
+        });
+        if (mhs) documentId = (mhs as any).documentId;
+      }
+
+      const where: any = {
+        mahasiswa: { documentId },
         statusKrs: 'approved',
       };
-      
+
       if (tahunAkademik) where.tahunAkademik = tahunAkademik;
       if (semester) where.semester = semester;
 
@@ -37,10 +52,11 @@ export default ({ strapi }: { strapi: Core.Strapi }) => ({
         const mkId = k.matakuliah?.id ?? k.matakuliah;
         const ta = k.tahunAkademik;
         const sem = k.semester;
+
         // Cek apakah mahasiswa sudah punya nilai final untuk matakuliah ini
         const nilaiFinal = await strapi.db.query('plugin::siakad.nilai').findOne({
           where: {
-            mahasiswa: mahasiswaId,
+            mahasiswa: { documentId },
             matakuliah: mkId,
             tahunAkademik: ta,
             semester: sem,
@@ -50,8 +66,11 @@ export default ({ strapi }: { strapi: Core.Strapi }) => ({
         if (nilaiFinal) continue; // Sembunyikan jadwal jika nilai sudah final
 
         // Sembunyikan jadwal jika semester sudah lewat
-        const semesterService = strapi.plugin('siakad').service('semester') as { isSemesterEnded: (ta: string, sem: string) => boolean };
-        if (semesterService.isSemesterEnded(ta, sem)) continue;
+        const semesterService = strapi.plugin('siakad').service('semester') as {
+          getSemesterInfoAsync: (ta: string, sem: string) => Promise<{ isSemesterBerakhir: boolean } | null>;
+        };
+        const semInfo = await semesterService.getSemesterInfoAsync(ta, sem);
+        if (semInfo?.isSemesterBerakhir) continue;
 
         jadwalList.push({
           ...krs.jadwal,
@@ -78,18 +97,33 @@ export default ({ strapi }: { strapi: Core.Strapi }) => ({
     const skipSemesterEndedFilter = includeEnded === 'true' || includeEnded === true;
 
     try {
-      const where: any = {
-        dosen: dosenId,
-        statusJadwal: 'aktif',
-        publishedAt: { $notNull: true },
-      };
-      if (tahunAkademik) where.tahunAkademik = tahunAkademik;
-      if (semester) where.semester = semester;
+      let documentId = String(dosenId);
 
-      const rawList = await strapi.db.query('plugin::siakad.jadwal').findMany({
-        where,
+      let dosenVersions = await strapi.db.query('plugin::siakad.dosen').findMany({
+        where: { documentId },
+        select: ['id'],
+      });
+
+      if (dosenVersions.length === 0 && !isNaN(Number(dosenId))) {
+        const dosenNode = await strapi.db.query('plugin::siakad.dosen').findOne({
+          where: { id: dosenId },
+          select: ['documentId'],
+        });
+        if (dosenNode) documentId = (dosenNode as any).documentId;
+      }
+
+      const filters: any = {
+        dosen: { documentId: { $eq: documentId } },
+        statusJadwal: 'aktif',
+      };
+      if (tahunAkademik) filters.tahunAkademik = tahunAkademik;
+      if (semester) filters.semester = semester;
+
+      const rawList = await strapi.documents('plugin::siakad.jadwal').findMany({
+        filters,
+        status: 'published',
         populate: ['matakuliah', 'dosen'],
-        orderBy: [{ hari: 'asc' }, { jamMulai: 'asc' }],
+        sort: ['hari:asc', 'jamMulai:asc'],
       });
 
       const jadwalList: any[] = [];
@@ -104,9 +138,13 @@ export default ({ strapi }: { strapi: Core.Strapi }) => ({
           where: { jadwal: jadwalId, statusKrs: 'approved' },
           populate: ['mahasiswa'],
         });
+        const semesterService = strapi.plugin('siakad').service('semester') as {
+          getSemesterInfoAsync: (ta: string, sem: string) => Promise<{ isSemesterBerakhir: boolean } | null>;
+        };
+        const semInfo = await semesterService.getSemesterInfoAsync(ta, sem);
+
         if (krsList.length === 0) {
-          const semesterService = strapi.plugin('siakad').service('semester') as { isSemesterEnded: (ta: string, sem: string) => boolean };
-          if (skipSemesterEndedFilter || !semesterService.isSemesterEnded(ta, sem)) jadwalList.push(jadwal);
+          if (skipSemesterEndedFilter || !semInfo?.isSemesterBerakhir) jadwalList.push(jadwal);
           continue;
         }
         let semuaFinal = true;
@@ -128,7 +166,7 @@ export default ({ strapi }: { strapi: Core.Strapi }) => ({
         }
         const tampilkan = skipSemesterEndedFilter
           ? true
-          : !semuaFinal && !(strapi.plugin('siakad').service('semester') as { isSemesterEnded: (ta: string, sem: string) => boolean }).isSemesterEnded(ta, sem);
+          : !semuaFinal && !semInfo?.isSemesterBerakhir;
         if (tampilkan) jadwalList.push(jadwal);
       }
 

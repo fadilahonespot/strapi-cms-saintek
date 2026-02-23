@@ -14,13 +14,15 @@ exports.default = ({ strapi }) => ({
         const { mahasiswaId, materiAjarId } = ctx.params;
         const { status = 'completed', progress = 100, timeSpent = 0 } = ctx.request.body || {};
         try {
-            // Validasi mahasiswa
-            const mahasiswa = await strapi.db.query('plugin::siakad.mahasiswa').findOne({
-                where: { id: mahasiswaId },
-            });
-            if (!mahasiswa) {
-                return ctx.notFound('Mahasiswa tidak ditemukan');
+            let documentId = String(mahasiswaId);
+            let mhsVersions = await strapi.db.query('plugin::siakad.mahasiswa').findMany({ where: { documentId }, select: ['id'] });
+            if (mhsVersions.length === 0 && !isNaN(Number(mahasiswaId))) {
+                const mhs = await strapi.db.query('plugin::siakad.mahasiswa').findOne({ where: { id: mahasiswaId }, select: ['documentId'] });
+                if (mhs)
+                    documentId = mhs.documentId;
             }
+            if (!documentId)
+                return ctx.notFound('Mahasiswa tidak ditemukan');
             // Validasi materi ajar
             const materiAjar = await strapi.db.query('plugin::siakad.materi-ajar').findOne({
                 where: { id: materiAjarId },
@@ -31,12 +33,12 @@ exports.default = ({ strapi }) => ({
             // Cek apakah progress sudah ada
             const existing = await strapi.db.query('plugin::siakad.materi-ajar-progress').findOne({
                 where: {
-                    mahasiswa: mahasiswaId,
+                    mahasiswa: { documentId },
                     materiAjar: materiAjarId,
                 },
             });
             const progressData = {
-                mahasiswa: mahasiswaId,
+                mahasiswa: mahasiswaId, // tetap pakai input asal mahasiswaId / bisa diganti docId tapi tabelnya relasi ke baris. Jadi simpan dengan ID real
                 materiAjar: materiAjarId,
                 status,
                 progress: Math.max(0, Math.min(100, Number(progress))),
@@ -80,15 +82,17 @@ exports.default = ({ strapi }) => ({
         const { mahasiswaId } = ctx.params;
         const { jadwalId } = ctx.query;
         try {
-            // Validasi mahasiswa
-            const mahasiswa = await strapi.db.query('plugin::siakad.mahasiswa').findOne({
-                where: { id: mahasiswaId },
-            });
-            if (!mahasiswa) {
-                return ctx.notFound('Mahasiswa tidak ditemukan');
+            let documentId = String(mahasiswaId);
+            let mhsVersions = await strapi.db.query('plugin::siakad.mahasiswa').findMany({ where: { documentId }, select: ['id'] });
+            if (mhsVersions.length === 0 && !isNaN(Number(mahasiswaId))) {
+                const mhs = await strapi.db.query('plugin::siakad.mahasiswa').findOne({ where: { id: mahasiswaId }, select: ['documentId'] });
+                if (mhs)
+                    documentId = mhs.documentId;
             }
+            if (!documentId)
+                return ctx.notFound('Mahasiswa tidak ditemukan');
             // Ambil semua progress untuk mahasiswa ini
-            const where = { mahasiswa: mahasiswaId };
+            const where = { mahasiswa: { documentId } };
             // Jika ada filter jadwalId, ambil materi ajar untuk jadwal tersebut dulu
             if (jadwalId) {
                 const materiAjarList = await strapi.db.query('plugin::siakad.materi-ajar').findMany({
@@ -133,9 +137,16 @@ exports.default = ({ strapi }) => ({
     async getProgressByMateri(ctx) {
         const { mahasiswaId, materiAjarId } = ctx.params;
         try {
+            let documentId = String(mahasiswaId);
+            let mhsVersions = await strapi.db.query('plugin::siakad.mahasiswa').findMany({ where: { documentId }, select: ['id'] });
+            if (mhsVersions.length === 0 && !isNaN(Number(mahasiswaId))) {
+                const mhs = await strapi.db.query('plugin::siakad.mahasiswa').findOne({ where: { id: mahasiswaId }, select: ['documentId'] });
+                if (mhs)
+                    documentId = mhs.documentId;
+            }
             const progress = await strapi.db.query('plugin::siakad.materi-ajar-progress').findOne({
                 where: {
-                    mahasiswa: mahasiswaId,
+                    mahasiswa: { documentId },
                     materiAjar: materiAjarId,
                 },
             });

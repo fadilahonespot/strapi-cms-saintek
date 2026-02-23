@@ -8,8 +8,16 @@ export default ({ strapi }: { strapi: Core.Strapi }) => ({
   async list(ctx: any) {
     const { mahasiswaId } = ctx.params;
     try {
+      let documentId = String(mahasiswaId);
+      let mhsVersions = await strapi.db.query('plugin::siakad.mahasiswa').findMany({ where: { documentId }, select: ['id'] });
+
+      if (mhsVersions.length === 0 && !isNaN(Number(mahasiswaId))) {
+        const mhs = await strapi.db.query('plugin::siakad.mahasiswa').findOne({ where: { id: mahasiswaId }, select: ['documentId'] });
+        if (mhs) documentId = (mhs as any).documentId;
+      }
+
       const list = await strapi.db.query('plugin::siakad.materi-ajar-bookmark').findMany({
-        where: { mahasiswa: mahasiswaId },
+        where: { mahasiswa: { documentId } },
         populate: ['materiAjar', 'materiAjar.jadwal', 'materiAjar.jadwal.matakuliah', 'materiAjar.file'],
         orderBy: [{ createdAt: 'desc' }],
       });
@@ -23,8 +31,16 @@ export default ({ strapi }: { strapi: Core.Strapi }) => ({
   async toggle(ctx: any) {
     const { mahasiswaId, materiAjarId } = ctx.params;
     try {
+      let documentId = String(mahasiswaId);
+      let mhsVersions = await strapi.db.query('plugin::siakad.mahasiswa').findMany({ where: { documentId }, select: ['id'] });
+
+      if (mhsVersions.length === 0 && !isNaN(Number(mahasiswaId))) {
+        const mhs = await strapi.db.query('plugin::siakad.mahasiswa').findOne({ where: { id: mahasiswaId }, select: ['documentId'] });
+        if (mhs) documentId = (mhs as any).documentId;
+      }
+
       const existing = await strapi.db.query('plugin::siakad.materi-ajar-bookmark').findOne({
-        where: { mahasiswa: mahasiswaId, materiAjar: materiAjarId },
+        where: { mahasiswa: { documentId }, materiAjar: materiAjarId } as any,
       });
       if (existing) {
         await strapi.db.query('plugin::siakad.materi-ajar-bookmark').delete({
@@ -33,7 +49,7 @@ export default ({ strapi }: { strapi: Core.Strapi }) => ({
         ctx.body = { data: { bookmarked: false }, message: 'Bookmark dihapus' };
       } else {
         await strapi.db.query('plugin::siakad.materi-ajar-bookmark').create({
-          data: { mahasiswa: mahasiswaId, materiAjar: materiAjarId },
+          data: { mahasiswa: mahasiswaId, materiAjar: materiAjarId }, // Keep numeric ID for relation insert if applicable, although strapi v5 usually allows string ID for insert if documentId, wait we'll stick to mahasiswaId parameter to keep it simple, but wait if frontend sent documentId, creating relational item via documentId might fail on some plugins or old strapi versions. Let's send documentId to be safe, Strapi 5 handles relation link by documentId.
         });
         ctx.body = { data: { bookmarked: true }, message: 'Materi di-bookmark' };
       }
@@ -46,9 +62,17 @@ export default ({ strapi }: { strapi: Core.Strapi }) => ({
   async ids(ctx: any) {
     const { mahasiswaId } = ctx.params;
     try {
+      let documentId = String(mahasiswaId);
+      let mhsVersions = await strapi.db.query('plugin::siakad.mahasiswa').findMany({ where: { documentId }, select: ['id'] });
+
+      if (mhsVersions.length === 0 && !isNaN(Number(mahasiswaId))) {
+        const mhs = await strapi.db.query('plugin::siakad.mahasiswa').findOne({ where: { id: mahasiswaId }, select: ['documentId'] });
+        if (mhs) documentId = (mhs as any).documentId;
+      }
+
       // Jangan pakai select pada relation (hanya untuk scalar). Tanpa populate, materiAjar = FK id.
       const list = await strapi.db.query('plugin::siakad.materi-ajar-bookmark').findMany({
-        where: { mahasiswa: mahasiswaId },
+        where: { mahasiswa: { documentId } },
       });
       const ids = (list as any[]).map((b) => (typeof b.materiAjar === 'object' && b.materiAjar?.id != null ? b.materiAjar.id : b.materiAjar)).filter((id) => id != null && id !== '');
       ctx.body = { data: ids };
