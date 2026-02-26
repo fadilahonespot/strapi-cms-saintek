@@ -38,7 +38,7 @@ async function updateDisplayName(mahasiswaId: number, nim?: string, nama?: strin
     // Ambil data lengkap jika nim/nama tidak diberikan
     let mahasiswaNim = nim;
     let mahasiswaNama = nama;
-    
+
     if (!mahasiswaNim || !mahasiswaNama) {
       const mahasiswa = await strapi.db.query('plugin::siakad.mahasiswa').findOne({
         where: { id: mahasiswaId },
@@ -51,7 +51,7 @@ async function updateDisplayName(mahasiswaId: number, nim?: string, nama?: strin
 
     if (mahasiswaNim && mahasiswaNama) {
       const displayName = `${mahasiswaNim} - ${mahasiswaNama}`;
-      
+
       if (skipLifecycle) {
         strapi.db.lifecycles.disable();
       }
@@ -100,7 +100,7 @@ async function ensureUserForMahasiswa(mahasiswaId: number, data: { nim: string; 
         strapi.log.error(`[siakad:mahasiswa] Error saat query role: ${roleErrorMsg}`);
         return;
       }
-      
+
       const role = roles[0];
       if (!role) {
         strapi.log.warn(
@@ -119,7 +119,7 @@ async function ensureUserForMahasiswa(mahasiswaId: number, data: { nim: string; 
         strapi.log.error(`[siakad:mahasiswa] Error saat cari existing user: ${findErrorMsg}`);
         return;
       }
-      
+
       if (existing) {
         // Disable lifecycle sementara untuk mencegah loop
         if (skipLifecycle) {
@@ -151,7 +151,7 @@ async function ensureUserForMahasiswa(mahasiswaId: number, data: { nim: string; 
         strapi.log.error(`[siakad:mahasiswa] Error saat get user service: ${serviceErrorMsg}`);
         return;
       }
-      
+
       const rawPassword =
         String(nim).length >= DEFAULT_PASSWORD_MIN_LENGTH
           ? String(nim)
@@ -177,7 +177,7 @@ async function ensureUserForMahasiswa(mahasiswaId: number, data: { nim: string; 
         if (errorStack) {
           strapi.log.debug(`[siakad:mahasiswa] Stack trace: ${errorStack}`);
         }
-        
+
         // Log error tapi jangan throw - biarkan publish tetap berhasil
         strapi.log.error(`[siakad:mahasiswa] Gagal membuat user, tetapi publish tetap dilanjutkan. Error: ${errorMsg}`);
         return;
@@ -285,7 +285,7 @@ export default {
     const data = params?.data ?? {};
     const nim = data?.nim as string | undefined;
     const nama = data?.nama as string | undefined;
-    
+
     if (nim && nama) {
       (data as any).displayName = `${nim} - ${nama}`;
     }
@@ -296,13 +296,13 @@ export default {
     const data = params?.data ?? {};
     const nim = data?.nim as string | undefined;
     const nama = data?.nama as string | undefined;
-    
+
     // Jika nim atau nama diupdate, update juga displayName
     if (nim !== undefined || nama !== undefined) {
       const result = event.result;
       const finalNim = nim ?? (result as any)?.nim;
       const finalNama = nama ?? (result as any)?.nama;
-      
+
       if (finalNim && finalNama) {
         (data as any).displayName = `${finalNim} - ${finalNama}`;
       }
@@ -316,12 +316,12 @@ export default {
       strapi.log.warn('[siakad:mahasiswa] afterCreate: email atau nim kosong, skip buat user.');
       return;
     }
-    
+
     // Update displayName jika belum diisi
     if (payload.nim && payload.nama) {
       await updateDisplayName(payload.id, payload.nim, payload.nama, true);
     }
-    
+
     try {
       await ensureUserForMahasiswa(payload.id, {
         nim: payload.nim,
@@ -336,34 +336,34 @@ export default {
   async afterUpdate(event: MahasiswaEvent) {
     const { result, params } = event;
     if (!result?.id) return;
-    
+
     // Skip jika ini adalah update internal (hanya mengubah field user)
     if (updatingUser.has(result.id)) {
       return;
     }
-    
+
     // Update displayName jika nim atau nama diupdate
     const data = params?.data ?? {};
     const nim = (data?.nim ?? result?.nim) as string | undefined;
     const nama = (data?.nama ?? result?.nama) as string | undefined;
-    
+
     if (nim !== undefined || nama !== undefined) {
       await updateDisplayName(result.id, nim, nama, true);
     }
-    
+
     // Skip jika sudah punya user
     if (result.user?.id) return;
-    
+
     // Skip jika update hanya untuk field lain (bukan nim/email)
     const isUpdatingUserFields = data.nim !== undefined || data.email !== undefined || data.nama !== undefined;
     if (!isUpdatingUserFields && result.user) {
       return;
     }
-    
+
     const email = (data?.email ?? result?.email) as string | undefined;
-    
+
     if (!nim || !email) return;
-    
+
     try {
       await ensureUserForMahasiswa(result.id, { nim, email, nama }, true); // Skip lifecycle untuk mencegah loop
     } catch (err: unknown) {
@@ -378,7 +378,7 @@ export default {
     try {
       // Ambil id mahasiswa yang akan dihapus
       const where = params.where as Record<string, unknown>;
-      
+
       // Cek apakah single delete berdasarkan id
       if (where.id !== undefined) {
         if (typeof where.id === 'number') {
@@ -399,7 +399,7 @@ export default {
           where: where,
           populate: ['user'],
         });
-        
+
         for (const mahasiswa of mahasiswas) {
           if (mahasiswa.id) {
             await deleteUserForMahasiswa(mahasiswa.id);

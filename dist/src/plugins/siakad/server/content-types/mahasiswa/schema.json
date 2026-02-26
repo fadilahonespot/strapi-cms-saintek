@@ -17,12 +17,14 @@
             "type": "string",
             "required": true,
             "unique": true,
-            "maxLength": 20
+            "maxLength": 20,
+            "description": "Nomor Induk Mahasiswa (NIM)."
         },
         "nama": {
             "type": "string",
             "required": true,
-            "maxLength": 100
+            "maxLength": 100,
+            "description": "Nama lengkap mahasiswa sesuai KTP/Ijazah."
         },
         "displayName": {
             "type": "string",
@@ -32,70 +34,95 @@
         "email": {
             "type": "email",
             "required": true,
-            "unique": true
+            "unique": true,
+            "description": "Alamat email aktif yang dapat dihubungi."
         },
         "telepon": {
             "type": "string",
-            "maxLength": 20
+            "maxLength": 20,
+            "description": "Nomor Handphone / WhatsApp mahasiswa."
         },
         "tanggalLahir": {
-            "type": "date"
+            "type": "date",
+            "description": "Tanggal, bulan, dan tahun kelahiran."
         },
         "tempatLahir": {
             "type": "string",
-            "maxLength": 100
+            "maxLength": 100,
+            "description": "Kota tempat mahasiswa dilahirkan."
         },
         "jenisKelamin": {
             "type": "enumeration",
-            "enum": ["L", "P"],
-            "default": "L"
+            "enum": [
+                "L",
+                "P"
+            ],
+            "default": "L",
+            "description": "Jenis Kelamin (L = Laki-laki, P = Perempuan)."
         },
         "alamat": {
-            "type": "text"
+            "type": "text",
+            "description": "Alamat lengkap domisili tempat tinggal mahasiswa."
         },
         "foto": {
             "type": "media",
             "multiple": false,
-            "allowedTypes": ["images"]
+            "allowedTypes": [
+                "images"
+            ],
+            "description": "Pas foto formal berlatar warna merah/biru."
         },
         "tahunMasuk": {
             "type": "integer",
             "required": true,
             "min": 2000,
-            "max": 2100
+            "max": 2100,
+            "description": "Tahun angkatan penerimaan mahasiswa baru (Misal: 2026)."
         },
         "semester": {
             "type": "integer",
             "default": 1,
             "min": 1,
-            "max": 14
+            "max": 14,
+            "description": "Status posisi tingkat semester berjalan saat ini pada akun KRS."
         },
         "statusMahasiswa": {
             "type": "enumeration",
-            "enum": ["aktif", "cuti", "do", "lulus", "mengundurkan_diri"],
-            "default": "aktif"
+            "enum": [
+                "aktif",
+                "cuti",
+                "do",
+                "lulus",
+                "mengundurkan_diri"
+            ],
+            "default": "aktif",
+            "description": "Status akademik mutakhir dari rekam jejak mahasiswa."
         },
         "ipk": {
             "type": "decimal",
             "default": 0,
             "min": 0,
-            "max": 4
+            "max": 4,
+            "description": "Indeks Prestasi Kumulatif mutakhir [Akan terkalkulasi otomatis via SIakad]."
         },
         "totalSks": {
             "type": "integer",
             "default": 0,
-            "min": 0
+            "min": 0,
+            "description": "Jumlah beban Satuan Kredit Semester yang telah berhasil diselesaikan."
         },
         "program": {
             "type": "relation",
             "relation": "manyToOne",
-            "target": "api::program.program"
+            "target": "api::program.program",
+            "description": "Program studi tempat mahasiswa bernaung menuntut ilmu."
         },
         "dosenWali": {
             "type": "relation",
             "relation": "manyToOne",
             "target": "plugin::siakad.dosen",
-            "inversedBy": "mahasiswaWali"
+            "inversedBy": "mahasiswaWali",
+            "description": "Dosen Pembimbing Akademik (DPA) yang betugas mendampingi."
         },
         "user": {
             "type": "relation",

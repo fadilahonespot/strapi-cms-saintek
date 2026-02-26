@@ -1,0 +1,57 @@
+{
+    "kind": "singleType",
+    "collectionName": "siakad_pengaturan",
+    "info": {
+        "singularName": "siakad-pengaturan",
+        "pluralName": "siakad-pengaturans",
+        "displayName": "Siakad - Pengaturan",
+        "description": "Pengaturan umum modul SIAKAD: Identitas kampus dan logo."
+    },
+    "options": {
+        "draftAndPublish": false
+    },
+    "pluginOptions": {},
+    "attributes": {
+        "namaKampus": {
+            "type": "string",
+            "required": true,
+            "default": "Universitas Saintek Muhammadiyah",
+            "description": "Nama lengkap institusi."
+        },
+        "namaFakultas": {
+            "type": "string",
+            "default": "Fakultas Teknologi Informasi dan Komunikasi",
+            "description": "Nama fakultas utama yang dikelola SIAKAD."
+        },
+        "logoUrl": {
+            "type": "string",
+            "default": "/Universitas_Saintek_Muhammadiyah.png",
+            "description": "URL statis (bila ada) untuk logo kampus."
+        },
+        "logo": {
+            "type": "media",
+            "multiple": false,
+            "required": false,
+            "allowedTypes": [
+                "images"
+            ],
+            "description": "Upload file logo gambar resolusi tinggi (PNG/JPG)."
+        },
+        "alamat": {
+            "type": "text",
+            "description": "Alamat fisik lengkap (jalan, kelurahan, kota, provinsi, kode pos)."
+        },
+        "telepon": {
+            "type": "string",
+            "description": "Nomor telepon kontak utama (pakai kode area)."
+        },
+        "website": {
+            "type": "string",
+            "description": "Tautan URL website utama institusi."
+        },
+        "email": {
+            "type": "string",
+            "description": "Alamat email resmi kampus."
+        }
+    }
+}

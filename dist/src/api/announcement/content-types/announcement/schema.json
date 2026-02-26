@@ -12,44 +12,63 @@
     "pluginOptions": {},
     "attributes": {
         "title": {
-            "type": "string"
+            "type": "string",
+            "description": "Judul resmi pengumuman yang akan dipublikasikan."
         },
         "slug": {
             "type": "uid",
-            "targetField": "title"
+            "targetField": "title",
+            "description": "Tautan URL pengumuman (Dibuat otomatis berdasarkan Judul)."
         },
         "body": {
             "type": "customField",
             "customField": "plugin::ckeditor5.CKEditor",
             "options": {
                 "preset": "defaultHtml"
-            }
+            },
+            "description": "Teks lengkap isi dari pengumuman terkait."
         },
         "publisher_at": {
-            "type": "datetime"
+            "type": "datetime",
+            "description": "Waktu dan tanggal peluncuran/berlakunya pengumuman."
         },
         "categories": {
             "type": "relation",
             "relation": "manyToMany",
             "target": "api::category.category",
-            "inversedBy": "annocements"
+            "inversedBy": "annocements",
+            "description": "Daftar kategori jenis pengumuman (bisa lebih dari satu)."
         },
         "targetAudience": {
             "type": "enumeration",
-            "enum": ["public", "dosen", "mahasiswa", "dosen_dan_mahasiswa"],
-            "default": "public"
+            "enum": [
+                "public",
+                "dosen",
+                "mahasiswa",
+                "dosen_dan_mahasiswa"
+            ],
+            "default": "public",
+            "description": "Akses hak baca sasaran pengumuman. (Public = terlihat oleh umum di website tanpa login)."
         },
         "cover": {
             "type": "media",
             "multiple": false,
             "required": false,
-            "allowedTypes": ["images"]
+            "allowedTypes": [
+                "images"
+            ],
+            "description": "Poster atau gambar ilustrasi sampul pengumuman (Bila ada)."
         },
         "file": {
             "type": "media",
             "multiple": false,
             "required": false,
-            "allowedTypes": ["files", "images", "videos"]
+            "allowedTypes": [
+                "files",
+                "images",
+                "videos"
+            ],
+            "description": "Lampiran dokumen resmi (PDF/Word/Excel) yang wajib didownload oleh pembaca terkait pengumuman ini."
         }
     }
 }

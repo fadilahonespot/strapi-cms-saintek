@@ -10,12 +10,12 @@ exports.default = ({ strapi }) => ({
      * Validasi pengambilan KRS
      */
     async validate(ctx) {
-        const { mahasiswaId, matakuliahIds, tahunAkademik, semester } = ctx.request.body;
-        if (!mahasiswaId || !matakuliahIds || !tahunAkademik || !semester) {
-            return ctx.badRequest('mahasiswaId, matakuliahIds, tahunAkademik, dan semester wajib diisi');
+        const { mahasiswaId, jadwalIds, tahunAkademik, semester } = ctx.request.body;
+        if (!mahasiswaId || !jadwalIds || !tahunAkademik || !semester) {
+            return ctx.badRequest('mahasiswaId, jadwalIds, tahunAkademik, dan semester wajib diisi');
         }
         try {
-            const result = await strapi.plugin('siakad').service('krs').validateKRS(mahasiswaId, matakuliahIds, tahunAkademik, semester);
+            const result = await strapi.plugin('siakad').service('krs').validateKRS(mahasiswaId, jadwalIds, tahunAkademik, semester);
             ctx.body = { data: result };
         }
         catch (error) {
@@ -27,12 +27,12 @@ exports.default = ({ strapi }) => ({
      * Ajukan KRS
      */
     async ajukan(ctx) {
-        const { mahasiswaId, matakuliahIds, tahunAkademik, semester } = ctx.request.body;
-        if (!mahasiswaId || !matakuliahIds || !tahunAkademik || !semester) {
-            return ctx.badRequest('mahasiswaId, matakuliahIds, tahunAkademik, dan semester wajib diisi');
+        const { mahasiswaId, jadwalIds, tahunAkademik, semester } = ctx.request.body;
+        if (!mahasiswaId || !jadwalIds || !tahunAkademik || !semester) {
+            return ctx.badRequest('mahasiswaId, jadwalIds, tahunAkademik, dan semester wajib diisi');
         }
         try {
-            const result = await strapi.plugin('siakad').service('krs').ajukanKRS(mahasiswaId, matakuliahIds, tahunAkademik, semester);
+            const result = await strapi.plugin('siakad').service('krs').ajukanKRS(mahasiswaId, jadwalIds, tahunAkademik, semester);
             if (!result.success) {
                 return ctx.badRequest(result.errors.join(', '));
             }
@@ -215,9 +215,9 @@ exports.default = ({ strapi }) => ({
      */
     async byDosenWali(ctx) {
         const { dosenId } = ctx.params;
-        const { tahunAkademik, semester } = ctx.query;
+        const { tahunAkademik, semester, statusKrs } = ctx.query;
         try {
-            const result = await strapi.plugin('siakad').service('krs').getKRSByDosenWali(dosenId, tahunAkademik, semester);
+            const result = await strapi.plugin('siakad').service('krs').getKRSByDosenWali(dosenId, tahunAkademik, semester, statusKrs);
             ctx.body = { data: result };
         }
         catch (error) {

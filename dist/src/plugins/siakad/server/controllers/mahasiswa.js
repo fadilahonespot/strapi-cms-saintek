@@ -32,6 +32,7 @@ exports.default = ({ strapi }) => ({
             ctx.body = { data: mahasiswa };
         }
         catch (error) {
+            strapi.log.error(`[SIAKAD:mahasiswa] Error on findByNim (${nim}): ${error.message}`);
             ctx.throw(500, error.message);
         }
     },

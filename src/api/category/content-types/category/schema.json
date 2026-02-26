@@ -12,11 +12,13 @@
   "pluginOptions": {},
   "attributes": {
     "name": {
-      "type": "string"
+      "type": "string",
+      "description": "Nama pemetaan kategori (contoh: 'Berita Internal', 'Kemahasiswaan')."
     },
     "slug": {
       "type": "uid",
-      "targetField": "name"
+      "targetField": "name",
+      "description": "Tautan sistem rujukan kategori (Otomatis dibuat dari Nama)."
     },
     "annocements": {
       "type": "relation",

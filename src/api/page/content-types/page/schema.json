@@ -12,21 +12,25 @@
   "pluginOptions": {},
   "attributes": {
     "title": {
-      "type": "string"
+      "type": "string",
+      "description": "Judul Halaman statis (contoh: Profil Kampus, Sejarah)."
     },
     "slug": {
       "type": "uid",
-      "targetField": "title"
+      "targetField": "title",
+      "description": "Tautan URL rujukan halaman (Dibuat otomatis dari Judul)."
     },
     "content": {
       "type": "customField",
       "customField": "plugin::ckeditor5.CKEditor",
       "options": {
         "preset": "defaultHtml"
-      }
+      },
+      "description": "Isi lengkap narasi teks halaman."
     },
     "publisher_at": {
-      "type": "datetime"
+      "type": "datetime",
+      "description": "Waktu dan tanggal perilisan halaman statis ke publik."
     }
   }
 }

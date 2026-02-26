@@ -14,10 +14,12 @@
     "attributes": {
         "title": {
             "type": "string",
-            "required": true
+            "required": true,
+            "description": "Nama aset atau fasilitas kampus."
         },
         "description": {
-            "type": "text"
+            "type": "text",
+            "description": "Deskripsi singkat profil fasilitas."
         },
         "image": {
             "type": "media",
@@ -25,7 +27,8 @@
             "required": false,
             "allowedTypes": [
                 "images"
-            ]
+            ],
+            "description": "Foto dokumentasi bentuk fisik fasilitas."
         }
     }
 }

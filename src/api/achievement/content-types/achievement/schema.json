@@ -13,13 +13,16 @@
   "attributes": {
     "title": {
       "type": "string",
-      "required": true
+      "required": true,
+      "description": "Judul kejuaraan atau prestasi yang diraih."
     },
     "year": {
-      "type": "string"
+      "type": "string",
+      "description": "Tahun perolehan piala/prestasi."
     },
     "description": {
-      "type": "text"
+      "type": "text",
+      "description": "Informasi tambahan (contoh: Tingkat Nasional, Juara 1 lomba essay)."
     }
   }
 }

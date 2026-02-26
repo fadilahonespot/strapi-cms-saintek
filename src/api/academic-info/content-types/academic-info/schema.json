@@ -14,38 +14,56 @@
   "attributes": {
     "logoUrl": {
       "type": "string",
-      "default": "/Universitas_Saintek_Muhammadiyah.png"
+      "default": "/Universitas_Saintek_Muhammadiyah.png",
+      "description": "URL statis (bila ada) untuk logo kampus."
+    },
+    "logo": {
+      "type": "media",
+      "multiple": false,
+      "required": false,
+      "allowedTypes": [
+        "images"
+      ],
+      "description": "Upload file logo gambar resolusi tinggi (PNG/JPG)."
     },
     "namaKampus": {
       "type": "string",
       "required": true,
-      "default": "Universitas Saintek Muhammadiyah"
+      "default": "Universitas Saintek Muhammadiyah",
+      "description": "Nama Kampus Resmi untuk keperluan surat menyurat akademi (contoh: transkrip nilai, surat keterangan)."
     },
     "alamat": {
       "type": "text",
-      "default": "Jl. Raya Kelapa Dua Wetan No.17"
+      "default": "Jl. Raya Kelapa Dua Wetan No.17",
+      "description": "Alamat legal institusi untuk Kop Surat."
     },
     "telepon": {
       "type": "string",
-      "default": "(021) 87755959"
+      "default": "(021) 87755959",
+      "description": "Nomor telepon resmi untuk keperluan surat keluar."
     },
     "website": {
       "type": "string",
-      "default": "www.ahmadfadilah.com"
+      "default": "www.ahmadfadilah.com",
+      "description": "Website resmi kampus yang dicantumkan di transkrip."
     },
     "email": {
       "type": "string",
-      "default": "ahmad.fadilah7@gmail.com"
+      "default": "ahmad.fadilah7@gmail.com",
+      "description": "Email institusi resmi kampus."
     },
     "namaRektor": {
-      "type": "string"
+      "type": "string",
+      "description": "Nama Lengkap pimpinan (Rektor/Ketua) beserta letak gelar akademiknya yang sah."
     },
     "nidnRektor": {
-      "type": "string"
+      "type": "string",
+      "description": "Nomor Induk Dosen Nasional (NIDN) atau NIP dari pimpinan yang menjabat."
     },
     "kota": {
       "type": "string",
-      "default": "Surabaya"
+      "default": "Surabaya",
+      "description": "Nama kota domisili kampus untuk cap atau titi mangsa/keterangan tempat pada surat (contoh: Surabaya)."
     }
   }
 }

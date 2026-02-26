@@ -106,17 +106,21 @@ export default ({ strapi }: { strapi: Core.Strapi }) => ({
   async create(ctx: any) {
     const { dosenId } = ctx.params;
     const body = ctx.request.body || {};
-    const { jadwalId, jenis, judul, deskripsi, pertemuanKe, tanggal, link, fileId, videoUrl, embedCode, relatedTaskIds, tampilkanKeMahasiswa } = body;
+    const { jadwalId, jenis, judul, deskripsi, pertemuanKe, tanggal, deadline, link, fileId, videoUrl, embedCode, relatedTaskIds, questions, maxAttempts } = body;
 
     if (!jadwalId || !jenis || !judul || !judul.trim()) {
       return ctx.badRequest('jadwalId, jenis, dan judul wajib diisi');
     }
-    const validJenis = ['rps', 'materi', 'tugas'];
+    const validJenis = ['rps', 'materi', 'tugas', 'kuis'];
     if (!validJenis.includes(jenis)) {
-      return ctx.badRequest('jenis harus salah satu: rps, materi, tugas');
+      return ctx.badRequest('jenis harus salah satu: rps, materi, tugas, kuis');
     }
-    if (!link && !fileId && !videoUrl && !embedCode) {
-      return ctx.badRequest('Isi link, unggah file, atau masukkan videoUrl/embedCode');
+    if (!link && !fileId && !videoUrl && !embedCode && !questions) {
+      // Relaxed validation for "tugas" or "kuis"
+      const hasDescription = deskripsi != null && String(deskripsi).trim() !== '';
+      if ((jenis !== 'tugas' && jenis !== 'kuis') || !hasDescription) {
+        return ctx.badRequest('Isi link, unggah file, masukkan videoUrl/embedCode, atau isi pertanyaan kuis');
+      }
     }
 
     try {
@@ -133,11 +137,13 @@ export default ({ strapi }: { strapi: Core.Strapi }) => ({
       if (deskripsi != null && String(deskripsi).trim()) data.deskripsi = String(deskripsi).trim();
       if (pertemuanKe != null && pertemuanKe !== '') data.pertemuanKe = Number(pertemuanKe);
       if (tanggal) data.tanggal = tanggal;
+      if (deadline) data.deadline = deadline;
       if (link && link.trim()) data.link = link.trim();
       if (fileId) data.file = fileId;
       if (videoUrl && videoUrl.trim()) data.videoUrl = videoUrl.trim();
       if (embedCode && embedCode.trim()) data.embedCode = embedCode.trim();
-      if (tampilkanKeMahasiswa !== undefined) data.tampilkanKeMahasiswa = Boolean(tampilkanKeMahasiswa);
+      if (questions) data.questions = questions;
+      if (maxAttempts != null && maxAttempts !== '') data.maxAttempts = Number(maxAttempts);
 
       const created = await strapi.documents('plugin::siakad.materi-ajar').create({
         data,
@@ -186,7 +192,7 @@ export default ({ strapi }: { strapi: Core.Strapi }) => ({
   async update(ctx: any) {
     const { dosenId, materiAjarId } = ctx.params;
     const body = ctx.request.body || {};
-    const { jenis, judul, deskripsi, pertemuanKe, tanggal, link, fileId, videoUrl, embedCode, relatedTaskIds, tampilkanKeMahasiswa } = body;
+    const { jenis, judul, deskripsi, pertemuanKe, tanggal, deadline, link, fileId, videoUrl, embedCode, relatedTaskIds, questions, maxAttempts } = body;
 
     try {
       // Find documentId first if numeric ID is provided
@@ -215,26 +221,35 @@ export default ({ strapi }: { strapi: Core.Strapi }) => ({
       const finalFileId = fileId !== undefined ? fileId : (ex.file?.id ?? ex.file);
       const finalVideo = videoUrl !== undefined ? hasLink(videoUrl) : hasLink(ex.videoUrl);
       const finalEmbed = embedCode !== undefined ? hasLink(embedCode) : hasLink(ex.embedCode);
+      const finalQuestions = questions !== undefined ? questions : ex.questions;
 
-      if (!finalLink && !finalFileId && !finalVideo && !finalEmbed) {
-        return ctx.badRequest('Isi link, unggah file, atau masukkan videoUrl/embedCode');
+      if (!finalLink && !finalFileId && !finalVideo && !finalEmbed && !finalQuestions) {
+        // Relaxed validation for "tugas" (assignment) or "kuis"
+        const nextJenis = jenis || ex.jenis;
+        const nextDeskripsi = deskripsi !== undefined ? (deskripsi && String(deskripsi).trim()) : (ex.deskripsi && String(ex.deskripsi).trim());
+
+        if ((nextJenis !== 'tugas' && nextJenis !== 'kuis') || !nextDeskripsi) {
+          return ctx.badRequest('Isi link, unggah file, masukkan videoUrl/embedCode, atau isi kuis');
+        }
       }
 
       const data: any = {};
       if (jenis !== undefined) {
-        const validJenis = ['rps', 'materi', 'tugas'];
-        if (!validJenis.includes(jenis)) return ctx.badRequest('jenis harus salah satu: rps, materi, tugas');
+        const validJenis = ['rps', 'materi', 'tugas', 'kuis'];
+        if (!validJenis.includes(jenis)) return ctx.badRequest('jenis harus salah satu: rps, materi, tugas, kuis');
         data.jenis = jenis;
       }
       if (judul !== undefined) data.judul = String(judul).trim();
       if (deskripsi !== undefined) data.deskripsi = deskripsi == null || String(deskripsi).trim() === '' ? null : String(deskripsi).trim();
       if (pertemuanKe !== undefined) data.pertemuanKe = pertemuanKe === '' || pertemuanKe == null ? null : Number(pertemuanKe);
       if (tanggal !== undefined) data.tanggal = tanggal || null;
+      if (deadline !== undefined) data.deadline = deadline || null;
       if (link !== undefined) data.link = link && String(link).trim() ? link.trim() : null;
       if (fileId !== undefined) data.file = fileId || null;
       if (videoUrl !== undefined) data.videoUrl = videoUrl && String(videoUrl).trim() ? videoUrl.trim() : null;
       if (embedCode !== undefined) data.embedCode = embedCode && String(embedCode).trim() ? embedCode.trim() : null;
-      if (tampilkanKeMahasiswa !== undefined) data.tampilkanKeMahasiswa = Boolean(tampilkanKeMahasiswa);
+      if (questions !== undefined) data.questions = questions;
+      if (maxAttempts !== undefined) data.maxAttempts = maxAttempts !== '' && maxAttempts != null ? Number(maxAttempts) : null;
 
       if (relatedTaskIds !== undefined && Array.isArray(relatedTaskIds)) {
         const taskIds = relatedTaskIds.filter((id: any) => id);
@@ -328,7 +343,10 @@ export default ({ strapi }: { strapi: Core.Strapi }) => ({
 
       const filtersMateri: any = {
         jadwal: { id: { $in: filteredJadwalIds } },
-        tampilkanKeMahasiswa: { $ne: false },
+        $or: [
+          { tanggal: { $null: true } },
+          { tanggal: { $lte: new Date().toISOString() } }
+        ]
       };
 
       const list = (await strapi.documents('plugin::siakad.materi-ajar').findMany({

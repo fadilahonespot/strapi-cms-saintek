@@ -1,12 +1,9 @@
-/**
- * Plugin Configuration
- * Enable/disable plugins di sini
- */
-
-export default () => ({
-  // =============================================
-  // Plugin SIAKAD - ENABLED
-  // =============================================
+export default ({ env }) => ({
+  'users-permissions': {
+    config: {
+      jwtSecret: env('JWT_SECRET'),
+    },
+  },
   siakad: {
     enabled: true,
     resolve: './dist/src/plugins/siakad',

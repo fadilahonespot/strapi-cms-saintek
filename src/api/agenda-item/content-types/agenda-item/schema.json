@@ -13,28 +13,34 @@
   "attributes": {
     "title": {
       "type": "string",
-      "required": true
+      "required": true,
+      "description": "Nama resmi kegiatan atau acara kampus."
     },
     "dateFrom": {
       "type": "datetime",
-      "required": true
+      "required": true,
+      "description": "Waktu dan tanggal dimulainya agenda/kegiatan."
     },
     "dateTo": {
-      "type": "datetime"
+      "type": "datetime",
+      "description": "Waktu dan tanggal berakhirnya kegiatan (Biarkan kosong jika hanya berlangsung di jam yang sama)."
     },
     "slug": {
       "type": "uid",
-      "targetField": "title"
+      "targetField": "title",
+      "description": "Tautan URL rujukan acara (Dibuat otomatis)."
     },
     "location": {
-      "type": "string"
+      "type": "string",
+      "description": "Deskripsi singkat mengenai lokasi/gedung/ruang tempat acara berlangsung."
     },
     "description": {
       "type": "customField",
       "customField": "plugin::ckeditor5.CKEditor",
       "options": {
         "preset": "defaultHtml"
-      }
+      },
+      "description": "Rincian dan penjabaran detail kegiatan (Rundown, pembicara, dsb)."
     },
     "poster": {
       "type": "media",
@@ -42,7 +48,8 @@
       "required": false,
       "allowedTypes": [
         "images"
-      ]
+      ],
+      "description": "Brosur, poster digital, atau banner publikasi acara."
     },
     "file": {
       "type": "media",
@@ -50,10 +57,12 @@
       "required": false,
       "allowedTypes": [
         "files"
-      ]
+      ],
+      "description": "Lampiran dokumen undangan resmi, formulir registrasi pendukung, atau surat tugas."
     },
     "mapEmbedUrl": {
-      "type": "text"
+      "type": "text",
+      "description": "Tautan letak maps (contoh kode embed iframe dari Google Maps)."
     }
   }
 }

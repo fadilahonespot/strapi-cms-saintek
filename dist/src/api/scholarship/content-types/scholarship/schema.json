@@ -13,13 +13,16 @@
     "attributes": {
         "name": {
             "type": "string",
-            "required": true
+            "required": true,
+            "description": "Nama program jalur beasiswa."
         },
         "deadline": {
-            "type": "string"
+            "type": "string",
+            "description": "Konfirmasi batas akhir batas pengajuan (cth: 31 Agustus 2026)."
         },
         "link": {
-            "type": "string"
+            "type": "string",
+            "description": "Tautan URL untuk detail/formulir registrasi beasiswa."
         }
     }
 }

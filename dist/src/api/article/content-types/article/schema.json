@@ -14,11 +14,13 @@
     "attributes": {
         "title": {
             "type": "string",
-            "required": true
+            "required": true,
+            "description": "Judul lengkap artikel atau berita."
         },
         "slug": {
             "type": "uid",
-            "targetField": "title"
+            "targetField": "title",
+            "description": "Tautan URL rujukan artikel (Dibuat otomatis dari Judul)."
         },
         "content": {
             "type": "customField",
@@ -26,23 +28,28 @@
             "required": true,
             "options": {
                 "preset": "defaultHtml"
-            }
+            },
+            "description": "Isi paragraf penuh dari artikel/berita."
         },
         "coverImage": {
-            "type": "string"
+            "type": "string",
+            "description": "URL statis untuk gambar sampul/thumbnail artikel."
         },
         "author": {
-            "type": "string"
+            "type": "string",
+            "description": "Nama penulis atau kontributor artikel."
         },
         "categories": {
             "type": "relation",
             "relation": "manyToMany",
             "target": "api::category.category",
-            "inversedBy": "articles"
+            "inversedBy": "articles",
+            "description": "Pengelompokan kategori artikel berita (bisa lebih dari satu)."
         },
         "views": {
             "type": "integer",
-            "default": 0
+            "default": 0,
+            "description": "Jumlah statistik seberapa banyak tulisan ini dibaca (Terisi otomatis oleh sistem)."
         }
     }
 }

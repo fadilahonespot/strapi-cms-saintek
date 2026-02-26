@@ -13,23 +13,28 @@
   "attributes": {
     "name": {
       "type": "string",
-      "required": true
+      "required": true,
+      "description": "Nama resmi Program Studi (contoh: S1 Teknik Informatika)."
     },
     "slug": {
       "type": "uid",
-      "targetField": "name"
+      "targetField": "name",
+      "description": "Tautan URL rujukan spesifik Prodi (Dibuat otomatis dari Nama)."
     },
     "namaKaprodi": {
-      "type": "string"
+      "type": "string",
+      "description": "Nama lengkap Kepala Program Studi beserta gelarnya."
     },
     "nidnKaprodi": {
-      "type": "string"
+      "type": "string",
+      "description": "Nomor Induk Dosen Nasional milik Kaprodi yang menjabat."
     },
     "faculty_rel": {
       "type": "relation",
       "relation": "manyToOne",
       "target": "api::faculty.faculty",
-      "inversedBy": "programs"
+      "inversedBy": "programs",
+      "description": "Fakultas induk yang menaungi Prodi ini."
     },
     "ttdKaprodi": {
       "type": "media",
@@ -37,10 +42,12 @@
       "required": false,
       "allowedTypes": [
         "images"
-      ]
+      ],
+      "description": "Foto scan transparan tanda tangan asli Kaprodi."
     },
     "description": {
-      "type": "text"
+      "type": "text",
+      "description": "Narasi singkat penjelasan profil Program Studi."
     },
     "logo": {
       "type": "media",
@@ -48,26 +55,32 @@
       "required": false,
       "allowedTypes": [
         "images"
-      ]
+      ],
+      "description": "Logo spesifik lambang Prodi (Bila ada)."
     },
     "visi": {
-      "type": "text"
+      "type": "text",
+      "description": "Visi pendidikan khusus Program Studi."
     },
     "misi": {
-      "type": "richtext"
+      "type": "richtext",
+      "description": "Misi pendidikan khusus Program Studi (dengan format poin bullet)."
     },
     "akreditasi": {
       "type": "relation",
       "relation": "manyToOne",
       "target": "api::accreditation.accreditation",
-      "inversedBy": "programs"
+      "inversedBy": "programs",
+      "description": "Status dan riwayat akreditasi resmi."
     },
     "gelar": {
-      "type": "string"
+      "type": "string",
+      "description": "Gelar resmi akademik saat kelulusan (contoh: S.Kom, S.T)."
     },
     "masaStudi": {
       "type": "string",
-      "default": "8 Semester (4 Tahun)"
+      "default": "8 Semester (4 Tahun)",
+      "description": "Lama tempuh kalender akademik."
     },
     "fotoKaprodi": {
       "type": "media",
@@ -75,7 +88,8 @@
       "required": false,
       "allowedTypes": [
         "images"
-      ]
+      ],
+      "description": "Pas foto formal Kepala Program Studi."
     },
     "scholarships": {
       "type": "relation",
@@ -98,7 +112,8 @@
       "required": false,
       "allowedTypes": [
         "images"
-      ]
+      ],
+      "description": "Gambar sampul lebar (Hero Banner) pada halaman website Prodi."
     }
   }
 }

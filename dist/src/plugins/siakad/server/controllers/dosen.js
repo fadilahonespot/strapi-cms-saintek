@@ -24,7 +24,8 @@ exports.default = ({ strapi }) => ({
                             ttdKaprodi: true
                         }
                     },
-                    user: true
+                    user: true,
+                    foto: true
                 },
             });
             if (!dosen) {
@@ -61,7 +62,7 @@ exports.default = ({ strapi }) => ({
                     dosenWali: { $in: dosenIds },
                     publishedAt: { $notNull: true },
                 },
-                populate: ['program'],
+                populate: ['program', 'foto'],
                 orderBy: [{ nim: 'asc' }],
             });
             ctx.body = { data: list };
@@ -94,9 +95,10 @@ exports.default = ({ strapi }) => ({
             if (Number(currentDosenWaliId) !== Number(dosenId)) {
                 return ctx.forbidden('Mahasiswa ini bukan bimbingan Anda');
             }
-            await strapi.db.query('plugin::siakad.mahasiswa').update({
-                where: { id: mahasiswaId },
+            await strapi.documents('plugin::siakad.mahasiswa').update({
+                documentId: mahasiswa.documentId,
                 data: { dosenWali: null },
+                status: 'published',
             });
             ctx.body = { data: { ok: true }, message: 'Mahasiswa berhasil dilepas dari dosen wali' };
         }
@@ -302,47 +304,266 @@ exports.default = ({ strapi }) => ({
      * Return deadlineNilai, isLewatDeadline untuk informasi batas pengisian.
      */
     async getNilaiInputList(ctx) {
-        var _a, _b, _c, _d, _e, _f;
+        var _a, _b, _c, _d, _e, _f, _g, _h, _j, _k, _l, _m, _o, _p, _q, _r, _s, _t, _u, _v, _w, _x, _y, _z, _0;
         const { dosenId } = ctx.params;
         const { jadwalId } = ctx.query;
         if (!jadwalId)
             return ctx.badRequest('jadwalId wajib diisi');
         try {
-            const jadwal = await strapi.db.query('plugin::siakad.jadwal').findOne({
-                where: { id: jadwalId, dosen: dosenId, publishedAt: { $notNull: true } },
-                populate: ['matakuliah'],
+            const jadwal = await strapi.documents('plugin::siakad.jadwal').findFirst({
+                filters: { id: jadwalId, dosen: { id: dosenId } },
+                populate: ['matakuliah', 'matakuliah.program'],
+                status: 'published',
             });
-            if (!jadwal)
+            if (!jadwal) {
+                strapi.log.warn(`[siakad:dosen] Jadwal ${jadwalId} not found for dosen ${dosenId}`);
                 return ctx.forbidden('Jadwal tidak ditemukan atau bukan kelas Anda');
+            }
             const jadwalData = jadwal;
             const semesterService = strapi.plugin('siakad').service('semester');
             const semesterInfo = await semesterService.getSemesterInfoAsync(jadwalData.tahunAkademik, jadwalData.semester);
             const deadlineNilai = (_a = semesterInfo === null || semesterInfo === void 0 ? void 0 : semesterInfo.deadlineFormatted) !== null && _a !== void 0 ? _a : null;
             const isLewatDeadline = (_b = semesterInfo === null || semesterInfo === void 0 ? void 0 : semesterInfo.isLewatDeadline) !== null && _b !== void 0 ? _b : false;
-            const krsList = await strapi.db.query('plugin::siakad.krs').findMany({
-                where: { jadwal: jadwalId, statusKrs: 'approved' },
+            const krsList = await strapi.documents('plugin::siakad.krs').findMany({
+                filters: { jadwal: { id: jadwalId }, statusKrs: 'approved' },
+                populate: ['mahasiswa'],
+                status: 'published',
+            });
+            // -- Reference Data 1: Fetch all materiAjar (tugas) for this jadwal (with deadline) --
+            const materiTugasList = await strapi.db.query('plugin::siakad.materi-ajar').findMany({
+                where: { jadwal: Number(jadwalId), jenis: 'tugas' },
+                select: ['id', 'judul', 'deadline'],
+            });
+            const materiTugasIds = materiTugasList.map(m => m.id);
+            // Map id → judul
+            const materiJudulMap = new Map();
+            // Set of tugas IDs whose deadline has already passed
+            const now = new Date();
+            const materiDeadlinePassed = new Map(); // id → judul
+            for (const m of materiTugasList) {
+                materiJudulMap.set(m.id, (_c = m.judul) !== null && _c !== void 0 ? _c : `Tugas ${m.id}`);
+                if (m.deadline && new Date(m.deadline) < now) {
+                    materiDeadlinePassed.set(m.id, (_d = m.judul) !== null && _d !== void 0 ? _d : `Tugas ${m.id}`);
+                }
+            }
+            // -- Reference Data 2: Fetch all quizzes (materi-ajar type kuis) --
+            const materiKuisList = await strapi.db.query('plugin::siakad.materi-ajar').findMany({
+                where: { jadwal: Number(jadwalId), jenis: 'kuis' },
+                select: ['id', 'judul', 'deadline'],
+            });
+            const materiKuisIds = materiKuisList.map(m => m.id);
+            const kuisJudulMap = new Map();
+            const kuisDeadlinePassed = new Map();
+            for (const m of materiKuisList) {
+                kuisJudulMap.set(m.id, (_e = m.judul) !== null && _e !== void 0 ? _e : `Kuis ${m.id}`);
+                if (m.deadline && new Date(m.deadline) < now) {
+                    kuisDeadlinePassed.set(m.id, (_f = m.judul) !== null && _f !== void 0 ? _f : `Kuis ${m.id}`);
+                }
+            }
+            // -- Reference Data 3: Fetch all absensi for this jadwal --
+            const allAbsensi = await strapi.db.query('plugin::siakad.absensi').findMany({
+                where: { jadwal: Number(jadwalId) },
                 populate: ['mahasiswa'],
             });
+            // Build absensi map per mahasiswa documentId
+            const absensiByMhs = new Map();
+            for (const a of allAbsensi) {
+                const mhsDocId = (_g = a.mahasiswa) === null || _g === void 0 ? void 0 : _g.documentId;
+                if (!mhsDocId)
+                    continue;
+                if (!absensiByMhs.has(mhsDocId))
+                    absensiByMhs.set(mhsDocId, { hadir: 0, izin: 0, alfa: 0 });
+                const entry = absensiByMhs.get(mhsDocId);
+                if (a.status === 'hadir')
+                    entry.hadir++;
+                else if (a.status === 'izin')
+                    entry.izin++;
+                else if (a.status === 'alfa')
+                    entry.alfa++;
+            }
+            // Fetch ALL submissions for this jadwal's materi (to track who submitted what)
+            const allSubmissions = materiTugasIds.length > 0
+                ? await strapi.db.query('plugin::siakad.tugas-submission').findMany({
+                    where: { materiAjar: { $in: materiTugasIds } },
+                    populate: ['mahasiswa', 'materiAjar'],
+                })
+                : [];
+            // Build submission maps per mahasiswa documentId
+            // submittedByMhs: all submitted materi IDs (regardless of grade)
+            const submittedByMhs = new Map();
+            // submissionsByMhs: nilai values (graded only)
+            const submissionsByMhs = new Map();
+            // submissionDetailsByMhs: detail items for modal (graded)
+            const submissionDetailsByMhs = new Map();
+            for (const sub of allSubmissions) {
+                const mhsDocId = (_h = sub.mahasiswa) === null || _h === void 0 ? void 0 : _h.documentId;
+                if (!mhsDocId)
+                    continue;
+                const materiId = Number((_k = (_j = sub.materiAjar) === null || _j === void 0 ? void 0 : _j.id) !== null && _k !== void 0 ? _k : sub.materiAjar);
+                const judul = (_l = materiJudulMap.get(materiId)) !== null && _l !== void 0 ? _l : `Tugas ${materiId}`;
+                // Track submission (any, graded or not)
+                if (!submittedByMhs.has(mhsDocId))
+                    submittedByMhs.set(mhsDocId, new Set());
+                submittedByMhs.get(mhsDocId).add(materiId);
+                // Graded submissions → add to nilai list + detail
+                if (sub.nilai != null) {
+                    if (!submissionsByMhs.has(mhsDocId))
+                        submissionsByMhs.set(mhsDocId, []);
+                    if (!submissionDetailsByMhs.has(mhsDocId))
+                        submissionDetailsByMhs.set(mhsDocId, []);
+                    submissionsByMhs.get(mhsDocId).push(Number(sub.nilai));
+                    submissionDetailsByMhs.get(mhsDocId).push({
+                        judul: ((_m = sub.materiAjar) === null || _m === void 0 ? void 0 : _m.judul) || judul,
+                        nilai: Number(sub.nilai),
+                        tanggalSubmit: (_o = sub.tanggalSubmit) !== null && _o !== void 0 ? _o : null,
+                    });
+                }
+            }
+            // -- Reference Data 4: Fetch all quiz submissions --
+            const allQuizSubmissions = materiKuisIds.length > 0
+                ? await strapi.db.query('plugin::siakad.quiz-submission').findMany({
+                    where: { materiAjar: { $in: materiKuisIds } },
+                    populate: ['mahasiswa', 'materiAjar'],
+                    orderBy: { finishedAt: 'desc' }, // Latest first
+                })
+                : [];
+            const quizLatestByMhs = new Map(); // mhsDocId -> (kuisId -> latestSub)
+            for (const sub of allQuizSubmissions) {
+                const mhsDocId = (_p = sub.mahasiswa) === null || _p === void 0 ? void 0 : _p.documentId;
+                if (!mhsDocId)
+                    continue;
+                const kuisId = Number((_r = (_q = sub.materiAjar) === null || _q === void 0 ? void 0 : _q.id) !== null && _r !== void 0 ? _r : sub.materiAjar);
+                if (!quizLatestByMhs.has(mhsDocId))
+                    quizLatestByMhs.set(mhsDocId, new Map());
+                // Since we ordered by finishedAt desc, the first one we encounter is the latest
+                if (!quizLatestByMhs.get(mhsDocId).has(kuisId)) {
+                    quizLatestByMhs.get(mhsDocId).set(kuisId, sub);
+                }
+            }
+            // Build absensi detail list per mahasiswa documentId (sorted by date asc)
+            const absensiDetailsByMhs = new Map();
+            for (const a of allAbsensi) {
+                const mhsDocId = (_s = a.mahasiswa) === null || _s === void 0 ? void 0 : _s.documentId;
+                if (!mhsDocId)
+                    continue;
+                if (!absensiDetailsByMhs.has(mhsDocId))
+                    absensiDetailsByMhs.set(mhsDocId, []);
+                absensiDetailsByMhs.get(mhsDocId).push({ tanggal: a.tanggal, status: a.status });
+            }
+            // Sort each mahasiswa's absensi by tanggal ascending
+            absensiDetailsByMhs.forEach(arr => arr.sort((a, b) => a.tanggal.localeCompare(b.tanggal)));
             const rows = [];
             for (const krs of krsList) {
-                const mhsId = (_d = (_c = krs.mahasiswa) === null || _c === void 0 ? void 0 : _c.id) !== null && _d !== void 0 ? _d : krs.mahasiswa;
-                const mkId = (_f = (_e = jadwalData.matakuliah) === null || _e === void 0 ? void 0 : _e.id) !== null && _f !== void 0 ? _f : jadwalData.matakuliah;
-                const nilai = await strapi.db.query('plugin::siakad.nilai').findOne({
-                    where: {
-                        mahasiswa: mhsId,
-                        matakuliah: mkId,
+                const mhsDocId = (_t = krs.mahasiswa) === null || _t === void 0 ? void 0 : _t.documentId;
+                const mkDocId = (_u = jadwalData.matakuliah) === null || _u === void 0 ? void 0 : _u.documentId;
+                if (!mhsDocId || !mkDocId)
+                    continue;
+                const nilai = await strapi.documents('plugin::siakad.nilai').findFirst({
+                    filters: {
+                        mahasiswa: { documentId: mhsDocId },
+                        matakuliah: { documentId: mkDocId },
                         tahunAkademik: jadwalData.tahunAkademik,
                         semester: jadwalData.semester,
                     },
+                    status: 'published',
                 });
                 // Hanya tambahkan ke list jika nilai belum final atau belum ada nilai
                 if (!nilai || nilai.statusNilai !== 'final') {
+                    // --- Opsi A: tugas tidak dikumpulkan setelah deadline = 0 ---
+                    const submitted = mhsDocId ? ((_v = submittedByMhs.get(mhsDocId)) !== null && _v !== void 0 ? _v : new Set()) : new Set();
+                    const nilaiList = mhsDocId ? [...((_w = submissionsByMhs.get(mhsDocId)) !== null && _w !== void 0 ? _w : [])] : [];
+                    const detailList = mhsDocId ? [...((_x = submissionDetailsByMhs.get(mhsDocId)) !== null && _x !== void 0 ? _x : [])] : [];
+                    // For each deadline-passed tugas not submitted by this mahasiswa → count as 0
+                    for (const [materiId, judul] of materiDeadlinePassed.entries()) {
+                        if (!submitted.has(materiId)) {
+                            nilaiList.push(0);
+                            detailList.push({
+                                judul,
+                                nilai: 0,
+                                tanggalSubmit: null,
+                                tidakDikumpulkan: true,
+                            });
+                        }
+                    }
+                    // Sort details: graded first, then yg tidak dikumpulkan at the end
+                    detailList.sort((a, b) => (a.tidakDikumpulkan ? 1 : 0) - (b.tidakDikumpulkan ? 1 : 0));
+                    const avgTugas = nilaiList.length > 0
+                        ? Math.round((nilaiList.reduce((s, v) => s + v, 0) / nilaiList.length) * 100) / 100
+                        : null;
+                    const jumlahDinilai = mhsDocId ? ((_y = submissionsByMhs.get(mhsDocId)) !== null && _y !== void 0 ? _y : []).length : 0;
+                    const jumlahTidakDikumpulkan = detailList.filter(d => d.tidakDikumpulkan).length;
+                    // Compute reference: absensi summary (lookup by documentId)
+                    const abs = mhsDocId ? ((_z = absensiByMhs.get(mhsDocId)) !== null && _z !== void 0 ? _z : { hadir: 0, izin: 0, alfa: 0 }) : { hadir: 0, izin: 0, alfa: 0 };
+                    const totalAbsensi = abs.hadir + abs.izin + abs.alfa;
+                    const persentaseHadir = totalAbsensi > 0
+                        ? Math.round((abs.hadir / totalAbsensi) * 100)
+                        : null;
                     rows.push({
                         mahasiswa: krs.mahasiswa,
                         matakuliah: jadwalData.matakuliah,
                         tahunAkademik: jadwalData.tahunAkademik,
                         semester: jadwalData.semester,
                         nilai: nilai || null,
+                        // Reference data (read-only, for lecturer reference only)
+                        refTugas: {
+                            avgNilai: avgTugas,
+                            jumlahDinilai,
+                            jumlahTidakDikumpulkan,
+                            jumlahTotal: materiTugasIds.length,
+                            details: detailList,
+                        },
+                        // Reference data 2: Quiz
+                        refQuiz: (() => {
+                            var _a;
+                            const latestMap = mhsDocId ? quizLatestByMhs.get(mhsDocId) : null;
+                            const scores = [];
+                            const details = [];
+                            const submittedKuisIds = new Set();
+                            if (latestMap) {
+                                for (const [kuisId, sub] of latestMap.entries()) {
+                                    submittedKuisIds.add(kuisId);
+                                    const score = Number(sub.score || 0);
+                                    const maxScore = Number(sub.maxScore || 100);
+                                    const scaledScore = Math.round((score / (maxScore || 1)) * 100);
+                                    scores.push(scaledScore);
+                                    details.push({
+                                        judul: ((_a = sub.materiAjar) === null || _a === void 0 ? void 0 : _a.judul) || kuisJudulMap.get(kuisId) || `Kuis ${kuisId}`,
+                                        nilai: scaledScore,
+                                        tanggalSubmit: sub.finishedAt || null,
+                                        attemptNumber: sub.attemptNumber,
+                                    });
+                                }
+                            }
+                            // For each deadline-passed quiz not submitted -> count as 0
+                            for (const [kuisId, judul] of kuisDeadlinePassed.entries()) {
+                                if (!submittedKuisIds.has(kuisId)) {
+                                    scores.push(0);
+                                    details.push({
+                                        judul,
+                                        nilai: 0,
+                                        tanggalSubmit: null,
+                                        tidakDikumpulkan: true,
+                                    });
+                                }
+                            }
+                            const avgQuiz = scores.length > 0
+                                ? Math.round((scores.reduce((s, v) => s + v, 0) / scores.length) * 100) / 100
+                                : null;
+                            return {
+                                avgNilai: avgQuiz,
+                                jumlahDikerjakan: Array.from(submittedKuisIds).length,
+                                jumlahTotal: materiKuisIds.length,
+                                details: details.sort((a, b) => (a.tidakDikumpulkan ? 1 : 0) - (b.tidakDikumpulkan ? 1 : 0)),
+                            };
+                        })(),
+                        refAbsensi: {
+                            hadir: abs.hadir,
+                            izin: abs.izin,
+                            alfa: abs.alfa,
+                            total: totalAbsensi,
+                            persentaseHadir,
+                            details: mhsDocId ? ((_0 = absensiDetailsByMhs.get(mhsDocId)) !== null && _0 !== void 0 ? _0 : []) : [],
+                        },
                     });
                 }
             }
@@ -354,6 +575,12 @@ exports.default = ({ strapi }) => ({
                         matakuliah: jadwalData.matakuliah,
                         tahunAkademik: jadwalData.tahunAkademik,
                         semester: jadwalData.semester,
+                        bobotTugas: jadwalData.bobotTugas,
+                        bobotUts: jadwalData.bobotUts,
+                        bobotUas: jadwalData.bobotUas,
+                        hari: jadwalData.hari,
+                        ruangan: jadwalData.ruangan,
+                        kelas: jadwalData.kelas,
                     },
                     deadlineNilai,
                     isLewatDeadline,
@@ -371,15 +598,16 @@ exports.default = ({ strapi }) => ({
      * List nilai final (history) termasuk nilai kosong (belum diisi, deadline terlewat)
      */
     async getNilaiHistory(ctx) {
-        var _a, _b, _c, _d, _e;
+        var _a, _b, _c;
         const { dosenId } = ctx.params;
         const { jadwalId } = ctx.query;
         if (!jadwalId)
             return ctx.badRequest('jadwalId wajib diisi');
         try {
-            const jadwal = await strapi.db.query('plugin::siakad.jadwal').findOne({
-                where: { id: jadwalId, dosen: dosenId, publishedAt: { $notNull: true } },
-                populate: ['matakuliah'],
+            const jadwal = await strapi.documents('plugin::siakad.jadwal').findFirst({
+                filters: { id: jadwalId, dosen: { id: dosenId } },
+                populate: ['matakuliah', 'matakuliah.program'],
+                status: 'published',
             });
             if (!jadwal)
                 return ctx.forbidden('Jadwal tidak ditemukan atau bukan kelas Anda');
@@ -389,22 +617,26 @@ exports.default = ({ strapi }) => ({
             const semesterService = strapi.plugin('siakad').service('semester');
             const semInfo = await semesterService.getSemesterInfoAsync(ta, sem);
             const isLewatDeadline = (_a = semInfo === null || semInfo === void 0 ? void 0 : semInfo.isLewatDeadline) !== null && _a !== void 0 ? _a : false;
-            const krsList = await strapi.db.query('plugin::siakad.krs').findMany({
-                where: { jadwal: jadwalId, statusKrs: 'approved' },
+            const krsList = await strapi.documents('plugin::siakad.krs').findMany({
+                filters: { jadwal: { id: jadwalId }, statusKrs: 'approved' },
                 populate: ['mahasiswa'],
+                status: 'published',
             });
             const rows = [];
             for (const krs of krsList) {
-                const mhsId = (_c = (_b = krs.mahasiswa) === null || _b === void 0 ? void 0 : _b.id) !== null && _c !== void 0 ? _c : krs.mahasiswa;
-                const mkId = (_e = (_d = jadwalData.matakuliah) === null || _d === void 0 ? void 0 : _d.id) !== null && _e !== void 0 ? _e : jadwalData.matakuliah;
-                const nilai = await strapi.db.query('plugin::siakad.nilai').findOne({
-                    where: {
-                        mahasiswa: mhsId,
-                        matakuliah: mkId,
+                const mhsDocId = (_b = krs.mahasiswa) === null || _b === void 0 ? void 0 : _b.documentId;
+                const mkDocId = (_c = jadwalData.matakuliah) === null || _c === void 0 ? void 0 : _c.documentId;
+                if (!mhsDocId || !mkDocId)
+                    continue;
+                const nilai = await strapi.documents('plugin::siakad.nilai').findFirst({
+                    filters: {
+                        mahasiswa: { documentId: mhsDocId },
+                        matakuliah: { documentId: mkDocId },
                         tahunAkademik: ta,
                         semester: sem,
                         statusNilai: 'final',
                     },
+                    status: 'published',
                 });
                 if (nilai) {
                     rows.push({
@@ -442,6 +674,9 @@ exports.default = ({ strapi }) => ({
                         matakuliah: jadwalData.matakuliah,
                         tahunAkademik: jadwalData.tahunAkademik,
                         semester: jadwalData.semester,
+                        hari: jadwalData.hari,
+                        ruangan: jadwalData.ruangan,
+                        kelas: jadwalData.kelas,
                     },
                     rows,
                 },
@@ -460,7 +695,7 @@ exports.default = ({ strapi }) => ({
         var _a, _b, _c, _d, _e, _f, _g, _h, _j, _k, _l, _m;
         const { dosenId } = ctx.params;
         const body = ctx.request.body || {};
-        const { mahasiswaId, matakuliahId, tahunAkademik, semester, nilaiTugas, nilaiUts, nilaiUas, statusNilai } = body;
+        const { mahasiswaId, matakuliahId, tahunAkademik, semester, nilaiTugas, nilaiUts, nilaiUas, statusNilai, keterangan } = body;
         if (!mahasiswaId || !matakuliahId || !tahunAkademik || !semester) {
             return ctx.badRequest('mahasiswaId, matakuliahId, tahunAkademik, semester wajib diisi');
         }
@@ -492,13 +727,32 @@ exports.default = ({ strapi }) => ({
             });
             if (!krs)
                 return ctx.badRequest('Mahasiswa tidak terdaftar di kelas ini (KRS approved)');
-            const existing = await strapi.db.query('plugin::siakad.nilai').findOne({
-                where: {
-                    mahasiswa: mahasiswaId,
-                    matakuliah: matakuliahId,
+            // Cari documentId untuk relasi agar tampil di Admin Panel Strapi 5
+            const [mhsDoc, mkDoc] = await Promise.all([
+                strapi.documents('plugin::siakad.mahasiswa').findFirst({
+                    filters: { id: mahasiswaId },
+                    status: 'published',
+                    select: ['documentId'],
+                }),
+                strapi.documents('plugin::siakad.matakuliah').findFirst({
+                    filters: { id: matakuliahId },
+                    status: 'published',
+                    select: ['documentId'],
+                }),
+            ]);
+            if (!mhsDoc || !mkDoc) {
+                return ctx.badRequest('Mahasiswa atau Mata Kuliah tidak valid');
+            }
+            const mhsDocId = mhsDoc.documentId;
+            const mkDocId = mkDoc.documentId;
+            const existing = await strapi.documents('plugin::siakad.nilai').findFirst({
+                filters: {
+                    mahasiswa: { documentId: mhsDocId },
+                    matakuliah: { documentId: mkDocId },
                     tahunAkademik,
                     semester,
                 },
+                status: 'published',
             });
             // Cegah update jika nilai sudah final
             if (existing && existing.statusNilai === 'final') {
@@ -510,6 +764,7 @@ exports.default = ({ strapi }) => ({
                 nilaiUts: nilaiUts != null ? Number(nilaiUts) : undefined,
                 nilaiUas: nilaiUas != null ? Number(nilaiUas) : undefined,
                 statusNilai: statusNilai || undefined,
+                keterangan: keterangan !== undefined ? keterangan : undefined,
             };
             const nilaiService = strapi.plugin('siakad').service('nilai');
             if (existing) {
@@ -528,19 +783,25 @@ exports.default = ({ strapi }) => ({
                     toUpdate.nilaiUas = ex.nilaiUas;
                 if (payload.statusNilai)
                     toUpdate.statusNilai = payload.statusNilai;
+                if (payload.keterangan !== undefined)
+                    toUpdate.keterangan = payload.keterangan;
+                // Pastikan relasi juga terhubung jika sebelumnya kosong (akibat db.query)
+                toUpdate.mahasiswa = mhsDocId;
+                toUpdate.matakuliah = mkDocId;
                 if (Object.keys(toUpdate).length === 0) {
                     return ctx.body = { data: existing, message: 'Tidak ada perubahan' };
                 }
                 const tugas = Number((_b = (_a = toUpdate.nilaiTugas) !== null && _a !== void 0 ? _a : ex.nilaiTugas) !== null && _b !== void 0 ? _b : 0);
                 const uts = Number((_d = (_c = toUpdate.nilaiUts) !== null && _c !== void 0 ? _c : ex.nilaiUts) !== null && _d !== void 0 ? _d : 0);
                 const uas = Number((_f = (_e = toUpdate.nilaiUas) !== null && _e !== void 0 ? _e : ex.nilaiUas) !== null && _f !== void 0 ? _f : 0);
-                const { nilaiAkhir, grade, bobot } = nilaiService.hitungNilaiAkhirDanGrade(tugas, uts, uas);
+                const { nilaiAkhir, grade, bobot } = nilaiService.hitungNilaiAkhirDanGrade(tugas, uts, uas, jadwal.bobotTugas, jadwal.bobotUts, jadwal.bobotUas);
                 toUpdate.nilaiAkhir = nilaiAkhir;
                 toUpdate.grade = grade;
                 toUpdate.bobot = bobot;
-                const updated = await strapi.db.query('plugin::siakad.nilai').update({
-                    where: { id: existing.id },
+                const updated = await strapi.documents('plugin::siakad.nilai').update({
+                    documentId: existing.documentId,
                     data: toUpdate,
+                    status: 'published',
                 });
                 ctx.body = { data: updated, message: 'Nilai berhasil diupdate' };
             }
@@ -548,11 +809,11 @@ exports.default = ({ strapi }) => ({
                 const tugas = Number((_g = payload.nilaiTugas) !== null && _g !== void 0 ? _g : 0);
                 const uts = Number((_h = payload.nilaiUts) !== null && _h !== void 0 ? _h : 0);
                 const uas = Number((_j = payload.nilaiUas) !== null && _j !== void 0 ? _j : 0);
-                const { nilaiAkhir, grade, bobot } = nilaiService.hitungNilaiAkhirDanGrade(tugas, uts, uas);
-                const created = await strapi.db.query('plugin::siakad.nilai').create({
+                const { nilaiAkhir, grade, bobot } = nilaiService.hitungNilaiAkhirDanGrade(tugas, uts, uas, jadwal.bobotTugas, jadwal.bobotUts, jadwal.bobotUas);
+                const created = await strapi.documents('plugin::siakad.nilai').create({
                     data: {
-                        mahasiswa: mahasiswaId,
-                        matakuliah: matakuliahId,
+                        mahasiswa: mhsDocId,
+                        matakuliah: mkDocId,
                         tahunAkademik,
                         semester,
                         nilaiTugas: (_k = payload.nilaiTugas) !== null && _k !== void 0 ? _k : 0,
@@ -562,7 +823,9 @@ exports.default = ({ strapi }) => ({
                         grade,
                         bobot,
                         statusNilai: payload.statusNilai || 'proses',
+                        keterangan: payload.keterangan,
                     },
+                    status: 'published',
                 });
                 ctx.body = { data: created, message: 'Nilai berhasil disimpan' };
             }
@@ -701,7 +964,13 @@ exports.default = ({ strapi }) => ({
                 data: allowed,
                 status: 'published',
             });
-            ctx.body = { data: updated };
+            // Fetch with populate to return complete data
+            const populated = await strapi.documents('plugin::siakad.dosen').findOne({
+                documentId: dosen.documentId,
+                status: 'published',
+                populate: ['foto', 'programs'],
+            });
+            ctx.body = { data: populated };
         }
         catch (error) {
             strapi.log.error('[siakad:dosen] Error updateProfile:', error);

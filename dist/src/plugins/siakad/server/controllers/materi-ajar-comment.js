@@ -104,6 +104,7 @@ exports.default = ({ strapi }) => ({
             if (parentCommentId) {
                 parent = await strapi.db.query(COMMENT_UID).findOne({
                     where: { id: parentCommentId, materiAjar: materiAjarId },
+                    populate: ['mahasiswa', 'dosen'],
                 });
                 if (parent)
                     data.parentComment = parentCommentId;
@@ -187,6 +188,7 @@ exports.default = ({ strapi }) => ({
             if (parentCommentId) {
                 parent = await strapi.db.query(COMMENT_UID).findOne({
                     where: { id: parentCommentId, materiAjar: materiAjarId },
+                    populate: ['mahasiswa', 'dosen'],
                 });
                 if (parent)
                     data.parentComment = parentCommentId;

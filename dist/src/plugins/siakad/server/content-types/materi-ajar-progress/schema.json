@@ -16,33 +16,42 @@
             "type": "relation",
             "relation": "manyToOne",
             "target": "plugin::siakad.mahasiswa",
-            "required": true
+            "required": true,
+            "description": "Subjek Pelajar (Mahasiswa)."
         },
         "materiAjar": {
             "type": "relation",
             "relation": "manyToOne",
             "target": "plugin::siakad.materi-ajar",
-            "required": true
+            "required": true,
+            "description": "Materi rujukan yang sedang dilihat penyelesaian progressnya."
         },
         "status": {
             "type": "enumeration",
-            "enum": ["unread", "reading", "completed"],
+            "enum": [
+                "unread",
+                "reading",
+                "completed"
+            ],
             "required": true,
-            "default": "unread"
+            "default": "unread",
+            "description": "Label tingkat bacaan mahasiswa tehadap materi."
         },
         "progress": {
             "type": "integer",
             "min": 0,
             "max": 100,
-            "default": 0
+            "default": 0,
+            "description": "Tingkat persentase (0% s/d 100%) penyelesaian membaca layar aplikasi."
         },
         "lastAccessed": {
-            "type": "datetime"
+            "type": "datetime",
+            "description": "Tangkapan riwayat waktu terkhir di tap via app."
         },
         "timeSpent": {
             "type": "integer",
             "default": 0,
-            "description": "Waktu yang dihabiskan dalam detik"
+            "description": "Estimasi detik diam durasi waktu yang dihabiskan berada di view materi tersebut."
         }
     }
 }

@@ -15,22 +15,27 @@
         "namaFakultas": {
             "type": "string",
             "required": true,
-            "unique": true
+            "unique": true,
+            "description": "Nama resmi Fakultas institusi."
         },
         "namaDekan": {
-            "type": "string"
+            "type": "string",
+            "description": "Nama lengkap Dekan beserta letak gelarnya."
         },
         "nidnDekan": {
-            "type": "string"
+            "type": "string",
+            "description": "Nomor Induk Dosen Nasional milik Dekan."
         },
         "kodeFakultas": {
-            "type": "string"
+            "type": "string",
+            "description": "Kode singkatan/nomor seri Fakultas (Berdasarkan SK Rektor)."
         },
         "programs": {
             "type": "relation",
             "relation": "oneToMany",
             "target": "api::program.program",
-            "mappedBy": "faculty_rel"
+            "mappedBy": "faculty_rel",
+            "description": "Daftar Program Studi yang berada pada kendali Fakultas ini."
         },
         "ttdDekan": {
             "type": "media",
@@ -38,7 +43,8 @@
             "required": false,
             "allowedTypes": [
                 "images"
-            ]
+            ],
+            "description": "Foto scan transparan tanda tangan asli Dekan."
         }
     }
 }

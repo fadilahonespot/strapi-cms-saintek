@@ -13,14 +13,17 @@
   "attributes": {
     "quote": {
       "type": "text",
-      "required": true
+      "required": true,
+      "description": "Isi komentar dan kesan pesan ulasan mengenai perkuliahan kampus."
     },
     "name": {
       "type": "string",
-      "required": true
+      "required": true,
+      "description": "Nama ulasan (contoh: Alumni / Tokoh / Mahasiswa)."
     },
     "program": {
-      "type": "string"
+      "type": "string",
+      "description": "Label keterangan karir tokoh (contoh: Lulusan S1 Sistem Informasi / CEO PT Telkom)."
     },
     "photo": {
       "type": "media",
@@ -28,7 +31,8 @@
       "required": false,
       "allowedTypes": [
         "images"
-      ]
+      ],
+      "description": "Pas foto tokoh/alumni pengulas."
     }
   }
 }

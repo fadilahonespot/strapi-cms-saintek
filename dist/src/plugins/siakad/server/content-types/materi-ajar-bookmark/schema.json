@@ -16,13 +16,15 @@
             "type": "relation",
             "relation": "manyToOne",
             "target": "plugin::siakad.mahasiswa",
-            "required": true
+            "required": true,
+            "description": "Mahasiswa yang melakukan markah simpan (bookmark) materi ini."
         },
         "materiAjar": {
             "type": "relation",
             "relation": "manyToOne",
             "target": "plugin::siakad.materi-ajar",
-            "required": true
+            "required": true,
+            "description": "Topik Materi ajar spesifik yang dibookmark."
         }
     }
 }

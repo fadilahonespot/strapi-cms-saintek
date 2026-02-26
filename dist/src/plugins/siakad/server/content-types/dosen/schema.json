@@ -17,12 +17,14 @@
             "type": "string",
             "required": true,
             "unique": true,
-            "maxLength": 20
+            "maxLength": 20,
+            "description": "Nomor Induk Dosen Nasional (NIDN) atau NIP pengajar."
         },
         "nama": {
             "type": "string",
             "required": true,
-            "maxLength": 100
+            "maxLength": 100,
+            "description": "Nama Lengkap Dosen (Tanpa Gelar Depan/Belakang)."
         },
         "displayName": {
             "type": "string",
@@ -31,43 +33,68 @@
         },
         "gelarDepan": {
             "type": "string",
-            "maxLength": 50
+            "maxLength": 50,
+            "description": "Gelar rujukan di depan nama (misal: Dr., Ir., Prof.)."
         },
         "gelarBelakang": {
             "type": "string",
-            "maxLength": 50
+            "maxLength": 50,
+            "description": "Gelar rujukan lulusan di belakang nama (misal: S.Kom., M.Kom.)."
         },
         "email": {
             "type": "email",
             "required": true,
-            "unique": true
+            "unique": true,
+            "description": "Alamat Email institusi atau kontak aktif Dosen."
         },
         "telepon": {
             "type": "string",
-            "maxLength": 20
+            "maxLength": 20,
+            "description": "Nomor Telepon/HP aktif Dosen."
         },
         "jenisKelamin": {
             "type": "enumeration",
-            "enum": ["L", "P"],
-            "default": "L"
+            "enum": [
+                "L",
+                "P"
+            ],
+            "default": "L",
+            "description": "Gender Laki-laki (L) atau Perempuan (P)."
         },
         "foto": {
             "type": "media",
             "multiple": false,
-            "allowedTypes": ["images"]
+            "allowedTypes": [
+                "images"
+            ],
+            "description": "Foto profil resmi beresolusi jelas."
         },
         "jabatanFungsional": {
             "type": "enumeration",
-            "enum": ["tenaga_pengajar", "asisten_ahli", "lektor", "lektor_kepala", "guru_besar"],
-            "default": "tenaga_pengajar"
+            "enum": [
+                "tenaga_pengajar",
+                "asisten_ahli",
+                "lektor",
+                "lektor_kepala",
+                "guru_besar"
+            ],
+            "default": "tenaga_pengajar",
+            "description": "Posisi karir jenjang kepangkatan/jabatan akademik Dosen."
         },
         "bidangKeahlian": {
-            "type": "text"
+            "type": "text",
+            "description": "Rumpun spesialisasi keilmuan yang ditekuni (contoh: Rekayasa Perangkat Lunak)."
         },
         "statusDosen": {
             "type": "enumeration",
-            "enum": ["aktif", "cuti", "pensiun", "non_aktif"],
-            "default": "aktif"
+            "enum": [
+                "aktif",
+                "cuti",
+                "pensiun",
+                "non_aktif"
+            ],
+            "default": "aktif",
+            "description": "Status riwayat ikatan dinas tenaga pengajar."
         },
         "programs": {
             "type": "relation",
@@ -79,7 +106,8 @@
             "type": "relation",
             "relation": "oneToMany",
             "target": "plugin::siakad.mahasiswa",
-            "mappedBy": "dosenWali"
+            "mappedBy": "dosenWali",
+            "description": "Daftar mahasiswa yang secara resmi dimentori oleh dosen ini (DPA)."
         },
         "user": {
             "type": "relation",

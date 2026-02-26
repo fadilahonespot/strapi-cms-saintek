@@ -11,125 +11,173 @@
   },
   "pluginOptions": {},
   "attributes": {
+    "headerLinks": {
+      "type": "json",
+      "description": "Daftar link/menu navigasi yang akan muncul di bilah atas (Header) website."
+    },
+    "headerCtas": {
+      "type": "json",
+      "description": "Tombol utama (Call To Action) yang muncul di pojok kanan Header."
+    },
     "siteName": {
-      "type": "string"
+      "type": "string",
+      "description": "Nama Situs (Akan tampil pada Meta Title browser saat di-search Google)."
     },
     "tagline": {
-      "type": "string"
+      "type": "string",
+      "description": "Slogan atau Jargon singkat pendidikan kampus."
     },
     "shortDesc": {
-      "type": "text"
+      "type": "text",
+      "description": "Deskripsi singkat profil (Meta Description SEO/Footer text)."
     },
     "websiteUrl": {
-      "type": "string"
+      "type": "string",
+      "description": "Alamat URL utama halaman depan (Homepage)."
     },
     "welcomeTitle": {
-      "type": "string"
+      "type": "string",
+      "description": "Judul besar sambutan di halaman utama situs."
     },
     "welcomeName": {
-      "type": "string"
+      "type": "string",
+      "description": "Nama Rektor atau sosok yang memberikan salam sambutan."
     },
     "welcomePosition": {
-      "type": "string"
+      "type": "string",
+      "description": "Jabatan sosok pimpinan (contoh: Rektor, Dekan, Direktur)."
     },
     "welcomeImage": {
-      "type": "string"
+      "type": "string",
+      "description": "Upload pas foto pimpinan untuk ditampilkan di blok sambutan (Rekomendasi rasio 1:1, format PNG transparan)."
     },
     "aboutTitle": {
-      "type": "string"
+      "type": "string",
+      "description": "Judul untuk blok seksi 'Tentang Kami'."
     },
     "aboutDescription": {
-      "type": "text"
+      "type": "text",
+      "description": "Paragraf narasi penjabaran sejarah singkat atau profil institusi."
     },
     "aboutVision": {
-      "type": "text"
+      "type": "text",
+      "description": "Visi resmi dari institusi kampus."
     },
     "aboutMission": {
-      "type": "json"
+      "type": "json",
+      "description": "Misi institusi kampus (ditambahkan dalam bentuk array/daftar)."
     },
     "stats": {
-      "type": "json"
+      "type": "json",
+      "description": "Daftar statistik kampus berupa angka (contoh: 2000 Mahasiswa Aktif, 40 Dosen)."
     },
     "pmbTitle": {
-      "type": "string"
+      "type": "string",
+      "description": "Judul seksi/blok Informasi Penerimaan Mahasiswa Baru."
     },
     "pmbSubtitle": {
-      "type": "string"
+      "type": "string",
+      "description": "Teks sub-judul promosi PMB."
     },
     "pmbDescription": {
-      "type": "text"
+      "type": "text",
+      "description": "Deskripsi naratif singkat untuk mempromosikan pendaftaran PMB."
     },
     "pmbCtaText": {
-      "type": "string"
+      "type": "string",
+      "description": "Label teks pada tombol/link pendaftaran (contoh: 'Daftar Sekarang')."
     },
     "pmbCtaUrl": {
-      "type": "string"
+      "type": "string",
+      "description": "Tautan URL rute eksternal/internal saat tombol daftar PMB diklik."
     },
     "pmbPeriod": {
-      "type": "string"
+      "type": "string",
+      "description": "Periode/Gelombang pendaftaran yang sedang berjalan saat ini (Maks. 1 baris)."
     },
     "contactTitle": {
-      "type": "string"
+      "type": "string",
+      "description": "Judul di halaman / blok Kontak."
     },
     "contactAddress": {
-      "type": "text"
+      "type": "text",
+      "description": "Alamat jalan surat/fisik untuk dihubungi oleh pengunjung web."
     },
     "contactPhone": {
-      "type": "string"
+      "type": "string",
+      "description": "Nomor telepon public relation (Humas) kampus."
     },
     "contactEmail": {
-      "type": "string"
+      "type": "string",
+      "description": "Email resmi layanan informasi kampus."
     },
     "contactHours": {
-      "type": "string"
+      "type": "string",
+      "description": "Jadwal jam buka operasional gedung akademik (contoh: Senin-Jumat, 08:00 - 16:00)."
     },
     "contactMapUrl": {
-      "type": "string"
+      "type": "string",
+      "description": "Peta atau Link eksternal Google Maps kampus."
     },
     "contactSocial": {
-      "type": "json"
+      "type": "json",
+      "description": "Daftar ID/Tautan platform media sosial resmi (IG, Twitter, FB, LinkedIn)."
     },
     "footerCopyright": {
-      "type": "string"
+      "type": "string",
+      "description": "Teks hak cipta di bilah paling bawah situs (contoh: © 2026 Universitas Saintek)."
     },
     "footerLinks": {
-      "type": "json"
+      "type": "json",
+      "description": "Tautan internal penting pada bagian kaki (footer) website."
     },
     "footerExternalLinks": {
-      "type": "json"
+      "type": "json",
+      "description": "Tautan rujukan situs luar pada bagian kaki (footer) website."
     },
     "assetLogo": {
-      "type": "string"
+      "type": "string",
+      "description": "Logo situs Frontend (bisa sama atau beda resolusi dengan Siakad Pengaturan)."
     },
     "assetHeroImage": {
-      "type": "string"
+      "type": "string",
+      "description": "Gambar/Foto sampul ukuran penuh (Hero/Banner) untuk bagian paling atas halaman."
     },
     "assetBackgroundPattern": {
-      "type": "string"
+      "type": "string",
+      "description": "Gambar ornamen latar ilustrasi situs."
     },
     "assetGallery": {
-      "type": "json"
+      "type": "json",
+      "description": "Kumpulan foto dokumentasi berbagai fasilitas/kegiatan kampus (Carousel/Slider)."
     },
     "mapEmbedUrl": {
-      "type": "text"
+      "type": "text",
+      "description": "Tautan kode iFrame lokasi dari Google Maps untuk ditampilkan embedded di situs."
     },
     "videoTitle": {
-      "type": "string"
+      "type": "string",
+      "description": "Judul untuk blok Video Profil."
     },
     "videoEmbedUrl": {
-      "type": "string"
+      "type": "string",
+      "description": "Tautan Embed YouTube Iklan Kampus (contoh: https://www.youtube.com/embed/XXXXX)."
     },
     "featuresTitle": {
-      "type": "string"
+      "type": "string",
+      "description": "Judul blok keunggulan/fasilitas (contoh: 'Kenapa Memilih Kami?')."
     },
     "featuresSubtitle": {
-      "type": "string"
+      "type": "string",
+      "description": "Teks pelengkap pemicu profil/fitur/fasilitas."
     },
     "features": {
-      "type": "json"
+      "type": "json",
+      "description": "Daftar rincian poin-poin fasilitas unggulan kampus (seperti: Free Wifi, Perpus Lengkap)."
     },
     "whatsappNumber": {
-      "type": "string"
+      "type": "string",
+      "description": "Nomor kontak WhatsApp interaktif (tanpa + atau spasi, contoh: 628123456789)."
     },
     "welcomeQuote": {
       "type": "customField",

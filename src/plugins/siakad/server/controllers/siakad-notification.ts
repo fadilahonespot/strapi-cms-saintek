@@ -18,12 +18,9 @@ export default ({ strapi }: { strapi: Core.Strapi }) => ({
     const unreadOnly = ctx.query?.unreadOnly === 'true' || ctx.query?.unreadOnly === true;
 
     try {
-      const where: any = { recipientMahasiswa: mahasiswaId };
-      if (unreadOnly) where.read = false;
-
       const list = await strapi.db.query(UID).findMany({
-        where,
-        populate: ['materiAjar', 'comment', 'comment.mahasiswa', 'comment.dosen', 'actorMahasiswa', 'actorDosen'],
+        where: { recipientMahasiswa: mahasiswaId, ... (unreadOnly ? { read: false } : {}) },
+        populate: ['materiAjar', 'materiAjar.jadwal', 'comment', 'comment.mahasiswa', 'comment.dosen', 'actorMahasiswa', 'actorDosen', 'bimbingan'],
         orderBy: [{ createdAt: 'desc' }],
         limit,
       });
@@ -53,7 +50,7 @@ export default ({ strapi }: { strapi: Core.Strapi }) => ({
 
       const list = await strapi.db.query(UID).findMany({
         where,
-        populate: ['materiAjar', 'comment', 'comment.mahasiswa', 'comment.dosen', 'actorMahasiswa', 'actorDosen'],
+        populate: ['materiAjar', 'materiAjar.jadwal', 'comment', 'comment.mahasiswa', 'comment.dosen', 'actorMahasiswa', 'actorDosen', 'bimbingan'],
         orderBy: [{ createdAt: 'desc' }],
         limit,
       });

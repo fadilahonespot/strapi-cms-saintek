@@ -267,6 +267,24 @@ exports.default = {
                 },
             },
             {
+                method: 'PUT',
+                path: '/bimbingan/:id',
+                handler: 'bimbingan.update',
+                config: {
+                    policies: [],
+                    auth: false,
+                },
+            },
+            {
+                method: 'DELETE',
+                path: '/bimbingan/:id',
+                handler: 'bimbingan.delete',
+                config: {
+                    policies: [],
+                    auth: false,
+                },
+            },
+            {
                 method: 'GET',
                 path: '/dosen/:dosenId/statistik',
                 handler: 'dosen.getStatistik',
@@ -591,6 +609,56 @@ exports.default = {
                 handler: 'siakad-notification.markAllReadDosen',
                 config: { policies: [], auth: false },
             },
+            // ==================== TUGAS SUBMISSION ====================
+            {
+                method: 'POST',
+                path: '/mahasiswa/:mahasiswaId/tugas/:materiAjarId/submit',
+                handler: 'tugas-submission.submit',
+                config: { policies: [], auth: false },
+            },
+            {
+                method: 'GET',
+                path: '/mahasiswa/:mahasiswaId/tugas/:materiAjarId',
+                handler: 'tugas-submission.getMySubmission',
+                config: { policies: [], auth: false },
+            },
+            {
+                method: 'GET',
+                path: '/mahasiswa/:mahasiswaId/tugas-submissions',
+                handler: 'tugas-submission.listMySubmissions',
+                config: { policies: [], auth: false },
+            },
+            {
+                method: 'GET',
+                path: '/dosen/:dosenId/materi-ajar/:materiAjarId/submissions',
+                handler: 'tugas-submission.listSubmissions',
+                config: { policies: [], auth: false },
+            },
+            {
+                method: 'PUT',
+                path: '/dosen/:dosenId/tugas-submission/:submissionId/grade',
+                handler: 'tugas-submission.grade',
+                config: { policies: [], auth: false },
+            },
+            // ==================== QUIZ SUBMISSION ====================
+            {
+                method: 'POST',
+                path: '/mahasiswa/:mahasiswaId/kuis/:materiAjarId/submit',
+                handler: 'quiz-submission.submit',
+                config: { policies: [], auth: false },
+            },
+            {
+                method: 'GET',
+                path: '/mahasiswa/:mahasiswaId/kuis/:materiAjarId',
+                handler: 'quiz-submission.getMySubmission',
+                config: { policies: [], auth: false },
+            },
+            {
+                method: 'GET',
+                path: '/dosen/:dosenId/materi-ajar/:materiAjarId/quiz-submissions',
+                handler: 'quiz-submission.listSubmissions',
+                config: { policies: [], auth: false },
+            },
             {
                 method: 'GET',
                 path: '/config/tahun-akademik',
@@ -613,6 +681,15 @@ exports.default = {
                 method: 'GET',
                 path: '/config/deadline-nilai',
                 handler: 'config.getDeadlineNilai',
+                config: {
+                    policies: [],
+                    auth: false,
+                },
+            },
+            {
+                method: 'GET',
+                path: '/config/krs-pengaturan',
+                handler: 'siakad-krs-pengaturan.find',
                 config: {
                     policies: [],
                     auth: false,

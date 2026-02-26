@@ -219,6 +219,16 @@ exports.default = {
                 matakuliahId: verifiedMatakuliahId,
                 jadwalId: verifiedJadwalId,
             });
+            // AUTO QUOTA SYSTEM: Jika jadwal sudah berhasil diassign, tambahkan angka terisi
+            if (verifiedJadwalId) {
+                try {
+                    await strapi.db.connection.raw('UPDATE siakad_jadwals SET terisi = COALESCE(terisi, 0) + 1 WHERE id = ?', [verifiedJadwalId]);
+                    strapi.log.info(`[KRS Lifecycle] Tambah kuota otomatis (terisi +1) pada Jadwal ID ${verifiedJadwalId} untuk KRS ${krsData.id}`);
+                }
+                catch (err) {
+                    strapi.log.error(`[KRS Lifecycle] Gagal menambah kuota secara otomatis:`, err.message);
+                }
+            }
         }
         else {
             strapi.log.warn(`[KRS Lifecycle] Could not verify KRS ${krsData.id} after create`);
@@ -229,17 +239,24 @@ exports.default = {
      */
     async beforeUpdate(event) {
         const { data, where } = event.params;
+        // Ambil KRS yang akan di-update untuk mendapatkan data lengkap dan simpan di state
+        let existingKRS = null;
+        try {
+            existingKRS = await strapi.db.query('plugin::siakad.krs').findOne({
+                where: { id: where.id },
+                populate: ['matakuliah', 'jadwal'],
+            });
+            if (existingKRS) {
+                event.state.set('previousKrs', existingKRS);
+            }
+        }
+        catch (e) { }
         // Jika statusKrs berubah menjadi approved, pastikan matakuliah dan jadwal terisi
         if (data.statusKrs === 'approved') {
             strapi.log.info('[KRS Lifecycle] beforeUpdate - Approving KRS', {
                 krsId: where.id,
                 hasMatakuliah: !!data.matakuliah,
                 hasJadwal: !!data.jadwal,
-            });
-            // Ambil KRS yang akan di-update untuk mendapatkan data lengkap
-            const existingKRS = await strapi.db.query('plugin::siakad.krs').findOne({
-                where: { id: where.id },
-                populate: ['matakuliah', 'jadwal'],
             });
             if (!existingKRS) {
                 return;
@@ -341,10 +358,72 @@ exports.default = {
                         data: { jadwal: jadwal.id },
                     });
                     strapi.log.info(`[KRS Lifecycle] Updated jadwal ${jadwal.id} for KRS ${result.id} after update`);
+                    // Reassign result.jadwal so the next quota block works properly
+                    result.jadwal = jadwal.id;
                 }
             }
             catch (error) {
                 strapi.log.error('[KRS Lifecycle] Error updating jadwal in afterUpdate:', error.message);
+            }
+        }
+        // AUTO QUOTA SYSTEM: Handle perubahan status (Reject -> kembalikan kuota)
+        const previousKrs = event.state.get('previousKrs');
+        if (previousKrs && result.statusKrs && result.statusKrs !== previousKrs.statusKrs) {
+            const jadwalIdToUpdate = result.jadwal ? (typeof result.jadwal === 'object' ? result.jadwal.id : result.jadwal) :
+                (previousKrs.jadwal ? (typeof previousKrs.jadwal === 'object' ? previousKrs.jadwal.id : previousKrs.jadwal) : null);
+            if (jadwalIdToUpdate) {
+                try {
+                    const isPreviouslyActive = ['pending', 'approved'].includes(previousKrs.statusKrs);
+                    const isNowInactive = ['rejected', 'dibatalkan'].includes(result.statusKrs);
+                    if (isPreviouslyActive && isNowInactive) {
+                        // KRS Ditolak / Dibatalkan: Kembalikan kuota kursi (terisi -1)
+                        await strapi.db.connection.raw('UPDATE siakad_jadwals SET terisi = GREATEST(COALESCE(terisi, 1) - 1, 0) WHERE id = ?', [jadwalIdToUpdate]);
+                        strapi.log.info(`[KRS Lifecycle] Kuota dikembalikan (terisi -1) untuk Jadwal ID ${jadwalIdToUpdate} karena KRS menjadi ${result.statusKrs}`);
+                    }
+                    else if (!isPreviouslyActive && !isNowInactive) {
+                        // Bisa saja dari rejected kembali ke pending/approved
+                        await strapi.db.connection.raw('UPDATE siakad_jadwals SET terisi = COALESCE(terisi, 0) + 1 WHERE id = ?', [jadwalIdToUpdate]);
+                        strapi.log.info(`[KRS Lifecycle] Kuota ditambah kembali (terisi +1) untuk Jadwal ID ${jadwalIdToUpdate} karena KRS menjadi ${result.statusKrs}`);
+                    }
+                }
+                catch (err) {
+                    strapi.log.error(`[KRS Lifecycle] Gagal menyesuaikan kuota saat perubahan status KRS:`, err.message);
+                }
+            }
+        }
+    },
+    /**
+     * Before Delete - Ambil data KRS beserta jadwal sebelum terhapus untuk mengembalikan kuota
+     */
+    async beforeDelete(event) {
+        const { where } = event.params;
+        try {
+            const existingKrs = await strapi.db.query('plugin::siakad.krs').findOne({
+                where: { id: where.id },
+                populate: ['jadwal']
+            });
+            if (existingKrs) {
+                event.state.set('krsToDelete', existingKrs);
+            }
+        }
+        catch (e) { }
+    },
+    /**
+     * After Delete - Kembalikan kuota karena KRS telah di-cancel/delete
+     */
+    async afterDelete(event) {
+        const krsToDelete = event.state.get('krsToDelete');
+        if (krsToDelete && krsToDelete.jadwal) {
+            // Jika statusnya pending/approved, berarti kuota sempat diambil
+            if (['pending', 'approved'].includes(krsToDelete.statusKrs)) {
+                const jadwalIdToUpdate = typeof krsToDelete.jadwal === 'object' ? krsToDelete.jadwal.id : krsToDelete.jadwal;
+                try {
+                    await strapi.db.connection.raw('UPDATE siakad_jadwals SET terisi = GREATEST(COALESCE(terisi, 1) - 1, 0) WHERE id = ?', [jadwalIdToUpdate]);
+                    strapi.log.info(`[KRS Lifecycle] Kuota dikembalikan otomatis (terisi -1) untuk Jadwal ID ${jadwalIdToUpdate} karena entri KRS telah di-delete`);
+                }
+                catch (err) {
+                    strapi.log.error(`[KRS Lifecycle] Gagal mengembalikan kuota setelah KRS di-delete:`, err.message);
+                }
             }
         }
     },

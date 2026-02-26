@@ -13,15 +13,18 @@
     "attributes": {
         "question": {
             "type": "text",
-            "required": true
+            "required": true,
+            "description": "Kalimat pertanyaan umum (Frequently Asked Question)."
         },
         "answer": {
             "type": "text",
-            "required": true
+            "required": true,
+            "description": "Jawaban informatif dari pertanyaan tersebut."
         },
         "order": {
             "type": "integer",
-            "default": 0
+            "default": 0,
+            "description": "Nomor urut (semakin kecil, semakin tampil di atas pada website)."
         }
     }
 }

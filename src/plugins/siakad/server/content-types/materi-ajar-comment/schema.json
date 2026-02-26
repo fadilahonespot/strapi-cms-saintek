@@ -16,38 +16,43 @@
       "type": "relation",
       "relation": "manyToOne",
       "target": "plugin::siakad.materi-ajar",
-      "required": true
+      "required": true,
+      "description": "Bilik materi mana yang didiskusikan oleh ulasan ini."
     },
     "mahasiswa": {
       "type": "relation",
       "relation": "manyToOne",
-      "target": "plugin::siakad.mahasiswa"
+      "target": "plugin::siakad.mahasiswa",
+      "description": "Mahasiswa si pembuat komentar (Jika ini dari mahasiswa)."
     },
     "dosen": {
       "type": "relation",
       "relation": "manyToOne",
-      "target": "plugin::siakad.dosen"
+      "target": "plugin::siakad.dosen",
+      "description": "Dosen si pembuat balasan/komentar (Jika ini dari Dosen)."
     },
     "content": {
       "type": "text",
-      "required": true
+      "required": true,
+      "description": "Tulisan pesan / balasan pertanyaan (plain text)."
     },
     "parentComment": {
       "type": "relation",
       "relation": "manyToOne",
-      "target": "plugin::siakad.materi-ajar-comment"
+      "target": "plugin::siakad.materi-ajar-comment",
+      "description": "Kaitan komentar primer/utama ketika komentar ini bersifat *Reply*."
     },
     "mentionedMahasiswa": {
       "type": "relation",
       "relation": "manyToMany",
       "target": "plugin::siakad.mahasiswa",
-      "description": "Mahasiswa yang di-mention (@)"
+      "description": "Daftar mahasiswa yang spesifik di-mention (@) pada utas komentar ini."
     },
     "mentionedDosen": {
       "type": "relation",
       "relation": "manyToMany",
       "target": "plugin::siakad.dosen",
-      "description": "Dosen yang di-mention (@)"
+      "description": "Daftar dosen pengajar yang ditegur sapa (@) via mention pada komentar ini."
     }
   }
 }

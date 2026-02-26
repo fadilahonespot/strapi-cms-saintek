@@ -20,6 +20,9 @@ import materiAjarBookmark from './materi-ajar-bookmark';
 import materiAjarRating from './materi-ajar-rating';
 import materiAjarDownload from './materi-ajar-download';
 import siakadNotification from './siakad-notification';
+import tugasSubmission from './tugas-submission';
+import siakadKrsPengaturan from './siakad-krs-pengaturan';
+import quizSubmission from './quiz-submission';
 
 export default {
   mahasiswa,
@@ -39,4 +42,7 @@ export default {
   'materi-ajar-rating': materiAjarRating,
   'materi-ajar-download': materiAjarDownload,
   'siakad-notification': siakadNotification,
+  'tugas-submission': tugasSubmission,
+  'siakad-krs-pengaturan': siakadKrsPengaturan,
+  'quiz-submission': quizSubmission,
 };

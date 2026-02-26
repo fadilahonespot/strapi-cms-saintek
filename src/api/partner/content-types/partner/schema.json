@@ -13,10 +13,12 @@
   "attributes": {
     "name": {
       "type": "string",
-      "required": true
+      "required": true,
+      "description": "Nama instansi/perusahaan mitra kerjasama."
     },
     "url": {
-      "type": "string"
+      "type": "string",
+      "description": "Tautan URL website resmi milik mitra."
     },
     "logo": {
       "type": "media",
@@ -24,7 +26,8 @@
       "required": false,
       "allowedTypes": [
         "images"
-      ]
+      ],
+      "description": "Unggah gambar logo institusi mitra."
     }
   }
 }

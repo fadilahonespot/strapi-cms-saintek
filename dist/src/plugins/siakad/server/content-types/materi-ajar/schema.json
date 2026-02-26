@@ -16,45 +16,75 @@
             "type": "relation",
             "relation": "manyToOne",
             "target": "plugin::siakad.jadwal",
-            "required": true
+            "required": true,
+            "description": "Draf materi ini dialokasikan untuk grup/kelas Jadwal yang mana."
         },
         "jenis": {
             "type": "enumeration",
-            "enum": ["rps", "materi", "tugas"],
-            "required": true
+            "enum": [
+                "rps",
+                "materi",
+                "tugas",
+                "kuis"
+            ],
+            "required": true,
+            "description": "Format pemilahan tipe konten file/link yang dibagikan."
         },
         "judul": {
             "type": "string",
             "required": true,
-            "maxLength": 300
+            "maxLength": 300,
+            "description": "Kop Judul topik silabus/tugas/file tersebut."
         },
         "deskripsi": {
-            "type": "text"
+            "type": "text",
+            "description": "Intisari penjabaran instruksi lanjutan (jika itu tugas/kuis) atau rincian materi."
         },
         "pertemuanKe": {
             "type": "integer",
             "min": 1,
-            "max": 16
+            "max": 16,
+            "description": "Angka tatap muka progres akademik (contoh: 1 s/d 14)."
         },
         "tanggal": {
-            "type": "date"
+            "type": "datetime",
+            "description": "Titimangsa pelaksanaan spesifik RPS materi."
+        },
+        "deadline": {
+            "type": "datetime",
+            "description": "(KHUSUS TUGAS/KUIS) Jam tenggat waktu akhir submission dari mahasiswa."
         },
         "link": {
             "type": "string",
-            "maxLength": 500
+            "maxLength": 500,
+            "description": "URL referensi modul eksternal (Google Drive/Zoom/dll)."
         },
         "file": {
             "type": "media",
             "multiple": false,
             "required": false,
-            "allowedTypes": ["files"]
+            "allowedTypes": [
+                "files"
+            ],
+            "description": "Unggah Lampiran dokumen modul aktual (PDF/PPT/Word)."
         },
         "videoUrl": {
             "type": "string",
-            "maxLength": 500
+            "maxLength": 500,
+            "description": "Tautan ke konten interaktif/Video YouTube penunjang rekaman kuliah."
         },
         "embedCode": {
-            "type": "text"
+            "type": "text",
+            "description": "Blok script iframe disematkan untuk tayangan frame embed di UI Kampus V2."
+        },
+        "maxAttempts": {
+            "type": "integer",
+            "min": 1,
+            "description": "Batas maksimal mahasiswa mencoba mengerjakan Kuis (misal 1, 2, atau 3 kali limit). Kosongkan jika tanpa batas."
+        },
+        "questions": {
+            "type": "json",
+            "description": "Daftar pertanyaan kuis dalam format JSON (pertanyaan, pilihan, kunci jawaban)."
         },
         "relatedTasks": {
             "type": "relation",
@@ -67,10 +97,6 @@
             "relation": "manyToMany",
             "target": "plugin::siakad.materi-ajar",
             "inversedBy": "relatedTasks"
-        },
-        "tampilkanKeMahasiswa": {
-            "type": "boolean",
-            "default": true
         }
     }
 }

@@ -1,13 +1,11 @@
 "use strict";
-/**
- * Plugin Configuration
- * Enable/disable plugins di sini
- */
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.default = () => ({
-    // =============================================
-    // Plugin SIAKAD - ENABLED
-    // =============================================
+exports.default = ({ env }) => ({
+    'users-permissions': {
+        config: {
+            jwtSecret: env('JWT_SECRET'),
+        },
+    },
     siakad: {
         enabled: true,
         resolve: './dist/src/plugins/siakad',

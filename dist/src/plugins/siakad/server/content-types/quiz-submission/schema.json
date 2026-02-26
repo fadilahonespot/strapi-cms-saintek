@@ -1,0 +1,49 @@
+{
+    "kind": "collectionType",
+    "collectionName": "siakad_quiz_submissions",
+    "info": {
+        "singularName": "quiz-submission",
+        "pluralName": "quiz-submissions",
+        "displayName": "Siakad - Quiz Submission",
+        "description": "Hasil pengerjaan kuis mahasiswa per materi ajar"
+    },
+    "options": {
+        "draftAndPublish": false
+    },
+    "pluginOptions": {},
+    "attributes": {
+        "mahasiswa": {
+            "type": "relation",
+            "relation": "manyToOne",
+            "target": "plugin::siakad.mahasiswa",
+            "required": true
+        },
+        "materiAjar": {
+            "type": "relation",
+            "relation": "manyToOne",
+            "target": "plugin::siakad.materi-ajar",
+            "required": true
+        },
+        "answers": {
+            "type": "json",
+            "required": true,
+            "description": "Detail jawaban mahasiwa per soal."
+        },
+        "score": {
+            "type": "float",
+            "required": true,
+            "description": "Skor akhir pengerjaan kuis."
+        },
+        "timeSpent": {
+            "type": "integer",
+            "description": "Waktu pengerjaan dalam detik."
+        },
+        "attemptNumber": {
+            "type": "integer",
+            "default": 1
+        },
+        "finishedAt": {
+            "type": "datetime"
+        }
+    }
+}

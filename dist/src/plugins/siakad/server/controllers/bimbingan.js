@@ -18,7 +18,7 @@ exports.default = ({ strapi }) => ({
                 where.mahasiswa = mahasiswaId;
             const list = await strapi.db.query('plugin::siakad.bimbingan').findMany({
                 where,
-                populate: ['mahasiswa', 'dosen'],
+                populate: ['mahasiswa', 'mahasiswa.foto', 'mahasiswa.program', 'dosen', 'dosen.foto', 'fileLampiran', 'fileBalasan'],
                 orderBy: [{ tanggal: 'desc' }, { createdAt: 'desc' }],
             });
             ctx.body = { data: list };
@@ -41,7 +41,7 @@ exports.default = ({ strapi }) => ({
         try {
             const list = await strapi.db.query('plugin::siakad.bimbingan').findMany({
                 where: { mahasiswa: id },
-                populate: ['mahasiswa', 'dosen'],
+                populate: ['mahasiswa', 'mahasiswa.foto', 'mahasiswa.program', 'dosen', 'dosen.foto', 'fileLampiran', 'fileBalasan'],
                 orderBy: [{ tanggal: 'desc' }, { createdAt: 'desc' }],
             });
             ctx.body = { data: list };
@@ -53,13 +53,14 @@ exports.default = ({ strapi }) => ({
     },
     /**
      * POST /siakad/bimbingan
-     * Buat catatan bimbingan. Body: dosenId, mahasiswaId, tanggal, catatan
+     * Buat catatan bimbingan (Bisa dari Dosen atau Mahasiswa)
      */
     async create(ctx) {
         var _a, _b;
-        const { dosenId, mahasiswaId, tanggal, catatan } = ctx.request.body || {};
-        if (!dosenId || !mahasiswaId || !tanggal || !catatan || !catatan.trim()) {
-            return ctx.badRequest('dosenId, mahasiswaId, tanggal, dan catatan wajib diisi');
+        const { dosenId, mahasiswaId, tanggal, topikBimbingan, subjek, catatan, fileLampiran } = ctx.request.body || {};
+        // Validate required fields
+        if (!dosenId || !mahasiswaId || !tanggal || !subjek || !catatan) {
+            return ctx.badRequest('dosenId, mahasiswaId, tanggal, subjek, dan catatan wajib diisi');
         }
         try {
             const mahasiswa = await strapi.db.query('plugin::siakad.mahasiswa').findOne({
@@ -74,25 +75,131 @@ exports.default = ({ strapi }) => ({
                 return ctx.forbidden('Mahasiswa ini belum memiliki dosen wali. Atur dosen wali di data mahasiswa terlebih dahulu.');
             }
             if (Number(currentDosenWaliId) !== Number(dosenId)) {
-                return ctx.forbidden('Mahasiswa ini bukan bimbingan Anda');
+                return ctx.forbidden('Mahasiswa ini bukan bimbingan Anda (Dosen ybs)');
+            }
+            const dataToCreate = {
+                dosen: dosenId,
+                mahasiswa: mahasiswaId,
+                tanggal,
+                topikBimbingan: topikBimbingan || 'konsultasi_umum',
+                subjek: subjek.trim(),
+                catatan: catatan.trim(),
+                statusPengajuan: 'menunggu', // Default initial status
+            };
+            if (fileLampiran) {
+                dataToCreate.fileLampiran = fileLampiran;
             }
             const entry = await strapi.db.query('plugin::siakad.bimbingan').create({
-                data: {
-                    dosen: dosenId,
-                    mahasiswa: mahasiswaId,
-                    tanggal,
-                    catatan: catatan.trim(),
-                },
+                data: dataToCreate,
             });
             const populated = await strapi.db.query('plugin::siakad.bimbingan').findOne({
                 where: { id: entry.id },
-                populate: ['mahasiswa', 'dosen'],
+                populate: ['mahasiswa', 'mahasiswa.foto', 'mahasiswa.program', 'dosen', 'dosen.foto', 'fileLampiran', 'fileBalasan'],
             });
+            // Buat notifikasi untuk DOSEN bahwa ada pengajuan baru dari MAHASISWA
+            try {
+                await strapi.db.query('plugin::siakad.siakad-notification').create({
+                    data: {
+                        type: 'bimbingan_new',
+                        recipientDosen: dosenId,
+                        actorMahasiswa: mahasiswaId,
+                        bimbingan: entry.id,
+                        read: false,
+                    },
+                });
+            }
+            catch (notifErr) {
+                strapi.log.error('[siakad:bimbingan] Gagal buat notifikasi:', notifErr);
+            }
             ctx.body = { data: populated };
         }
         catch (error) {
             strapi.log.error('[siakad:bimbingan] Error create:', error);
             ctx.throw(500, error.message || 'Gagal menyimpan bimbingan');
+        }
+    },
+    /**
+     * PUT /siakad/bimbingan/:id
+     * Update catatan bimbingan (Dosen memberi balasan dan ACC)
+     */
+    async update(ctx) {
+        const { id } = ctx.params;
+        const { tanggal, catatan, topikBimbingan, subjek, balasanDosen, statusPengajuan, fileBalasan } = ctx.request.body || {};
+        try {
+            const entry = await strapi.db.query('plugin::siakad.bimbingan').findOne({
+                where: { id },
+                populate: ['dosen', 'mahasiswa'],
+            });
+            if (!entry)
+                return ctx.notFound('Catatan bimbingan tidak ditemukan');
+            const dataToUpdate = {};
+            if (tanggal)
+                dataToUpdate.tanggal = tanggal;
+            if (catatan !== undefined)
+                dataToUpdate.catatan = catatan.trim();
+            if (subjek !== undefined)
+                dataToUpdate.subjek = subjek.trim();
+            if (topikBimbingan)
+                dataToUpdate.topikBimbingan = topikBimbingan;
+            if (balasanDosen !== undefined)
+                dataToUpdate.balasanDosen = balasanDosen.trim();
+            if (statusPengajuan)
+                dataToUpdate.statusPengajuan = statusPengajuan;
+            if (fileBalasan !== undefined)
+                dataToUpdate.fileBalasan = fileBalasan;
+            const updated = await strapi.db.query('plugin::siakad.bimbingan').update({
+                where: { id },
+                data: dataToUpdate,
+            });
+            const populated = await strapi.db.query('plugin::siakad.bimbingan').findOne({
+                where: { id: updated.id },
+                populate: ['mahasiswa', 'mahasiswa.foto', 'mahasiswa.program', 'dosen', 'dosen.foto', 'fileLampiran', 'fileBalasan'],
+            });
+            // Jika balasanDosen diisi (Dosen membalas), buat notifikasi untuk mahasiswa
+            if (balasanDosen) {
+                try {
+                    // Cari notifikasi balasan untuk request ini, buat baru jika belum ada
+                    await strapi.db.query('plugin::siakad.siakad-notification').create({
+                        data: {
+                            type: 'bimbingan_reply',
+                            recipientMahasiswa: entry.mahasiswa.id,
+                            actorDosen: entry.dosen.id,
+                            bimbingan: updated.id,
+                            read: false,
+                        }
+                    });
+                }
+                catch (notifErr) {
+                    strapi.log.error('[siakad:bimbingan] Gagal buat notifikasi balasan:', notifErr);
+                }
+            }
+            ctx.body = { data: populated };
+        }
+        catch (error) {
+            strapi.log.error('[siakad:bimbingan] Error update:', error);
+            ctx.throw(500, error.message || 'Gagal mengubah bimbingan');
+        }
+    },
+    /**
+     * DELETE /siakad/bimbingan/:id
+     * Hapus catatan bimbingan
+     */
+    async delete(ctx) {
+        const { id } = ctx.params;
+        try {
+            const entry = await strapi.db.query('plugin::siakad.bimbingan').findOne({
+                where: { id },
+            });
+            if (!entry)
+                return ctx.notFound('Catatan bimbingan tidak ditemukan');
+            await strapi.db.query('plugin::siakad.bimbingan').delete({
+                where: { id },
+            });
+            ctx.body = { data: { ok: true }, message: 'Catatan bimbingan berhasil dihapus' };
+        }
+        catch (error) {
+            strapi.log.error('[siakad:bimbingan] Error delete:', error);
+            ctx.throw(500, error.message || 'Gagal menghapus bimbingan');
         }
     },
 });

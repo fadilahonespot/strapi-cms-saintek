@@ -42,7 +42,17 @@ export default ({ strapi }: { strapi: Core.Strapi }) => ({
    */
   async getAcademicInfo(ctx: any) {
     try {
-      const info = await strapi.db.query('api::academic-info.academic-info').findOne({});
+      // Prioritaskan siakad-pengaturan dari plugin
+      let info = await strapi.db.query('plugin::siakad.siakad-pengaturan').findOne({
+        populate: ['logo']
+      });
+
+      // Jika belum ada di plugin, fallback ke academic-info (global) untuk kompatibilitas
+      if (!info) {
+        info = await strapi.db.query('api::academic-info.academic-info').findOne({
+          populate: ['logo']
+        });
+      }
 
       if (!info) {
         return ctx.body = { data: null };

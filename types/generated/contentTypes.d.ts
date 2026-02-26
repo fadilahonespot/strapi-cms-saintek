@@ -456,6 +456,7 @@ export interface ApiAcademicInfoAcademicInfo extends Struct.SingleTypeSchema {
       'api::academic-info.academic-info'
     > &
       Schema.Attribute.Private;
+    logo: Schema.Attribute.Media<'images'>;
     logoUrl: Schema.Attribute.String &
       Schema.Attribute.DefaultTo<'/Universitas_Saintek_Muhammadiyah.png'>;
     namaKampus: Schema.Attribute.String &
@@ -1054,6 +1055,8 @@ export interface ApiSiteSite extends Struct.SingleTypeSchema {
     footerCopyright: Schema.Attribute.String;
     footerExternalLinks: Schema.Attribute.JSON;
     footerLinks: Schema.Attribute.JSON;
+    headerCtas: Schema.Attribute.JSON;
+    headerLinks: Schema.Attribute.JSON;
     locale: Schema.Attribute.String & Schema.Attribute.Private;
     localizations: Schema.Attribute.Relation<'oneToMany', 'api::site.site'> &
       Schema.Attribute.Private;
@@ -1409,12 +1412,15 @@ export interface PluginSiakadBimbingan extends Struct.CollectionTypeSchema {
     draftAndPublish: false;
   };
   attributes: {
+    balasanDosen: Schema.Attribute.Text;
     catatan: Schema.Attribute.Text & Schema.Attribute.Required;
     createdAt: Schema.Attribute.DateTime;
     createdBy: Schema.Attribute.Relation<'oneToOne', 'admin::user'> &
       Schema.Attribute.Private;
     dosen: Schema.Attribute.Relation<'manyToOne', 'plugin::siakad.dosen'> &
       Schema.Attribute.Required;
+    fileBalasan: Schema.Attribute.Media<'images' | 'files', true>;
+    fileLampiran: Schema.Attribute.Media<'images' | 'files', true>;
     locale: Schema.Attribute.String & Schema.Attribute.Private;
     localizations: Schema.Attribute.Relation<
       'oneToMany',
@@ -1427,7 +1433,22 @@ export interface PluginSiakadBimbingan extends Struct.CollectionTypeSchema {
     > &
       Schema.Attribute.Required;
     publishedAt: Schema.Attribute.DateTime;
+    statusPengajuan: Schema.Attribute.Enumeration<
+      ['menunggu', 'dibaca', 'revisi', 'disetujui', 'selesai']
+    > &
+      Schema.Attribute.Required &
+      Schema.Attribute.DefaultTo<'menunggu'>;
+    subjek: Schema.Attribute.String &
+      Schema.Attribute.Required &
+      Schema.Attribute.SetMinMaxLength<{
+        maxLength: 200;
+      }>;
     tanggal: Schema.Attribute.Date & Schema.Attribute.Required;
+    topikBimbingan: Schema.Attribute.Enumeration<
+      ['krs', 'skripsi', 'pkl', 'konsultasi_umum', 'lainnya']
+    > &
+      Schema.Attribute.Required &
+      Schema.Attribute.DefaultTo<'konsultasi_umum'>;
     updatedAt: Schema.Attribute.DateTime;
     updatedBy: Schema.Attribute.Relation<'oneToOne', 'admin::user'> &
       Schema.Attribute.Private;
@@ -1533,6 +1554,33 @@ export interface PluginSiakadJadwal extends Struct.CollectionTypeSchema {
     draftAndPublish: true;
   };
   attributes: {
+    bobotTugas: Schema.Attribute.Integer &
+      Schema.Attribute.SetMinMax<
+        {
+          max: 100;
+          min: 0;
+        },
+        number
+      > &
+      Schema.Attribute.DefaultTo<30>;
+    bobotUas: Schema.Attribute.Integer &
+      Schema.Attribute.SetMinMax<
+        {
+          max: 100;
+          min: 0;
+        },
+        number
+      > &
+      Schema.Attribute.DefaultTo<40>;
+    bobotUts: Schema.Attribute.Integer &
+      Schema.Attribute.SetMinMax<
+        {
+          max: 100;
+          min: 0;
+        },
+        number
+      > &
+      Schema.Attribute.DefaultTo<30>;
     createdAt: Schema.Attribute.DateTime;
     createdBy: Schema.Attribute.Relation<'oneToOne', 'admin::user'> &
       Schema.Attribute.Private;
@@ -2013,12 +2061,13 @@ export interface PluginSiakadMateriAjar extends Struct.CollectionTypeSchema {
     createdAt: Schema.Attribute.DateTime;
     createdBy: Schema.Attribute.Relation<'oneToOne', 'admin::user'> &
       Schema.Attribute.Private;
+    deadline: Schema.Attribute.DateTime;
     deskripsi: Schema.Attribute.Text;
     embedCode: Schema.Attribute.Text;
     file: Schema.Attribute.Media<'files'>;
     jadwal: Schema.Attribute.Relation<'manyToOne', 'plugin::siakad.jadwal'> &
       Schema.Attribute.Required;
-    jenis: Schema.Attribute.Enumeration<['rps', 'materi', 'tugas']> &
+    jenis: Schema.Attribute.Enumeration<['rps', 'materi', 'tugas', 'kuis']> &
       Schema.Attribute.Required;
     judul: Schema.Attribute.String &
       Schema.Attribute.Required &
@@ -2035,6 +2084,13 @@ export interface PluginSiakadMateriAjar extends Struct.CollectionTypeSchema {
       'plugin::siakad.materi-ajar'
     > &
       Schema.Attribute.Private;
+    maxAttempts: Schema.Attribute.Integer &
+      Schema.Attribute.SetMinMax<
+        {
+          min: 1;
+        },
+        number
+      >;
     pertemuanKe: Schema.Attribute.Integer &
       Schema.Attribute.SetMinMax<
         {
@@ -2044,6 +2100,7 @@ export interface PluginSiakadMateriAjar extends Struct.CollectionTypeSchema {
         number
       >;
     publishedAt: Schema.Attribute.DateTime;
+    questions: Schema.Attribute.JSON;
     relatedMateri: Schema.Attribute.Relation<
       'manyToMany',
       'plugin::siakad.materi-ajar'
@@ -2052,9 +2109,7 @@ export interface PluginSiakadMateriAjar extends Struct.CollectionTypeSchema {
       'manyToMany',
       'plugin::siakad.materi-ajar'
     >;
-    tampilkanKeMahasiswa: Schema.Attribute.Boolean &
-      Schema.Attribute.DefaultTo<true>;
-    tanggal: Schema.Attribute.Date;
+    tanggal: Schema.Attribute.DateTime;
     updatedAt: Schema.Attribute.DateTime;
     updatedBy: Schema.Attribute.Relation<'oneToOne', 'admin::user'> &
       Schema.Attribute.Private;
@@ -2391,6 +2446,87 @@ export interface PluginSiakadNilai extends Struct.CollectionTypeSchema {
   };
 }
 
+export interface PluginSiakadQuizSubmission
+  extends Struct.CollectionTypeSchema {
+  collectionName: 'siakad_quiz_submissions';
+  info: {
+    description: 'Hasil pengerjaan kuis mahasiswa per materi ajar';
+    displayName: 'Siakad - Quiz Submission';
+    pluralName: 'quiz-submissions';
+    singularName: 'quiz-submission';
+  };
+  options: {
+    draftAndPublish: false;
+  };
+  attributes: {
+    answers: Schema.Attribute.JSON & Schema.Attribute.Required;
+    attemptNumber: Schema.Attribute.Integer & Schema.Attribute.DefaultTo<1>;
+    createdAt: Schema.Attribute.DateTime;
+    createdBy: Schema.Attribute.Relation<'oneToOne', 'admin::user'> &
+      Schema.Attribute.Private;
+    finishedAt: Schema.Attribute.DateTime;
+    locale: Schema.Attribute.String & Schema.Attribute.Private;
+    localizations: Schema.Attribute.Relation<
+      'oneToMany',
+      'plugin::siakad.quiz-submission'
+    > &
+      Schema.Attribute.Private;
+    mahasiswa: Schema.Attribute.Relation<
+      'manyToOne',
+      'plugin::siakad.mahasiswa'
+    > &
+      Schema.Attribute.Required;
+    materiAjar: Schema.Attribute.Relation<
+      'manyToOne',
+      'plugin::siakad.materi-ajar'
+    > &
+      Schema.Attribute.Required;
+    publishedAt: Schema.Attribute.DateTime;
+    score: Schema.Attribute.Float & Schema.Attribute.Required;
+    timeSpent: Schema.Attribute.Integer;
+    updatedAt: Schema.Attribute.DateTime;
+    updatedBy: Schema.Attribute.Relation<'oneToOne', 'admin::user'> &
+      Schema.Attribute.Private;
+  };
+}
+
+export interface PluginSiakadSiakadKrsPengaturan
+  extends Struct.SingleTypeSchema {
+  collectionName: 'siakad_krs_pengaturan';
+  info: {
+    description: 'Aturan bulan & tanggal kalender buka-tutup jendela pengisian KRS.';
+    displayName: 'Siakad - Pengaturan KRS';
+    pluralName: 'siakad-krs-pengaturans';
+    singularName: 'siakad-krs-pengaturan';
+  };
+  options: {
+    draftAndPublish: false;
+  };
+  attributes: {
+    createdAt: Schema.Attribute.DateTime;
+    createdBy: Schema.Attribute.Relation<'oneToOne', 'admin::user'> &
+      Schema.Attribute.Private;
+    locale: Schema.Attribute.String & Schema.Attribute.Private;
+    localizations: Schema.Attribute.Relation<
+      'oneToMany',
+      'plugin::siakad.siakad-krs-pengaturan'
+    > &
+      Schema.Attribute.Private;
+    publishedAt: Schema.Attribute.DateTime;
+    tanggalMulai: Schema.Attribute.DateTime & Schema.Attribute.Required;
+    tanggalSelesai: Schema.Attribute.DateTime & Schema.Attribute.Required;
+    targetSemester: Schema.Attribute.Enumeration<['ganjil', 'genap']> &
+      Schema.Attribute.Required &
+      Schema.Attribute.DefaultTo<'ganjil'>;
+    targetTahunAkademik: Schema.Attribute.String &
+      Schema.Attribute.Required &
+      Schema.Attribute.DefaultTo<'2024/2025'>;
+    updatedAt: Schema.Attribute.DateTime;
+    updatedBy: Schema.Attribute.Relation<'oneToOne', 'admin::user'> &
+      Schema.Attribute.Private;
+  };
+}
+
 export interface PluginSiakadSiakadNotification
   extends Struct.CollectionTypeSchema {
   collectionName: 'siakad_notifications';
@@ -2409,11 +2545,14 @@ export interface PluginSiakadSiakadNotification
       'manyToOne',
       'plugin::siakad.mahasiswa'
     >;
+    bimbingan: Schema.Attribute.Relation<
+      'manyToOne',
+      'plugin::siakad.bimbingan'
+    >;
     comment: Schema.Attribute.Relation<
       'manyToOne',
       'plugin::siakad.materi-ajar-comment'
-    > &
-      Schema.Attribute.Required;
+    >;
     createdAt: Schema.Attribute.DateTime;
     createdBy: Schema.Attribute.Relation<'oneToOne', 'admin::user'> &
       Schema.Attribute.Private;
@@ -2426,8 +2565,7 @@ export interface PluginSiakadSiakadNotification
     materiAjar: Schema.Attribute.Relation<
       'manyToOne',
       'plugin::siakad.materi-ajar'
-    > &
-      Schema.Attribute.Required;
+    >;
     publishedAt: Schema.Attribute.DateTime;
     read: Schema.Attribute.Boolean & Schema.Attribute.DefaultTo<false>;
     recipientDosen: Schema.Attribute.Relation<
@@ -2438,8 +2576,112 @@ export interface PluginSiakadSiakadNotification
       'manyToOne',
       'plugin::siakad.mahasiswa'
     >;
-    type: Schema.Attribute.Enumeration<['comment_reply', 'comment_mention']> &
+    type: Schema.Attribute.Enumeration<
+      [
+        'comment_reply',
+        'comment_mention',
+        'tugas_submitted',
+        'tugas_graded',
+        'bimbingan_new',
+        'bimbingan_reply',
+      ]
+    > &
       Schema.Attribute.Required;
+    updatedAt: Schema.Attribute.DateTime;
+    updatedBy: Schema.Attribute.Relation<'oneToOne', 'admin::user'> &
+      Schema.Attribute.Private;
+  };
+}
+
+export interface PluginSiakadSiakadPengaturan extends Struct.SingleTypeSchema {
+  collectionName: 'siakad_pengaturan';
+  info: {
+    description: 'Pengaturan umum modul SIAKAD: Identitas kampus dan logo.';
+    displayName: 'Siakad - Pengaturan';
+    pluralName: 'siakad-pengaturans';
+    singularName: 'siakad-pengaturan';
+  };
+  options: {
+    draftAndPublish: false;
+  };
+  attributes: {
+    alamat: Schema.Attribute.Text;
+    createdAt: Schema.Attribute.DateTime;
+    createdBy: Schema.Attribute.Relation<'oneToOne', 'admin::user'> &
+      Schema.Attribute.Private;
+    email: Schema.Attribute.String;
+    locale: Schema.Attribute.String & Schema.Attribute.Private;
+    localizations: Schema.Attribute.Relation<
+      'oneToMany',
+      'plugin::siakad.siakad-pengaturan'
+    > &
+      Schema.Attribute.Private;
+    logo: Schema.Attribute.Media<'images'>;
+    logoUrl: Schema.Attribute.String &
+      Schema.Attribute.DefaultTo<'/Universitas_Saintek_Muhammadiyah.png'>;
+    namaFakultas: Schema.Attribute.String &
+      Schema.Attribute.DefaultTo<'Fakultas Teknologi Informasi dan Komunikasi'>;
+    namaKampus: Schema.Attribute.String &
+      Schema.Attribute.Required &
+      Schema.Attribute.DefaultTo<'Universitas Saintek Muhammadiyah'>;
+    publishedAt: Schema.Attribute.DateTime;
+    telepon: Schema.Attribute.String;
+    updatedAt: Schema.Attribute.DateTime;
+    updatedBy: Schema.Attribute.Relation<'oneToOne', 'admin::user'> &
+      Schema.Attribute.Private;
+    website: Schema.Attribute.String;
+  };
+}
+
+export interface PluginSiakadTugasSubmission
+  extends Struct.CollectionTypeSchema {
+  collectionName: 'siakad_tugas_submissions';
+  info: {
+    description: 'Pengumpulan tugas oleh mahasiswa';
+    displayName: 'Siakad - Tugas Submission';
+    pluralName: 'tugas-submissions';
+    singularName: 'tugas-submission';
+  };
+  options: {
+    draftAndPublish: false;
+  };
+  attributes: {
+    catatan: Schema.Attribute.Text;
+    createdAt: Schema.Attribute.DateTime;
+    createdBy: Schema.Attribute.Relation<'oneToOne', 'admin::user'> &
+      Schema.Attribute.Private;
+    file: Schema.Attribute.Media<'files'>;
+    link: Schema.Attribute.String &
+      Schema.Attribute.SetMinMaxLength<{
+        maxLength: 500;
+      }>;
+    locale: Schema.Attribute.String & Schema.Attribute.Private;
+    localizations: Schema.Attribute.Relation<
+      'oneToMany',
+      'plugin::siakad.tugas-submission'
+    > &
+      Schema.Attribute.Private;
+    mahasiswa: Schema.Attribute.Relation<
+      'manyToOne',
+      'plugin::siakad.mahasiswa'
+    > &
+      Schema.Attribute.Required;
+    materiAjar: Schema.Attribute.Relation<
+      'manyToOne',
+      'plugin::siakad.materi-ajar'
+    > &
+      Schema.Attribute.Required;
+    nilai: Schema.Attribute.Decimal &
+      Schema.Attribute.SetMinMax<
+        {
+          max: 100;
+          min: 0;
+        },
+        number
+      >;
+    publishedAt: Schema.Attribute.DateTime;
+    tanggalSubmit: Schema.Attribute.DateTime & Schema.Attribute.Required;
+    umpanBalik: Schema.Attribute.Text;
     updatedAt: Schema.Attribute.DateTime;
     updatedBy: Schema.Attribute.Relation<'oneToOne', 'admin::user'> &
       Schema.Attribute.Private;
@@ -2757,7 +2999,11 @@ declare module '@strapi/strapi' {
       'plugin::siakad.materi-ajar-progress': PluginSiakadMateriAjarProgress;
       'plugin::siakad.materi-ajar-rating': PluginSiakadMateriAjarRating;
       'plugin::siakad.nilai': PluginSiakadNilai;
+      'plugin::siakad.quiz-submission': PluginSiakadQuizSubmission;
+      'plugin::siakad.siakad-krs-pengaturan': PluginSiakadSiakadKrsPengaturan;
       'plugin::siakad.siakad-notification': PluginSiakadSiakadNotification;
+      'plugin::siakad.siakad-pengaturan': PluginSiakadSiakadPengaturan;
+      'plugin::siakad.tugas-submission': PluginSiakadTugasSubmission;
       'plugin::upload.file': PluginUploadFile;
       'plugin::upload.folder': PluginUploadFolder;
       'plugin::users-permissions.permission': PluginUsersPermissionsPermission;

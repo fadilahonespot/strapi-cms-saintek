@@ -16,20 +16,24 @@
             "type": "relation",
             "relation": "manyToOne",
             "target": "plugin::siakad.materi-ajar",
-            "required": true
+            "required": true,
+            "description": "Identifikasi rujukan Materi Ajar yang bersangkutan."
         },
         "mahasiswa": {
             "type": "relation",
             "relation": "manyToOne",
             "target": "plugin::siakad.mahasiswa",
-            "required": true
+            "required": true,
+            "description": "Mahasiswa terdaftar yang melakukan *click* pengunduhan file."
         },
         "downloadedAt": {
             "type": "datetime",
-            "required": true
+            "required": true,
+            "description": "Jam catatan saat file sukses diunduh secara penuh."
         },
         "fileUrl": {
-            "type": "string"
+            "type": "string",
+            "description": "Lokasi letak file media yang spesifik ditarik dari server media (CDN)."
         }
     }
 }

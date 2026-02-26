@@ -13,14 +13,17 @@
   "attributes": {
     "label": {
       "type": "string",
-      "required": true
+      "required": true,
+      "description": "Nama tombol tautan cepat yang akan ditampilkan."
     },
     "href": {
       "type": "string",
-      "required": true
+      "required": true,
+      "description": "Alamat URL tujuan navigasi (klik tautan)."
     },
     "icon": {
-      "type": "string"
+      "type": "string",
+      "description": "Simbol/Ikon tautan (Opsional)."
     }
   }
 }

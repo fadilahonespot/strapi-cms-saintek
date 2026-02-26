@@ -16,60 +16,78 @@
       "type": "relation",
       "relation": "manyToOne",
       "target": "plugin::siakad.mahasiswa",
-      "required": true
+      "required": true,
+      "description": "Mahasiswa pemilik KHS/Transkrip Nilai."
     },
     "matakuliah": {
       "type": "relation",
       "relation": "manyToOne",
       "target": "plugin::siakad.matakuliah",
-      "required": true
+      "required": true,
+      "description": "Mata Kuliah kurikulum asal yang diambil riwayat nilainya."
     },
     "tahunAkademik": {
       "type": "string",
       "required": true,
-      "maxLength": 10
+      "maxLength": 10,
+      "description": "Tahun Akademik saat MK tersebut tercantum di KRS (Contoh: 2025/2026)."
     },
     "semester": {
       "type": "enumeration",
-      "enum": ["ganjil", "genap"],
-      "required": true
+      "enum": [
+        "ganjil",
+        "genap"
+      ],
+      "required": true,
+      "description": "Pengelompokan Semester KRS (Ganjil/Genap)."
     },
     "nilaiTugas": {
       "type": "decimal",
       "min": 0,
-      "max": 100
+      "max": 100,
+      "description": "Akumulasi skor komponen Tugas/Kuis harian."
     },
     "nilaiUts": {
       "type": "decimal",
       "min": 0,
-      "max": 100
+      "max": 100,
+      "description": "Tangkapan skor murni Ujian Tengah Semester."
     },
     "nilaiUas": {
       "type": "decimal",
       "min": 0,
-      "max": 100
+      "max": 100,
+      "description": "Tangkapan skor murni Ujian Akhir Semester."
     },
     "nilaiAkhir": {
       "type": "decimal",
       "min": 0,
-      "max": 100
+      "max": 100,
+      "description": "Total bobot penggabungan formula Nilai Tugas, UTS, UAS."
     },
     "grade": {
       "type": "string",
-      "maxLength": 10
+      "maxLength": 10,
+      "description": "Predikat Konversi Huruf Mutu (A, B, C, D, E)."
     },
     "bobot": {
       "type": "decimal",
       "min": 0,
-      "max": 4
+      "max": 4,
+      "description": "Indeks Prestasi skala 0.0 - 4.0 sesuai Huruf Mutu."
     },
     "statusNilai": {
       "type": "enumeration",
-      "enum": ["proses", "final"],
-      "default": "proses"
+      "enum": [
+        "proses",
+        "final"
+      ],
+      "default": "proses",
+      "description": "Status pembekuan nilai. Final untuk mengunci kalkulasi permanen."
     },
     "keterangan": {
-      "type": "text"
+      "type": "text",
+      "description": "Osehan evaluasi atau catatan tambahan administratif dari Dosen (Opsional)."
     }
   }
 }

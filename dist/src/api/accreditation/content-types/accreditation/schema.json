@@ -14,18 +14,27 @@
     "attributes": {
         "program": {
             "type": "string",
-            "required": true
+            "required": true,
+            "description": "Nama Program Studi atau Institusi yang diakreditasi."
         },
         "level": {
             "type": "enumeration",
-            "enum": ["Unggul", "Baik Sekali", "Baik", "C"],
-            "required": true
+            "enum": [
+                "Unggul",
+                "Baik Sekali",
+                "Baik",
+                "C"
+            ],
+            "required": true,
+            "description": "Peringkat akreditasi yang didapatkan."
         },
         "year": {
-            "type": "string"
+            "type": "string",
+            "description": "Tahun perolehan akreditasi."
         },
         "certificateUrl": {
-            "type": "string"
+            "type": "string",
+            "description": "Tautan URL eksternal atau berkas Sertifikat Akreditasi."
         },
         "badge": {
             "type": "media",
@@ -33,20 +42,24 @@
             "required": false,
             "allowedTypes": [
                 "images"
-            ]
+            ],
+            "description": "Gambar logo/badge peringkat akreditasi."
         },
         "institution": {
             "type": "string",
-            "default": "BAN-PT"
+            "default": "BAN-PT",
+            "description": "Badan atau Lembaga yang mengeluarkan akreditasi (contoh: BAN-PT, LAM-PTKes)."
         },
         "noSK": {
-            "type": "string"
+            "type": "string",
+            "description": "Nomor Surat Keputusan (SK) penetapan akreditasi."
         },
         "programs": {
             "type": "relation",
             "relation": "oneToMany",
             "target": "api::program.program",
-            "mappedBy": "akreditasi"
+            "mappedBy": "akreditasi",
+            "description": "Relasi untuk menautkan akreditasi ini ke Program Studi terkait di sistem."
         }
     }
 }

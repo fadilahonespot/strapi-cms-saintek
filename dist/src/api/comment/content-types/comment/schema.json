@@ -16,19 +16,23 @@
             "type": "relation",
             "relation": "manyToOne",
             "target": "api::article.article",
-            "required": true
+            "required": true,
+            "description": "Komentar ini ditujukan untuk merespon Artikel yang mana."
         },
         "authorName": {
             "type": "string",
-            "required": true
+            "required": true,
+            "description": "Nama pengirim (publik) yang menuliskan komentar."
         },
         "authorEmail": {
             "type": "string",
-            "required": true
+            "required": true,
+            "description": "Alamat email asli pengirim (hanya untuk log admin)."
         },
         "content": {
             "type": "text",
-            "required": true
+            "required": true,
+            "description": "Teks pesan dari komentar tersebut."
         }
     }
 }

@@ -26,12 +26,13 @@ exports.default = ({ strapi }) => ({
     async hitungIPK(mahasiswaId) {
         var _a;
         // Ambil semua nilai final mahasiswa
-        const nilaiList = await strapi.db.query('plugin::siakad.nilai').findMany({
-            where: {
-                mahasiswa: mahasiswaId,
+        const nilaiList = await strapi.documents('plugin::siakad.nilai').findMany({
+            filters: {
+                mahasiswa: { id: mahasiswaId },
                 statusNilai: 'final',
             },
             populate: ['matakuliah'],
+            status: 'published',
         });
         let totalBobot = 0;
         let totalSks = 0;
@@ -42,12 +43,18 @@ exports.default = ({ strapi }) => ({
             totalSks += sks;
         }
         const ipk = totalSks > 0 ? parseFloat((totalBobot / totalSks).toFixed(2)) : 0;
-        // Update IPK dan total SKS di mahasiswa
-        await strapi.db.query('plugin::siakad.mahasiswa').update({
+        const mahasiswa = await strapi.db.query('plugin::siakad.mahasiswa').findOne({
             where: { id: mahasiswaId },
-            data: { ipk, totalSks },
         });
-        strapi.log.info(`[SIAKAD] IPK calculated for mahasiswa ${mahasiswaId}: ${ipk} (${totalSks} SKS)`);
+        if (mahasiswa) {
+            // Gunakan documentId agar IPK terupdate di versi Draft DAN Published sekaligus
+            // namun tetap menggunakan db.query agar tidak memicu lifecycle loop.
+            await strapi.db.query('plugin::siakad.mahasiswa').update({
+                where: { documentId: mahasiswa.documentId },
+                data: { ipk, totalSks },
+            });
+            strapi.log.info(`[SIAKAD] IPK calculated for mahasiswa ${mahasiswaId}: ${ipk} (${totalSks} SKS)`);
+        }
         return { ipk, totalSks, jumlahMatakuliah: nilaiList.length };
     },
     /**
@@ -55,14 +62,15 @@ exports.default = ({ strapi }) => ({
      */
     async hitungIPS(mahasiswaId, tahunAkademik, semester) {
         var _a;
-        const nilaiList = await strapi.db.query('plugin::siakad.nilai').findMany({
-            where: {
-                mahasiswa: mahasiswaId,
+        const nilaiList = await strapi.documents('plugin::siakad.nilai').findMany({
+            filters: {
+                mahasiswa: { id: mahasiswaId },
                 tahunAkademik,
                 semester,
                 statusNilai: 'final',
             },
             populate: ['matakuliah'],
+            status: 'published',
         });
         let totalBobot = 0;
         let totalSks = 0;
@@ -80,7 +88,8 @@ exports.default = ({ strapi }) => ({
      * Termasuk matakuliah yang nilai kosong (belum diisi, deadline terlewat) sebagai E
      */
     async getTranskrip(mahasiswaId) {
-        var _a, _b, _c, _d;
+        var _a, _b, _c;
+        // 1. Dapatkan data mahasiswa lengkap dengan documentId
         const mahasiswa = await strapi.db.query('plugin::siakad.mahasiswa').findOne({
             where: { id: mahasiswaId },
             populate: ['program'],
@@ -88,40 +97,40 @@ exports.default = ({ strapi }) => ({
         if (!mahasiswa) {
             throw new Error('Mahasiswa tidak ditemukan');
         }
+        const mhsDocId = mahasiswa.documentId;
         const semesterService = strapi.plugin('siakad').service('semester');
-        const nilaiList = await strapi.db.query('plugin::siakad.nilai').findMany({
-            where: {
-                mahasiswa: mahasiswaId,
-                statusNilai: 'final',
+        // 2. Ambil semua Nilai menggunakan documentId (lebih akurat di Strapi 5)
+        const nilaiList = await strapi.documents('plugin::siakad.nilai').findMany({
+            filters: {
+                mahasiswa: { documentId: mhsDocId },
+                statusNilai: { $in: ['proses', 'final'] },
             },
             populate: {
                 matakuliah: { populate: ['program'] },
             },
-            orderBy: [
-                { tahunAkademik: 'asc' },
-                { semester: 'asc' },
-            ],
+            sort: ['tahunAkademik:asc', 'semester:asc'],
+            status: 'published',
         });
         const nilaiMap = new Map();
         for (const n of nilaiList) {
-            const key = `${(_b = (_a = n.matakuliah) === null || _a === void 0 ? void 0 : _a.id) !== null && _b !== void 0 ? _b : n.matakuliah}-${n.tahunAkademik}-${n.semester}`;
+            const mkId = (_a = n.matakuliah) === null || _a === void 0 ? void 0 : _a.id;
+            const key = `${mkId}-${n.tahunAkademik}-${n.semester}`;
             nilaiMap.set(key, n);
         }
-        const krsList = await strapi.db.query('plugin::siakad.krs').findMany({
-            where: {
-                mahasiswa: mahasiswaId,
+        // 3. Ambil semua KRS yang disetujui
+        const krsList = await strapi.documents('plugin::siakad.krs').findMany({
+            filters: {
+                mahasiswa: { documentId: mhsDocId },
                 statusKrs: 'approved',
             },
             populate: ['matakuliah'],
-            orderBy: [
-                { tahunAkademik: 'asc' },
-                { semester: 'asc' },
-            ],
+            sort: ['tahunAkademik:asc', 'semester:asc'],
+            status: 'published',
         });
         const transkripList = [];
         for (const krs of krsList) {
             const k = krs;
-            const mkId = (_d = (_c = k.matakuliah) === null || _c === void 0 ? void 0 : _c.id) !== null && _d !== void 0 ? _d : k.matakuliah;
+            const mkId = (_c = (_b = k.matakuliah) === null || _b === void 0 ? void 0 : _b.id) !== null && _c !== void 0 ? _c : k.matakuliah;
             const ta = k.tahunAkademik;
             const sem = k.semester;
             const key = `${mkId}-${ta}-${sem}`;
@@ -176,12 +185,13 @@ exports.default = ({ strapi }) => ({
      * Cek apakah mahasiswa sudah lulus mata kuliah tertentu
      */
     async cekLulusMatakuliah(mahasiswaId, matakuliahId) {
-        const nilai = await strapi.db.query('plugin::siakad.nilai').findOne({
-            where: {
-                mahasiswa: mahasiswaId,
-                matakuliah: matakuliahId,
+        const nilai = await strapi.documents('plugin::siakad.nilai').findFirst({
+            filters: {
+                mahasiswa: { id: mahasiswaId },
+                matakuliah: { id: matakuliahId },
                 statusNilai: 'final',
             },
+            status: 'published',
         });
         if (!nilai) {
             return { lulus: false, nilai: null };
@@ -190,10 +200,13 @@ exports.default = ({ strapi }) => ({
         return { lulus, nilai };
     },
     /**
-     * Hitung nilai akhir (30% Tugas + 30% UTS + 40% UAS) dan turunannya (grade, bobot)
+     * Hitung nilai akhir berdasarkan bobot (default: 30% Tugas + 30% UTS + 40% UAS) dan turunannya (grade, bobot)
      */
-    hitungNilaiAkhirDanGrade(tugas, uts, uas) {
-        const nilaiAkhir = parseFloat(((tugas * 0.3) + (uts * 0.3) + (uas * 0.4)).toFixed(2));
+    hitungNilaiAkhirDanGrade(tugas, uts, uas, bobotTugas = 30, bobotUts = 30, bobotUas = 40) {
+        const wT = (bobotTugas !== null && bobotTugas !== void 0 ? bobotTugas : 30) / 100;
+        const wU = (bobotUts !== null && bobotUts !== void 0 ? bobotUts : 30) / 100;
+        const wA = (bobotUas !== null && bobotUas !== void 0 ? bobotUas : 40) / 100;
+        const nilaiAkhir = parseFloat(((tugas * wT) + (uts * wU) + (uas * wA)).toFixed(2));
         const grade = this.nilaiToGrade(nilaiAkhir);
         const bobot = this.gradeToBobot(grade);
         return { nilaiAkhir, grade, bobot };

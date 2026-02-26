@@ -16,21 +16,81 @@
             "type": "relation",
             "relation": "manyToOne",
             "target": "plugin::siakad.dosen",
-            "required": true
+            "required": true,
+            "description": "Dosen Pembimbing yang melakukan validasi/konsultasi."
         },
         "mahasiswa": {
             "type": "relation",
             "relation": "manyToOne",
             "target": "plugin::siakad.mahasiswa",
-            "required": true
+            "required": true,
+            "description": "Mahasiswa yang diberikan bimbingan."
         },
         "tanggal": {
             "type": "date",
-            "required": true
+            "required": true,
+            "description": "Waktu tanggal pertemuan bimbingan log berjalan."
+        },
+        "topikBimbingan": {
+            "type": "enumeration",
+            "enum": [
+                "krs",
+                "skripsi",
+                "pkl",
+                "konsultasi_umum",
+                "lainnya"
+            ],
+            "default": "konsultasi_umum",
+            "required": true,
+            "description": "Kategori atau jenis topik bimbingan."
+        },
+        "subjek": {
+            "type": "string",
+            "required": true,
+            "maxLength": 200,
+            "description": "Judul singkat pengajuan bimbingan."
+        },
+        "statusPengajuan": {
+            "type": "enumeration",
+            "enum": [
+                "menunggu",
+                "dibaca",
+                "revisi",
+                "disetujui",
+                "selesai"
+            ],
+            "default": "menunggu",
+            "required": true,
+            "description": "Status perjalanan tiket bimbingan ini."
         },
         "catatan": {
             "type": "text",
-            "required": true
+            "required": true,
+            "description": "Pesan atau masalah yang diajukan oleh Mahasiswa."
+        },
+        "fileLampiran": {
+            "type": "media",
+            "multiple": true,
+            "required": false,
+            "allowedTypes": [
+                "images",
+                "files"
+            ],
+            "description": "Dokumen pendukung (Draf Skripsi, Bukti Nilai, dll) dari mahasiswa."
+        },
+        "balasanDosen": {
+            "type": "text",
+            "description": "Notulensi perbaikan atau arahan balasan dari Dosen Wali."
+        },
+        "fileBalasan": {
+            "type": "media",
+            "multiple": true,
+            "required": false,
+            "allowedTypes": [
+                "images",
+                "files"
+            ],
+            "description": "Dokumen balasan (misal draf skripsi yg dicoret-coret) dari Dosen Wali."
         }
     }
 }

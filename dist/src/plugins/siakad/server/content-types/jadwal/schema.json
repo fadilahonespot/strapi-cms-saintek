@@ -22,61 +22,108 @@
             "type": "relation",
             "relation": "manyToOne",
             "target": "plugin::siakad.matakuliah",
-            "required": true
+            "required": true,
+            "description": "Buka jadwal baru/paralel untuk kurikulum Mata Kuliah yang mana."
         },
         "dosen": {
             "type": "relation",
             "relation": "manyToOne",
             "target": "plugin::siakad.dosen",
-            "required": true
+            "required": true,
+            "description": "Pengajar / Dosen Koordinator yang memegang kelas ini."
         },
         "tahunAkademik": {
             "type": "string",
             "required": true,
-            "maxLength": 10
+            "maxLength": 10,
+            "description": "Siklus periode Tahun Akademik penyelenggaraan kelas (cth: 2023/2024)."
         },
         "semester": {
             "type": "enumeration",
-            "enum": ["ganjil", "genap"],
-            "required": true
+            "enum": [
+                "ganjil",
+                "genap"
+            ],
+            "required": true,
+            "description": "Gelombang jadwal sedang direalisasikan (Ganjil/Genap)."
         },
         "hari": {
             "type": "enumeration",
-            "enum": ["senin", "selasa", "rabu", "kamis", "jumat", "sabtu"],
-            "required": true
+            "enum": [
+                "senin",
+                "selasa",
+                "rabu",
+                "kamis",
+                "jumat",
+                "sabtu"
+            ],
+            "required": true,
+            "description": "Hari tatap muka kegiatan belajar berlangsung."
         },
         "jamMulai": {
             "type": "time",
-            "required": true
+            "required": true,
+            "description": "Jadwal jam perkuliahan dimulai."
         },
         "jamSelesai": {
             "type": "time",
-            "required": true
+            "required": true,
+            "description": "Perkiraan jam waktu perkuliahan kelas ditutup."
         },
         "ruangan": {
             "type": "string",
             "required": true,
-            "maxLength": 50
+            "maxLength": 50,
+            "description": "Label fisik atau virtual tempat lokasi/Gedung perkuliahan tatap muka."
         },
         "kelas": {
             "type": "string",
             "maxLength": 10,
-            "default": "A"
+            "default": "A",
+            "description": "Identitas seksi grup kelas apabila 1 matkul diparalel (cth: Reguler, Kelas A, TI B)."
         },
         "kapasitas": {
             "type": "integer",
             "default": 40,
-            "min": 1
+            "min": 1,
+            "description": "Pembatasan maksimal mahasiswa yang boleh mengambil kursi Jadwal ini di KRS."
         },
         "terisi": {
             "type": "integer",
             "default": 0,
-            "min": 0
+            "min": 0,
+            "description": "[Otomatis] Angka kursi yang sudah direbut/divalidasi dari pengajuan mahasiswa."
         },
         "statusJadwal": {
             "type": "enumeration",
-            "enum": ["aktif", "dibatalkan", "selesai"],
-            "default": "aktif"
+            "enum": [
+                "aktif",
+                "dibatalkan",
+                "selesai"
+            ],
+            "default": "aktif",
+            "description": "Kontrol sirkulasi aktif kelas (Jika ditutup agar mahasiswa lama tidak daftar ulang ke kelas sama)."
+        },
+        "bobotTugas": {
+            "type": "integer",
+            "default": 30,
+            "min": 0,
+            "max": 100,
+            "description": "Persentase bobot nilai Tugas (0-100)."
+        },
+        "bobotUts": {
+            "type": "integer",
+            "default": 30,
+            "min": 0,
+            "max": 100,
+            "description": "Persentase bobot nilai UTS (0-100)."
+        },
+        "bobotUas": {
+            "type": "integer",
+            "default": 40,
+            "min": 0,
+            "max": 100,
+            "description": "Persentase bobot nilai UAS (0-100)."
         }
     }
 }

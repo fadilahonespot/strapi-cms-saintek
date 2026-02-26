@@ -14,44 +14,64 @@
     "attributes": {
         "type": {
             "type": "enumeration",
-            "enum": ["comment_reply", "comment_mention"],
-            "required": true
+            "enum": [
+                "comment_reply",
+                "comment_mention",
+                "tugas_submitted",
+                "tugas_graded",
+                "bimbingan_new",
+                "bimbingan_reply"
+            ],
+            "required": true,
+            "description": "Modul asal triggger / sumber sistem notifikasi muncul."
         },
         "recipientMahasiswa": {
             "type": "relation",
             "relation": "manyToOne",
-            "target": "plugin::siakad.mahasiswa"
+            "target": "plugin::siakad.mahasiswa",
+            "description": "Mahasiswa sasar penerima bel pemberitahuan ini."
         },
         "recipientDosen": {
             "type": "relation",
             "relation": "manyToOne",
-            "target": "plugin::siakad.dosen"
+            "target": "plugin::siakad.dosen",
+            "description": "Dosen sasar penerima bel pemberitahuan ini."
         },
         "materiAjar": {
             "type": "relation",
             "relation": "manyToOne",
             "target": "plugin::siakad.materi-ajar",
-            "required": true
+            "required": false,
+            "description": "Acuan objek materi_ajar terkait pemberitahuan."
+        },
+        "bimbingan": {
+            "type": "relation",
+            "relation": "manyToOne",
+            "target": "plugin::siakad.bimbingan",
+            "description": "Acuan objek log bimbingan."
         },
         "comment": {
             "type": "relation",
             "relation": "manyToOne",
             "target": "plugin::siakad.materi-ajar-comment",
-            "required": true
+            "description": "Acuan objek utas komentar diskusi materi."
         },
         "actorMahasiswa": {
             "type": "relation",
             "relation": "manyToOne",
-            "target": "plugin::siakad.mahasiswa"
+            "target": "plugin::siakad.mahasiswa",
+            "description": "Aktor (Bila Mahasiswa) yang melakukan Trigger Event ini."
         },
         "actorDosen": {
             "type": "relation",
             "relation": "manyToOne",
-            "target": "plugin::siakad.dosen"
+            "target": "plugin::siakad.dosen",
+            "description": "Aktor (Bila Dosen) yang melakukan Trigger Event ini."
         },
         "read": {
             "type": "boolean",
-            "default": false
+            "default": false,
+            "description": "Sinyal boolean penentu apakah lonceng merah ini sudah dihapus/terbaca."
         }
     }
 }

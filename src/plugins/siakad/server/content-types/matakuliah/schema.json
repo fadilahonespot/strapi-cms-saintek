@@ -17,12 +17,14 @@
       "type": "string",
       "required": true,
       "unique": true,
-      "maxLength": 20
+      "maxLength": 20,
+      "description": "Kode kurikulum urut (contoh: MK-TIF-101)."
     },
     "nama": {
       "type": "string",
       "required": true,
-      "maxLength": 200
+      "maxLength": 200,
+      "description": "Nama Mata Kuliah."
     },
     "displayName": {
       "type": "string",
@@ -34,46 +36,63 @@
       "required": true,
       "min": 1,
       "max": 6,
-      "default": 3
+      "default": 3,
+      "description": "Beban angka Satuan Kredit Semester untuk MK ini."
     },
     "semester": {
       "type": "integer",
       "required": true,
       "min": 1,
-      "max": 8
+      "max": 8,
+      "description": "MK ini ditawarkan secara spesifik untuk semester ke berapa."
     },
     "jenis": {
       "type": "enumeration",
-      "enum": ["wajib", "pilihan", "praktikum", "tugas_akhir"],
-      "default": "wajib"
+      "enum": [
+        "wajib",
+        "pilihan",
+        "praktikum",
+        "tugas_akhir"
+      ],
+      "default": "wajib",
+      "description": "Karakteristik pengambilan kelas."
     },
     "deskripsi": {
-      "type": "text"
+      "type": "text",
+      "description": "Silabus ringkas bahan kajian (CPMK) yang akan dipelajari."
     },
     "kuota": {
       "type": "integer",
       "default": 40,
-      "min": 1
+      "min": 1,
+      "description": "Batas limit pagu awal kapasitas jumlah mahasiswa di satu kelas/jadwal."
     },
     "statusMatakuliah": {
       "type": "enumeration",
-      "enum": ["aktif", "tidak_aktif"],
-      "default": "aktif"
+      "enum": [
+        "aktif",
+        "tidak_aktif"
+      ],
+      "default": "aktif",
+      "description": "Kontrol untuk menampilkan/menyembunyikan MK ini pada kurikulum berjalan."
     },
     "program": {
       "type": "relation",
       "relation": "manyToOne",
-      "target": "api::program.program"
+      "target": "api::program.program",
+      "description": "Keterikatan spesifik untuk ranah kurikulum Program Studi."
     },
     "dosenPengampu": {
       "type": "relation",
       "relation": "manyToMany",
-      "target": "plugin::siakad.dosen"
+      "target": "plugin::siakad.dosen",
+      "description": "Tim dosen yang terlibat valid dalam pengajaran (Team Teaching)."
     },
     "prerequisite": {
       "type": "relation",
       "relation": "manyToOne",
-      "target": "plugin::siakad.matakuliah"
+      "target": "plugin::siakad.matakuliah",
+      "description": "Mata kuliah syarat yang wajib diselesaikan sebelum menempuh MK ini."
     }
   }
 }

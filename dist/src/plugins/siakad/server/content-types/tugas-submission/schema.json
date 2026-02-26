@@ -1,0 +1,63 @@
+{
+    "kind": "collectionType",
+    "collectionName": "siakad_tugas_submissions",
+    "info": {
+        "singularName": "tugas-submission",
+        "pluralName": "tugas-submissions",
+        "displayName": "Siakad - Tugas Submission",
+        "description": "Pengumpulan tugas oleh mahasiswa"
+    },
+    "options": {
+        "draftAndPublish": false
+    },
+    "pluginOptions": {},
+    "attributes": {
+        "materiAjar": {
+            "type": "relation",
+            "relation": "manyToOne",
+            "target": "plugin::siakad.materi-ajar",
+            "required": true,
+            "description": "Rujukan Induk modul Materi Ajar (Tugas)."
+        },
+        "mahasiswa": {
+            "type": "relation",
+            "relation": "manyToOne",
+            "target": "plugin::siakad.mahasiswa",
+            "required": true,
+            "description": "Oleh Pelajar spesifik mana tugas ini dikumpulkan."
+        },
+        "file": {
+            "type": "media",
+            "multiple": false,
+            "required": false,
+            "allowedTypes": [
+                "files"
+            ],
+            "description": "Arsip berwujud (Media docx/pdf/png) unggahan si Pelajar."
+        },
+        "link": {
+            "type": "string",
+            "maxLength": 500,
+            "description": "Tautan eksternal (Drive, Github, Vercel) sebagai substitusi dari file."
+        },
+        "catatan": {
+            "type": "text",
+            "description": "Osehan atau keterangan pendamping tugas yang dicantumkan Mahasiswa saat menyetor."
+        },
+        "nilai": {
+            "type": "decimal",
+            "min": 0,
+            "max": 100,
+            "description": "[Oleh Dosen] - Capaian poin evaluasi terhadap kualitas pengumpulan berkas."
+        },
+        "umpanBalik": {
+            "type": "text",
+            "description": "[Oleh Dosen] - Pesan balik apresiasi, pencerahan, atau teguran atas pengerjaan mahasiswa."
+        },
+        "tanggalSubmit": {
+            "type": "datetime",
+            "required": true,
+            "description": "[Otomatis] Jejak Jam tepat berkas diklik setorkan."
+        }
+    }
+}

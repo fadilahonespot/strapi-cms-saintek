@@ -23,6 +23,10 @@ const materi_ajar_rating_1 = __importDefault(require("./materi-ajar-rating"));
 const materi_ajar_download_1 = __importDefault(require("./materi-ajar-download"));
 const siakad_notification_1 = __importDefault(require("./siakad-notification"));
 const konfigurasi_semester_1 = __importDefault(require("./konfigurasi-semester"));
+const tugas_submission_1 = __importDefault(require("./tugas-submission"));
+const siakad_pengaturan_1 = __importDefault(require("./siakad-pengaturan"));
+const siakad_krs_pengaturan_1 = __importDefault(require("./siakad-krs-pengaturan"));
+const quiz_submission_1 = __importDefault(require("./quiz-submission"));
 exports.default = {
     mahasiswa: mahasiswa_1.default,
     dosen: dosen_1.default,
@@ -40,4 +44,8 @@ exports.default = {
     'materi-ajar-download': materi_ajar_download_1.default,
     'siakad-notification': siakad_notification_1.default,
     'konfigurasi-semester': konfigurasi_semester_1.default,
+    'tugas-submission': tugas_submission_1.default,
+    'siakad-pengaturan': siakad_pengaturan_1.default,
+    'siakad-krs-pengaturan': siakad_krs_pengaturan_1.default,
+    'quiz-submission': quiz_submission_1.default,
 };

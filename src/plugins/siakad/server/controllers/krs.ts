@@ -11,16 +11,16 @@ export default ({ strapi }: { strapi: Core.Strapi }) => ({
    * Validasi pengambilan KRS
    */
   async validate(ctx: any) {
-    const { mahasiswaId, matakuliahIds, tahunAkademik, semester } = ctx.request.body;
-    
-    if (!mahasiswaId || !matakuliahIds || !tahunAkademik || !semester) {
-      return ctx.badRequest('mahasiswaId, matakuliahIds, tahunAkademik, dan semester wajib diisi');
+    const { mahasiswaId, jadwalIds, tahunAkademik, semester } = ctx.request.body;
+
+    if (!mahasiswaId || !jadwalIds || !tahunAkademik || !semester) {
+      return ctx.badRequest('mahasiswaId, jadwalIds, tahunAkademik, dan semester wajib diisi');
     }
-    
+
     try {
       const result = await strapi.plugin('siakad').service('krs').validateKRS(
         mahasiswaId,
-        matakuliahIds,
+        jadwalIds,
         tahunAkademik,
         semester
       );
@@ -35,24 +35,24 @@ export default ({ strapi }: { strapi: Core.Strapi }) => ({
    * Ajukan KRS
    */
   async ajukan(ctx: any) {
-    const { mahasiswaId, matakuliahIds, tahunAkademik, semester } = ctx.request.body;
-    
-    if (!mahasiswaId || !matakuliahIds || !tahunAkademik || !semester) {
-      return ctx.badRequest('mahasiswaId, matakuliahIds, tahunAkademik, dan semester wajib diisi');
+    const { mahasiswaId, jadwalIds, tahunAkademik, semester } = ctx.request.body;
+
+    if (!mahasiswaId || !jadwalIds || !tahunAkademik || !semester) {
+      return ctx.badRequest('mahasiswaId, jadwalIds, tahunAkademik, dan semester wajib diisi');
     }
-    
+
     try {
       const result = await strapi.plugin('siakad').service('krs').ajukanKRS(
         mahasiswaId,
-        matakuliahIds,
+        jadwalIds,
         tahunAkademik,
         semester
       );
-      
+
       if (!result.success) {
         return ctx.badRequest(result.errors.join(', '));
       }
-      
+
       ctx.body = { data: result };
     } catch (error: any) {
       ctx.throw(500, error.message);
@@ -66,11 +66,11 @@ export default ({ strapi }: { strapi: Core.Strapi }) => ({
   async approve(ctx: any) {
     const { id } = ctx.params;
     const { dosenId, catatan } = ctx.request.body;
-    
+
     if (!dosenId) {
       return ctx.badRequest('dosenId wajib diisi');
     }
-    
+
     try {
       const result = await strapi.plugin('siakad').service('krs').approveKRS(id, dosenId, catatan);
       ctx.body = { data: result, message: 'KRS berhasil disetujui' };
@@ -85,21 +85,21 @@ export default ({ strapi }: { strapi: Core.Strapi }) => ({
    */
   async fix(ctx: any) {
     const { id } = ctx.params;
-    
+
     try {
       const krs = await strapi.db.query('plugin::siakad.krs').findOne({
         where: { id },
         populate: ['matakuliah', 'jadwal'],
       });
-      
+
       if (!krs) {
         return ctx.notFound('KRS tidak ditemukan');
       }
-      
+
       const krsData = krs as any;
       let needsUpdate = false;
       const updateData: any = {};
-      
+
       // Extract matakuliah ID
       let matakuliahId: number | null = null;
       if (krsData.matakuliah) {
@@ -109,7 +109,7 @@ export default ({ strapi }: { strapi: Core.Strapi }) => ({
           matakuliahId = krsData.matakuliah.id;
         }
       }
-      
+
       // Jika matakuliah kosong, coba cari dari raw query
       if (!matakuliahId) {
         try {
@@ -129,11 +129,11 @@ export default ({ strapi }: { strapi: Core.Strapi }) => ({
           strapi.log.warn(`[KRS Controller] Raw query failed:`, rawErr.message);
         }
       }
-      
+
       if (!matakuliahId) {
         return ctx.badRequest('Mata kuliah tidak ditemukan di KRS');
       }
-      
+
       // Cek apakah jadwal sudah ada
       let jadwalId: number | null = null;
       if (krsData.jadwal) {
@@ -143,7 +143,7 @@ export default ({ strapi }: { strapi: Core.Strapi }) => ({
           jadwalId = krsData.jadwal.id;
         }
       }
-      
+
       // Jika jadwal kosong, cari yang sesuai
       if (!jadwalId && matakuliahId && krsData.tahunAkademik && krsData.semester) {
         const jadwal = await strapi.db.query('plugin::siakad.jadwal').findOne({
@@ -156,28 +156,28 @@ export default ({ strapi }: { strapi: Core.Strapi }) => ({
           },
           orderBy: [{ createdAt: 'desc' }],
         });
-        
+
         if (jadwal) {
           jadwalId = (jadwal as any).id;
           updateData.jadwal = jadwalId;
           needsUpdate = true;
         }
       }
-      
+
       if (!needsUpdate) {
-        return ctx.body = { 
-          data: krs, 
-          message: 'KRS sudah lengkap, tidak perlu diperbaiki' 
+        return ctx.body = {
+          data: krs,
+          message: 'KRS sudah lengkap, tidak perlu diperbaiki'
         };
       }
-      
+
       const updated = await strapi.db.query('plugin::siakad.krs').update({
         where: { id },
         data: updateData,
       });
-      
-      ctx.body = { 
-        data: updated, 
+
+      ctx.body = {
+        data: updated,
         message: 'KRS berhasil diperbaiki',
         fixed: updateData,
       };
@@ -194,11 +194,11 @@ export default ({ strapi }: { strapi: Core.Strapi }) => ({
   async reject(ctx: any) {
     const { id } = ctx.params;
     const { dosenId, catatan } = ctx.request.body;
-    
+
     if (!dosenId || !catatan) {
       return ctx.badRequest('dosenId dan catatan wajib diisi');
     }
-    
+
     try {
       const result = await strapi.plugin('siakad').service('krs').rejectKRS(id, dosenId, catatan);
       ctx.body = { data: result, message: 'KRS ditolak' };
@@ -233,7 +233,7 @@ export default ({ strapi }: { strapi: Core.Strapi }) => ({
   async byMahasiswa(ctx: any) {
     const { mahasiswaId } = ctx.params;
     const { tahunAkademik, semester } = ctx.query;
-    
+
     try {
       const result = await strapi.plugin('siakad').service('krs').getKRSMahasiswa(
         mahasiswaId,
@@ -252,13 +252,14 @@ export default ({ strapi }: { strapi: Core.Strapi }) => ({
    */
   async byDosenWali(ctx: any) {
     const { dosenId } = ctx.params;
-    const { tahunAkademik, semester } = ctx.query;
+    const { tahunAkademik, semester, statusKrs } = ctx.query;
 
     try {
       const result = await strapi.plugin('siakad').service('krs').getKRSByDosenWali(
         dosenId,
         tahunAkademik,
-        semester
+        semester,
+        statusKrs
       );
       ctx.body = { data: result };
     } catch (error: any) {
@@ -272,11 +273,11 @@ export default ({ strapi }: { strapi: Core.Strapi }) => ({
    */
   async batasSks(ctx: any) {
     const { ipk } = ctx.query;
-    
+
     if (ipk === undefined) {
       return ctx.badRequest('ipk wajib diisi');
     }
-    
+
     const batasSks = strapi.plugin('siakad').service('krs').hitungBatasSks(parseFloat(ipk));
     ctx.body = { data: { ipk: parseFloat(ipk), batasSks } };
   },

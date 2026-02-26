@@ -16,47 +16,65 @@
       "type": "relation",
       "relation": "manyToOne",
       "target": "plugin::siakad.mahasiswa",
-      "required": true
+      "required": true,
+      "description": "Mahasiswa pemohon cetak KRS ini."
     },
     "matakuliah": {
       "type": "relation",
       "relation": "manyToOne",
       "target": "plugin::siakad.matakuliah",
-      "required": true
+      "required": true,
+      "description": "Induk kurikulum Mata Kuliah yang diajukan."
     },
     "jadwal": {
       "type": "relation",
       "relation": "manyToOne",
-      "target": "plugin::siakad.jadwal"
+      "target": "plugin::siakad.jadwal",
+      "description": "Kaitan spesifik kelas/jadwal operasional MK yang diplih."
     },
     "tahunAkademik": {
       "type": "string",
       "required": true,
-      "maxLength": 10
+      "maxLength": 10,
+      "description": "Periode berlakunya pengajuan KRS (Contoh: 2024/2025)."
     },
     "semester": {
       "type": "enumeration",
-      "enum": ["ganjil", "genap"],
-      "required": true
+      "enum": [
+        "ganjil",
+        "genap"
+      ],
+      "required": true,
+      "description": "Paruh musiman kegiatan KRS (Ganjil/Genap)."
     },
     "statusKrs": {
       "type": "enumeration",
-      "enum": ["pending", "approved", "rejected", "cancelled"],
-      "default": "pending"
+      "enum": [
+        "pending",
+        "approved",
+        "rejected",
+        "cancelled"
+      ],
+      "default": "pending",
+      "description": "Keputusan final izin/validasi Dosen Pembimbing."
     },
     "tanggalPengajuan": {
-      "type": "datetime"
+      "type": "datetime",
+      "description": "[Otomatis] Detik kapan KRS disubmit oleh Mahasiswa."
     },
     "tanggalApproval": {
-      "type": "datetime"
+      "type": "datetime",
+      "description": "[Otomatis] Detik kapan status KRS tervalidasi oleh Dosen PA."
     },
     "approvedBy": {
       "type": "relation",
       "relation": "manyToOne",
-      "target": "plugin::siakad.dosen"
+      "target": "plugin::siakad.dosen",
+      "description": "[Otomatis] Riwayat jejak DPA siapa yang menyetujui log ini."
     },
     "catatan": {
-      "type": "text"
+      "type": "text",
+      "description": "Osehan atau koreksi singkat dari dosen penolak/penyetuju KRS."
     }
   }
 }

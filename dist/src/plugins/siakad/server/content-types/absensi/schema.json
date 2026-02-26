@@ -16,23 +16,31 @@
             "type": "relation",
             "relation": "manyToOne",
             "target": "plugin::siakad.jadwal",
-            "required": true
+            "required": true,
+            "description": "Jadwal/Seksi Kelas mana yang absensinya direkam."
         },
         "tanggal": {
             "type": "date",
-            "required": true
+            "required": true,
+            "description": "Tanggal presensi pertemuan dilakukan."
         },
         "mahasiswa": {
             "type": "relation",
             "relation": "manyToOne",
             "target": "plugin::siakad.mahasiswa",
-            "required": true
+            "required": true,
+            "description": "Mahasiswa yang dicatat kehadirannya pada kelas ini."
         },
         "status": {
             "type": "enumeration",
-            "enum": ["hadir", "izin", "alfa"],
+            "enum": [
+                "hadir",
+                "izin",
+                "alfa"
+            ],
             "required": true,
-            "default": "hadir"
+            "default": "hadir",
+            "description": "Tanda kedatangan (Hadir, Izin, atau Alfa/Mangkir)."
         }
     }
 }

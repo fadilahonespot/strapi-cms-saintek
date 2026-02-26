@@ -32,9 +32,30 @@ exports.default = ({ strapi }) => ({
     /**
      * Validasi pengambilan KRS
      */
-    async validateKRS(mahasiswaId, matakuliahIds, tahunAkademik, semester) {
+    async validateKRS(mahasiswaId, jadwalIds, tahunAkademik, semester) {
+        var _a, _b;
         const errors = [];
         const warnings = [];
+        // 0. Cek Masa Buka-Tutup Pengajuan KRS
+        const krsConfig = await strapi.db.query('plugin::siakad.siakad-krs-pengaturan').findOne({});
+        if (krsConfig && krsConfig.tanggalMulai && krsConfig.tanggalSelesai) {
+            const now = new Date();
+            const mulai = new Date(krsConfig.tanggalMulai);
+            const selesai = new Date(krsConfig.tanggalSelesai);
+            if (now < mulai || now > selesai) {
+                errors.push(`Masa Pengisian KRS saat ini sedang ditutup. (Dibuka: ${mulai.toLocaleDateString('id-ID')} - ${selesai.toLocaleDateString('id-ID')})`);
+                return { valid: false, errors, warnings, summary: null }; // Berhenti prematur karena periode tutup
+            }
+            // Pastikan parameter form sesuai dengan target window yang sedang aktif
+            if (tahunAkademik !== krsConfig.targetTahunAkademik || semester !== krsConfig.targetSemester) {
+                errors.push(`Periode KRS untuk ${semester} ${tahunAkademik} sedang ditutup. Saat ini adalah masa KRS untuk ${krsConfig.targetSemester} ${krsConfig.targetTahunAkademik}.`);
+                return { valid: false, errors, warnings, summary: null };
+            }
+        }
+        else if (!krsConfig) {
+            errors.push(`Pengaturan jendela pengisian KRS belum diatur oleh admin.`);
+            return { valid: false, errors, warnings, summary: null };
+        }
         // Ambil data mahasiswa
         const mahasiswa = await strapi.db.query('plugin::siakad.mahasiswa').findOne({
             where: { id: mahasiswaId },
@@ -50,11 +71,70 @@ exports.default = ({ strapi }) => ({
         // Hitung batas SKS
         const ipk = mahasiswa.ipk || 0;
         const batasSks = this.hitungBatasSks(ipk);
-        // Ambil data mata kuliah yang akan diambil
-        const matakuliahList = await strapi.db.query('plugin::siakad.matakuliah').findMany({
-            where: { id: { $in: matakuliahIds } },
-            populate: ['prerequisite'],
+        // Ambil data jadwal yang akan diambil, dan matakuliah
+        const jadwalList = await strapi.db.query('plugin::siakad.jadwal').findMany({
+            where: { id: { $in: jadwalIds }, statusJadwal: 'aktif' },
+            populate: ['matakuliah', 'matakuliah.prerequisite'],
         });
+        if (jadwalList.length !== jadwalIds.length) {
+            const foundIds = jadwalList.map((j) => j.id.toString());
+            const missingIds = jadwalIds.filter(id => !foundIds.includes(String(id)));
+            errors.push(`Beberapa jadwal kelas yang dipilih tidak ditemukan atau tidak aktif: ${missingIds.join(', ')}`);
+        }
+        // Extract unik matakuliahList dari jadwalList
+        const matakuliahListRaw = jadwalList.map((j) => j.matakuliah).filter(Boolean);
+        const uniqueMkIds = new Set();
+        const duplicateMkIds = new Set();
+        const matakuliahList = [];
+        for (const mk of matakuliahListRaw) {
+            if (uniqueMkIds.has(mk.id)) {
+                duplicateMkIds.add(mk.id);
+            }
+            else {
+                uniqueMkIds.add(mk.id);
+                matakuliahList.push(mk);
+            }
+        }
+        if (duplicateMkIds.size > 0) {
+            errors.push('Terdapat pemilihan beberapa kelas untuk mata kuliah yang sama.');
+        }
+        // --- CEK JADWAL BENTROK (SCHEDULE CLASH) ---
+        const jadwalByHari = {};
+        // Kelompokkan jadwal berdasarkan hari
+        for (const jadwal of jadwalList) {
+            if (jadwal.hari && jadwal.jamMulai && jadwal.jamSelesai) {
+                const h = jadwal.hari;
+                if (!jadwalByHari[h]) {
+                    jadwalByHari[h] = [];
+                }
+                jadwalByHari[h].push(jadwal);
+            }
+        }
+        // Cek setiap hari apakah ada yang tumpang tindih
+        for (const hari in jadwalByHari) {
+            const listJadwalHari = jadwalByHari[hari];
+            // Urutkan berdasarkan jamMulai
+            listJadwalHari.sort((a, b) => {
+                // jamMulai formatnya string lexikografik "HH:mm:ss.SSS" asumsikan
+                return a.jamMulai.localeCompare(b.jamMulai);
+            });
+            for (let i = 0; i < listJadwalHari.length - 1; i++) {
+                const current = listJadwalHari[i];
+                const next = listJadwalHari[i + 1];
+                // Jika jamMulai jadwal berikutnya LEBIH AWAL atau SAMA dengan jamSelesai jadwal saat ini, berarti bentrok
+                // Karena waktu disimpan sebagai string HH:mm:ss, pembandingan string langsung bekerja dengan baik
+                if (next.jamMulai < current.jamSelesai) {
+                    const mkCurrent = ((_a = current.matakuliah) === null || _a === void 0 ? void 0 : _a.nama) || 'Mata Kuliah';
+                    const mkNext = ((_b = next.matakuliah) === null || _b === void 0 ? void 0 : _b.nama) || 'Mata Kuliah';
+                    // Buat format jam user-friendly (potong detik jika ada)
+                    const formatJam = (jam) => jam ? jam.substring(0, 5) : '';
+                    errors.push(`Jadwal kelas bentrok pada hari ${hari.charAt(0).toUpperCase() + hari.slice(1)}: ` +
+                        `"${mkCurrent}" (${formatJam(current.jamMulai)} - ${formatJam(current.jamSelesai)}) dengan ` +
+                        `"${mkNext}" (${formatJam(next.jamMulai)} - ${formatJam(next.jamSelesai)}).`);
+                }
+            }
+        }
+        // --- END BENTROK CHECK ---
         // Hitung total SKS yang akan diambil
         const totalSksAmbil = matakuliahList.reduce((sum, mk) => sum + (mk.sks || 0), 0);
         if (totalSksAmbil > batasSks) {
@@ -67,17 +147,20 @@ exports.default = ({ strapi }) => ({
                 errors.push(`Mata kuliah "${mk.nama}" tidak aktif`);
                 continue;
             }
-            // Cek kuota
-            const enrolled = await strapi.db.query('plugin::siakad.krs').count({
-                where: {
-                    matakuliah: mk.id,
-                    tahunAkademik,
-                    semester,
-                    statusKrs: { $in: ['pending', 'approved'] },
-                },
-            });
-            if (enrolled >= (mk.kuota || 40)) {
-                errors.push(`Kuota mata kuliah "${mk.nama}" sudah penuh (${enrolled}/${mk.kuota})`);
+            // Cari jadwal untuk mata kuliah ini dari pilihan mahasiswa
+            const jadwalMk = jadwalList.find((j) => j.matakuliah && j.matakuliah.id === mk.id);
+            // Cek kuota / kapasitas kelas
+            if (jadwalMk) {
+                const enrolled = await strapi.db.query('plugin::siakad.krs').count({
+                    where: {
+                        jadwal: jadwalMk.id,
+                        statusKrs: { $in: ['pending', 'approved'] },
+                    },
+                });
+                const kapasitas = jadwalMk.kapasitas || 40;
+                if (enrolled >= kapasitas) {
+                    errors.push(`Kapasitas kelas untuk mata kuliah "${mk.nama}" (Kelas ${jadwalMk.kelas || '-'}) sudah penuh (${enrolled}/${kapasitas})`);
+                }
             }
             // Cek prerequisite
             if (mk.prerequisite) {
@@ -139,9 +222,9 @@ exports.default = ({ strapi }) => ({
     /**
      * Ajukan KRS
      */
-    async ajukanKRS(mahasiswaId, matakuliahIds, tahunAkademik, semester) {
+    async ajukanKRS(mahasiswaId, jadwalIds, tahunAkademik, semester) {
         // Validasi dulu
-        const validation = await this.validateKRS(mahasiswaId, matakuliahIds, tahunAkademik, semester);
+        const validation = await this.validateKRS(mahasiswaId, jadwalIds, tahunAkademik, semester);
         if (!validation.valid) {
             return {
                 success: false,
@@ -149,52 +232,30 @@ exports.default = ({ strapi }) => ({
                 warnings: validation.warnings,
             };
         }
-        // Buat KRS entries dengan mencari jadwal yang sesuai
+        // Ambil data jadwal yang akan diambil untuk mendapatkan relasi matakuliahnya
+        const jadwalList = await strapi.db.query('plugin::siakad.jadwal').findMany({
+            where: { id: { $in: jadwalIds }, statusJadwal: 'aktif' },
+            populate: ['matakuliah'],
+        });
         const krsEntries = [];
-        for (const mkId of matakuliahIds) {
-            // Pastikan matakuliah ID adalah number
-            const matakuliahId = Number(mkId);
-            strapi.log.info(`[SIAKAD] Creating KRS for matakuliah ${matakuliahId}, mahasiswa ${mahasiswaId}, tahun ${tahunAkademik}, semester ${semester}`);
-            // Cari jadwal yang sesuai dengan matakuliah, tahun akademik, dan semester
-            const jadwal = await strapi.db.query('plugin::siakad.jadwal').findOne({
-                where: {
-                    matakuliah: matakuliahId,
-                    tahunAkademik,
-                    semester,
-                    statusJadwal: 'aktif',
-                    publishedAt: { $notNull: true },
-                },
-                orderBy: [{ createdAt: 'desc' }], // Ambil yang terbaru jika ada beberapa
-            });
-            const jadwalId = jadwal ? jadwal.id : null;
-            if (jadwal) {
-                strapi.log.info(`[SIAKAD] Found jadwal ${jadwalId} for matakuliah ${matakuliahId}`);
+        for (const jadwal of jadwalList) {
+            if (!jadwal || !jadwal.matakuliah) {
+                strapi.log.warn(`[SIAKAD] Skipping KRS creation for jadwal ${jadwal === null || jadwal === void 0 ? void 0 : jadwal.id} due to missing matakuliah relation.`);
+                continue;
             }
-            else {
-                strapi.log.warn(`[SIAKAD] No active jadwal found for matakuliah ${matakuliahId}, tahun ${tahunAkademik}, semester ${semester}`);
-            }
-            // Pastikan data yang akan di-create lengkap
+            const matakuliahId = jadwal.matakuliah.id;
+            const jadwalId = jadwal.id;
+            strapi.log.info(`[SIAKAD] Creating KRS for matakuliah ${matakuliahId}, kelas ${jadwalId}, mahasiswa ${mahasiswaId}`);
             const krsData = {
                 mahasiswa: Number(mahasiswaId),
-                matakuliah: matakuliahId, // PASTIKAN matakuliah selalu terisi
-                tahunAkademik,
+                matakuliah: matakuliahId,
+                jadwal: jadwalId,
+                tahunAkademik, // Mengikuti input form, meskipun jadwal juga memilikinya
                 semester,
                 statusKrs: 'pending',
                 tanggalPengajuan: new Date(),
             };
-            // Hanya tambahkan jadwal jika ditemukan (tidak null)
-            if (jadwalId) {
-                krsData.jadwal = jadwalId;
-            }
-            strapi.log.info(`[SIAKAD] Creating KRS with data:`, {
-                mahasiswa: krsData.mahasiswa,
-                matakuliah: krsData.matakuliah,
-                jadwal: krsData.jadwal || 'null',
-                tahunAkademik: krsData.tahunAkademik,
-                semester: krsData.semester,
-            });
             // JANGAN disable lifecycle - biarkan lifecycle hooks bekerja untuk memastikan data lengkap
-            // Lifecycle hooks akan memastikan matakuliah dan jadwal terisi dengan benar
             const entry = await strapi.db.query('plugin::siakad.krs').create({
                 data: krsData,
             });
@@ -203,15 +264,10 @@ exports.default = ({ strapi }) => ({
                 where: { id: entry.id },
                 populate: ['matakuliah', 'jadwal'],
             });
-            strapi.log.info(`[SIAKAD] KRS ${entry.id} created. Verified:`, {
-                hasMatakuliah: !!(verified === null || verified === void 0 ? void 0 : verified.matakuliah),
-                hasJadwal: !!(verified === null || verified === void 0 ? void 0 : verified.jadwal),
-                matakuliahId: (verified === null || verified === void 0 ? void 0 : verified.matakuliah) ? (typeof verified.matakuliah === 'object' ? verified.matakuliah.id : verified.matakuliah) : null,
-                jadwalId: (verified === null || verified === void 0 ? void 0 : verified.jadwal) ? (typeof verified.jadwal === 'object' ? verified.jadwal.id : verified.jadwal) : null,
-            });
+            strapi.log.info(`[SIAKAD] KRS ${entry.id} created. Verified matakuliah and jadwal relations.`);
             krsEntries.push(verified || entry);
         }
-        strapi.log.info(`[SIAKAD] KRS submitted for mahasiswa ${mahasiswaId}: ${matakuliahIds.length} mata kuliah`);
+        strapi.log.info(`[SIAKAD] KRS submitted for mahasiswa ${mahasiswaId}: ${jadwalIds.length} mata kuliah`);
         return {
             success: true,
             krsEntries,
@@ -450,7 +506,7 @@ exports.default = ({ strapi }) => ({
             where.mahasiswa = filters.mahasiswaId;
         return await strapi.db.query('plugin::siakad.krs').findMany({
             where,
-            populate: ['mahasiswa', 'matakuliah', 'jadwal', 'approvedBy'], // PASTIKAN populate relasi lengkap
+            populate: ['mahasiswa', 'matakuliah', 'jadwal', 'jadwal.dosen', 'approvedBy'], // PASTIKAN populate relasi lengkap
             orderBy: [
                 { tahunAkademik: 'desc' },
                 { semester: 'desc' },
@@ -485,7 +541,7 @@ exports.default = ({ strapi }) => ({
             where.semester = semester;
         return await strapi.db.query('plugin::siakad.krs').findMany({
             where,
-            populate: ['mahasiswa', 'matakuliah', 'jadwal', 'approvedBy'],
+            populate: ['mahasiswa', 'matakuliah', 'jadwal', 'jadwal.dosen', 'approvedBy'],
             orderBy: [
                 { tahunAkademik: 'desc' },
                 { semester: 'desc' },
@@ -496,8 +552,8 @@ exports.default = ({ strapi }) => ({
     /**
      * KRS dengan status pending untuk mahasiswa yang dosen walinya = dosenId
      */
-    async getKRSByDosenWali(dosenIdentifier, tahunAkademik, semester) {
-        strapi.log.info(`[SIAKAD:KRS] getKRSByDosenWali (Identifier: ${dosenIdentifier})`);
+    async getKRSByDosenWali(dosenIdentifier, tahunAkademik, semester, statusKrs) {
+        strapi.log.info(`[SIAKAD:KRS] getKRSByDosenWali (Identifier: ${dosenIdentifier}, Status: ${statusKrs || 'pending'})`);
         let documentId = String(dosenIdentifier);
         // 1. Dapatkan SEMUA ID versi dosen ini (draf & publik)
         let dosenVersions = await strapi.db.query('plugin::siakad.dosen').findMany({
@@ -530,24 +586,33 @@ exports.default = ({ strapi }) => ({
         if (mhsDocIds.length === 0)
             return [];
         // 4. Cari KRS yang berafiliasi dengan Mahasiswa tersebut
+        let statusFilter = 'pending'; // Default
+        if (statusKrs === 'all') {
+            statusFilter = undefined;
+        }
+        else if (statusKrs) {
+            statusFilter = statusKrs.includes(',') ? statusKrs.split(',') : statusKrs;
+        }
         const where = {
-            statusKrs: 'pending',
             mahasiswa: { documentId: { $in: mhsDocIds } },
         };
+        if (statusFilter !== undefined)
+            where.statusKrs = statusFilter;
         if (tahunAkademik)
             where.tahunAkademik = tahunAkademik;
         if (semester)
             where.semester = semester;
+        strapi.log.info(`[SIAKAD:KRS] Query where: ${JSON.stringify(where)}`);
         const result = await strapi.db.query('plugin::siakad.krs').findMany({
             where,
-            populate: ['mahasiswa', 'matakuliah', 'jadwal'],
+            populate: ['mahasiswa', 'matakuliah', 'jadwal', 'jadwal.dosen'],
             orderBy: [
+                { updatedAt: 'desc' },
                 { tahunAkademik: 'desc' },
                 { semester: 'desc' },
-                { tanggalPengajuan: 'desc' },
             ],
         });
-        strapi.log.info(`[SIAKAD:KRS] Found ${result.length} entries for Dosen DocID ${documentId}`);
+        strapi.log.info(`[SIAKAD:KRS] Found ${result.length} entries. Filter used ${JSON.stringify(statusFilter)}`);
         return result;
     },
 });

@@ -16,12 +16,9 @@ exports.default = ({ strapi }) => ({
         const limit = Math.min(Number((_a = ctx.query) === null || _a === void 0 ? void 0 : _a.limit) || 20, 50);
         const unreadOnly = ((_b = ctx.query) === null || _b === void 0 ? void 0 : _b.unreadOnly) === 'true' || ((_c = ctx.query) === null || _c === void 0 ? void 0 : _c.unreadOnly) === true;
         try {
-            const where = { recipientMahasiswa: mahasiswaId };
-            if (unreadOnly)
-                where.read = false;
             const list = await strapi.db.query(UID).findMany({
-                where,
-                populate: ['materiAjar', 'comment', 'comment.mahasiswa', 'comment.dosen', 'actorMahasiswa', 'actorDosen'],
+                where: { recipientMahasiswa: mahasiswaId, ...(unreadOnly ? { read: false } : {}) },
+                populate: ['materiAjar', 'materiAjar.jadwal', 'comment', 'comment.mahasiswa', 'comment.dosen', 'actorMahasiswa', 'actorDosen', 'bimbingan'],
                 orderBy: [{ createdAt: 'desc' }],
                 limit,
             });
@@ -49,7 +46,7 @@ exports.default = ({ strapi }) => ({
                 where.read = false;
             const list = await strapi.db.query(UID).findMany({
                 where,
-                populate: ['materiAjar', 'comment', 'comment.mahasiswa', 'comment.dosen', 'actorMahasiswa', 'actorDosen'],
+                populate: ['materiAjar', 'materiAjar.jadwal', 'comment', 'comment.mahasiswa', 'comment.dosen', 'actorMahasiswa', 'actorDosen', 'bimbingan'],
                 orderBy: [{ createdAt: 'desc' }],
                 limit,
             });

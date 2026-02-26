@@ -1,0 +1,42 @@
+{
+    "kind": "singleType",
+    "collectionName": "siakad_krs_pengaturan",
+    "info": {
+        "singularName": "siakad-krs-pengaturan",
+        "pluralName": "siakad-krs-pengaturans",
+        "displayName": "Siakad - Pengaturan KRS",
+        "description": "Aturan bulan & tanggal kalender buka-tutup jendela pengisian KRS."
+    },
+    "options": {
+        "draftAndPublish": false
+    },
+    "pluginOptions": {},
+    "attributes": {
+        "targetTahunAkademik": {
+            "type": "string",
+            "required": true,
+            "default": "2024/2025",
+            "description": "Tahun Akademik tujuan pengisian KRS (Contoh: 2024/2025)."
+        },
+        "targetSemester": {
+            "type": "enumeration",
+            "required": true,
+            "enum": [
+                "ganjil",
+                "genap"
+            ],
+            "default": "ganjil",
+            "description": "Semester tujuan pengisian KRS."
+        },
+        "tanggalMulai": {
+            "type": "datetime",
+            "required": true,
+            "description": "Tanggal dan waktu jendela pengisian KRS mulai dibuka."
+        },
+        "tanggalSelesai": {
+            "type": "datetime",
+            "required": true,
+            "description": "Tanggal dan waktu jendela pengisian KRS ditutup."
+        }
+    }
+}
