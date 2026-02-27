@@ -1,0 +1,35 @@
+{
+    "collectionName": "components_sections_contacts",
+    "info": {
+        "displayName": "Contact Section",
+        "icon": "phone",
+        "description": "Menampilkan informasi kontak dan peta lokasi"
+    },
+    "options": {},
+    "attributes": {
+        "title": {
+            "type": "string",
+            "default": "Hubungi Kami"
+        },
+        "address": {
+            "type": "text"
+        },
+        "phone": {
+            "type": "string"
+        },
+        "email": {
+            "type": "string"
+        },
+        "hours": {
+            "type": "string"
+        },
+        "mapEmbedUrl": {
+            "type": "text",
+            "description": "Tautan iFrame Google Maps"
+        },
+        "showSocials": {
+            "type": "boolean",
+            "default": true
+        }
+    }
+}

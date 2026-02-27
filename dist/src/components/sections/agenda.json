@@ -1,0 +1,21 @@
+{
+    "collectionName": "components_sections_agendas",
+    "info": {
+        "displayName": "Agenda Section",
+        "icon": "calendar",
+        "description": "Daftar agenda kegiatan mendatang"
+    },
+    "options": {},
+    "attributes": {
+        "title": {
+            "type": "string"
+        },
+        "subtitle": {
+            "type": "string"
+        },
+        "limit": {
+            "type": "integer",
+            "default": 6
+        }
+    }
+}

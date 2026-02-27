@@ -1,0 +1,45 @@
+{
+    "collectionName": "components_sections_heroes",
+    "info": {
+        "displayName": "Hero Section",
+        "icon": "layout",
+        "description": "Bagian utama di paling atas halaman"
+    },
+    "options": {},
+    "attributes": {
+        "title": {
+            "type": "string",
+            "required": true
+        },
+        "subtitle": {
+            "type": "text"
+        },
+        "bgImage": {
+            "allowedTypes": [
+                "images"
+            ],
+            "type": "media",
+            "multiple": false
+        },
+        "ctaLabel": {
+            "type": "string"
+        },
+        "ctaUrl": {
+            "type": "string"
+        },
+        "description": {
+            "type": "text"
+        },
+        "badges": {
+            "type": "component",
+            "repeatable": true,
+            "component": "elements.hero-badge"
+        },
+        "secondaryCtaLabel": {
+            "type": "string"
+        },
+        "secondaryCtaUrl": {
+            "type": "string"
+        }
+    }
+}

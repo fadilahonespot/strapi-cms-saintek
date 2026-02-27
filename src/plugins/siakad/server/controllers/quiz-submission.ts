@@ -183,11 +183,18 @@ export default ({ strapi }: { strapi: Core.Strapi }) => ({
             // Untuk kesederhanaan, kita ambil semua saja dulu, diurutkan terbaru
             const submissions = await strapi.documents('plugin::siakad.quiz-submission').findMany({
                 filters: { materiAjar: { documentId: (materi as any).documentId } },
-                populate: ['mahasiswa', 'mahasiswa.foto'],
-                sort: 'finishedAt:desc'
+                populate: {
+                    mahasiswa: { populate: ['foto'] },
+                },
+                sort: 'finishedAt:desc' as any,
             });
 
-            ctx.body = { data: submissions };
+            // console.log("Quiz submissions[0]:", JSON.stringify(submissions[0], null, 2));
+
+            ctx.body = {
+                data: submissions,
+                questions: (materi as any).questions || []
+            };
         } catch (error: any) {
             strapi.log.error('[siakad:quiz] Error listSubmissions:', error);
             ctx.throw(500, error.message || 'Gagal mengambil daftar pengerjaan kuis');

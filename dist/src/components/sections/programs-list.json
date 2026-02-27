@@ -1,0 +1,21 @@
+{
+    "collectionName": "components_sections_programs_lists",
+    "info": {
+        "displayName": "Programs Section (Prodi)",
+        "icon": "graduation-cap",
+        "description": "Daftar program studi unggulan"
+    },
+    "options": {},
+    "attributes": {
+        "title": {
+            "type": "string"
+        },
+        "subtitle": {
+            "type": "string"
+        },
+        "limit": {
+            "type": "integer",
+            "default": 6
+        }
+    }
+}

@@ -1,0 +1,29 @@
+{
+    "collectionName": "components_elements_feature_items",
+    "info": {
+        "displayName": "Feature Item",
+        "icon": "check",
+        "description": ""
+    },
+    "options": {},
+    "attributes": {
+        "icon": {
+            "type": "string",
+            "description": "Nama icon dari Lucide (contoh: BookOpen, Users)"
+        },
+        "title": {
+            "type": "string",
+            "required": true
+        },
+        "description": {
+            "type": "text"
+        },
+        "ctaUrl": {
+            "type": "string"
+        },
+        "gradient": {
+            "type": "string",
+            "description": "Tailwind gradient classes (contoh: from-teal-500 to-cyan-500)"
+        }
+    }
+}

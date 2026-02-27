@@ -1,0 +1,35 @@
+{
+    "collectionName": "components_sections_welcomes",
+    "info": {
+        "displayName": "Welcome Section (Sambutan)",
+        "icon": "message-circle",
+        "description": "Blok sambutan pimpinan kampus"
+    },
+    "options": {},
+    "attributes": {
+        "showTitle": {
+            "type": "boolean",
+            "default": true
+        },
+        "title": {
+            "type": "string"
+        },
+        "name": {
+            "type": "string"
+        },
+        "position": {
+            "type": "string"
+        },
+        "image": {
+            "type": "media",
+            "multiple": false,
+            "required": false,
+            "allowedTypes": [
+                "images"
+            ]
+        },
+        "quote": {
+            "type": "text"
+        }
+    }
+}

@@ -1,0 +1,23 @@
+{
+    "collectionName": "components_sections_galleries",
+    "info": {
+        "displayName": "Gallery Section (Galeri)",
+        "icon": "images",
+        "description": "Menampilkan galeri foto kampus"
+    },
+    "options": {},
+    "attributes": {
+        "title": {
+            "type": "string",
+            "default": "Kehidupan Kampus"
+        },
+        "images": {
+            "type": "media",
+            "multiple": true,
+            "required": false,
+            "allowedTypes": [
+                "images"
+            ]
+        }
+    }
+}

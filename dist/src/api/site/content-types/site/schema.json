@@ -185,6 +185,27 @@
             "options": {
                 "preset": "defaultHtml"
             }
+        },
+        "sections": {
+            "type": "dynamiczone",
+            "components": [
+                "sections.hero",
+                "sections.features",
+                "sections.pmb",
+                "sections.welcome",
+                "sections.about",
+                "sections.stats",
+                "sections.programs-list",
+                "sections.news",
+                "sections.gallery",
+                "sections.agenda",
+                "sections.achievements",
+                "sections.video",
+                "sections.faq",
+                "sections.contact",
+                "sections.cta"
+            ],
+            "description": "Blok-blok komponen untuk menyusun konten halaman utama secara dinamis."
         }
     }
 }

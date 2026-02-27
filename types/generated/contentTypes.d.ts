@@ -867,6 +867,25 @@ export interface ApiPagePage extends Struct.CollectionTypeSchema {
       Schema.Attribute.Private;
     publishedAt: Schema.Attribute.DateTime;
     publisher_at: Schema.Attribute.DateTime;
+    sections: Schema.Attribute.DynamicZone<
+      [
+        'sections.hero',
+        'sections.features',
+        'sections.pmb',
+        'sections.welcome',
+        'sections.about',
+        'sections.stats',
+        'sections.programs-list',
+        'sections.news',
+        'sections.gallery',
+        'sections.agenda',
+        'sections.achievements',
+        'sections.video',
+        'sections.faq',
+        'sections.contact',
+        'sections.cta',
+      ]
+    >;
     slug: Schema.Attribute.UID<'title'>;
     title: Schema.Attribute.String;
     updatedAt: Schema.Attribute.DateTime;
@@ -1068,6 +1087,25 @@ export interface ApiSiteSite extends Struct.SingleTypeSchema {
     pmbSubtitle: Schema.Attribute.String;
     pmbTitle: Schema.Attribute.String;
     publishedAt: Schema.Attribute.DateTime;
+    sections: Schema.Attribute.DynamicZone<
+      [
+        'sections.hero',
+        'sections.features',
+        'sections.pmb',
+        'sections.welcome',
+        'sections.about',
+        'sections.stats',
+        'sections.programs-list',
+        'sections.news',
+        'sections.gallery',
+        'sections.agenda',
+        'sections.achievements',
+        'sections.video',
+        'sections.faq',
+        'sections.contact',
+        'sections.cta',
+      ]
+    >;
     shortDesc: Schema.Attribute.Text;
     siteName: Schema.Attribute.String;
     stats: Schema.Attribute.JSON;

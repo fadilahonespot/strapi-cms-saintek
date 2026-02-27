@@ -1,0 +1,20 @@
+{
+    "collectionName": "components_sections_stats",
+    "info": {
+        "displayName": "Stats Section (Statistik)",
+        "icon": "hash",
+        "description": "Menampilkan angka statistik kampus"
+    },
+    "options": {},
+    "attributes": {
+        "title": {
+            "type": "string"
+        },
+        "subtitle": {
+            "type": "string"
+        },
+        "stats": {
+            "type": "json"
+        }
+    }
+}

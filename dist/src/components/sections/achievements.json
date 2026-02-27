@@ -1,0 +1,24 @@
+{
+    "collectionName": "components_sections_achievements",
+    "info": {
+        "displayName": "Achievements Section (Prestasi)",
+        "icon": "award",
+        "description": "Menampilkan prestasi mahasiswa dan kampus"
+    },
+    "options": {},
+    "attributes": {
+        "title": {
+            "type": "string"
+        },
+        "subtitle": {
+            "type": "string"
+        },
+        "showSubtitle": {
+            "type": "boolean",
+            "default": true
+        },
+        "items": {
+            "type": "json"
+        }
+    }
+}

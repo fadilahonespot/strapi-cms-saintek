@@ -1,0 +1,18 @@
+{
+    "collectionName": "components_sections_videos",
+    "info": {
+        "displayName": "Video Section",
+        "icon": "play",
+        "description": "Menampilkan video profil atau promosi"
+    },
+    "options": {},
+    "attributes": {
+        "title": {
+            "type": "string"
+        },
+        "embedUrl": {
+            "type": "string",
+            "description": "Tautan YouTube embed (contoh: https://www.youtube.com/embed/XXXXX)"
+        }
+    }
+}

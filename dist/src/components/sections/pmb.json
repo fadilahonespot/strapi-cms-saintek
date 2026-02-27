@@ -1,0 +1,29 @@
+{
+    "collectionName": "components_sections_pmbs",
+    "info": {
+        "displayName": "PMB Section (Pendaftaran)",
+        "icon": "user-plus",
+        "description": "Menampilkan blok pendaftaran mahasiswa baru"
+    },
+    "options": {},
+    "attributes": {
+        "title": {
+            "type": "string"
+        },
+        "subtitle": {
+            "type": "string"
+        },
+        "description": {
+            "type": "text"
+        },
+        "ctaText": {
+            "type": "string"
+        },
+        "ctaUrl": {
+            "type": "string"
+        },
+        "period": {
+            "type": "string"
+        }
+    }
+}

@@ -1,0 +1,18 @@
+{
+    "collectionName": "components_elements_hero_badges",
+    "info": {
+        "displayName": "Hero Badge",
+        "icon": "tag"
+    },
+    "options": {},
+    "attributes": {
+        "label": {
+            "type": "string",
+            "required": true
+        },
+        "icon": {
+            "type": "string",
+            "description": "Nama icon Lucide (contoh: ShieldCheck, Code, Briefcase)"
+        }
+    }
+}

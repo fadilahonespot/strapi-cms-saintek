@@ -1,0 +1,24 @@
+{
+    "collectionName": "components_sections_ctas",
+    "info": {
+        "displayName": "CTA Section",
+        "icon": "mouse-pointer",
+        "description": "Call to action dengan latar belakang kontras"
+    },
+    "options": {},
+    "attributes": {
+        "title": {
+            "type": "string",
+            "required": true
+        },
+        "description": {
+            "type": "text"
+        },
+        "buttonLabel": {
+            "type": "string"
+        },
+        "buttonUrl": {
+            "type": "string"
+        }
+    }
+}

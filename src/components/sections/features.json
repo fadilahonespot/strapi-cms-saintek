@@ -1,0 +1,23 @@
+{
+    "collectionName": "components_sections_features",
+    "info": {
+        "displayName": "Features Section",
+        "icon": "list",
+        "description": "Daftar fitur atau layanan dengan icon"
+    },
+    "options": {},
+    "attributes": {
+        "title": {
+            "type": "string",
+            "required": true
+        },
+        "description": {
+            "type": "text"
+        },
+        "items": {
+            "type": "component",
+            "repeatable": true,
+            "component": "elements.feature-item"
+        }
+    }
+}

@@ -1,0 +1,24 @@
+{
+    "collectionName": "components_sections_faqs",
+    "info": {
+        "displayName": "FAQ Section",
+        "icon": "question",
+        "description": "Bagian Tanya Jawab (FAQ)"
+    },
+    "options": {},
+    "attributes": {
+        "title": {
+            "type": "string",
+            "default": "Pertanyaan yang Sering Diajukan"
+        },
+        "subtitle": {
+            "type": "string",
+            "default": "Temukan jawaban cepat untuk pertanyaan umum seputar kampus kami."
+        },
+        "items": {
+            "type": "component",
+            "repeatable": true,
+            "component": "elements.faq-item"
+        }
+    }
+}

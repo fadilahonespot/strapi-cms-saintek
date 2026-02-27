@@ -1,0 +1,21 @@
+{
+    "collectionName": "components_sections_news",
+    "info": {
+        "displayName": "News Section (Pengumuman)",
+        "icon": "megaphone",
+        "description": "Daftar pengumuman terbaru"
+    },
+    "options": {},
+    "attributes": {
+        "title": {
+            "type": "string"
+        },
+        "subtitle": {
+            "type": "string"
+        },
+        "limit": {
+            "type": "integer",
+            "default": 3
+        }
+    }
+}
