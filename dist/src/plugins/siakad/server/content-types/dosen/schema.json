@@ -112,8 +112,7 @@
         "user": {
             "type": "relation",
             "relation": "oneToOne",
-            "target": "plugin::users-permissions.user",
-            "visible": false
+            "target": "plugin::users-permissions.user"
         }
     }
 }

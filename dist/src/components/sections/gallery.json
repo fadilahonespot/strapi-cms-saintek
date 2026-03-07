@@ -7,9 +7,15 @@
     },
     "options": {},
     "attributes": {
+        "isHidden": {
+            "type": "boolean",
+            "default": false,
+            "description": "Sembunyikan seksi galeri ini"
+        },
         "title": {
             "type": "string",
-            "default": "Kehidupan Kampus"
+            "default": "Kehidupan Kampus",
+            "description": "Judul blok galeri"
         },
         "images": {
             "type": "media",
@@ -17,7 +23,8 @@
             "required": false,
             "allowedTypes": [
                 "images"
-            ]
+            ],
+            "description": "Kumpulan foto kampus (upload beberapa file sekaligus)"
         }
     }
 }

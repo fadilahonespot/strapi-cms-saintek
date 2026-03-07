@@ -7,18 +7,20 @@
   },
   "options": {},
   "attributes": {
+    "isHidden": {
+      "type": "boolean",
+      "default": false,
+      "description": "Sembunyikan seksi FAQ ini"
+    },
     "title": {
       "type": "string",
-      "default": "Pertanyaan yang Sering Diajukan"
+      "default": "Pertanyaan yang Sering Diajukan",
+      "description": "Judul blok FAQ"
     },
     "subtitle": {
       "type": "string",
-      "default": "Temukan jawaban cepat untuk pertanyaan umum seputar kampus kami."
-    },
-    "items": {
-      "type": "component",
-      "repeatable": true,
-      "component": "elements.faq-item"
+      "default": "Temukan jawaban cepat untuk pertanyaan umum seputar kampus kami.",
+      "description": "Teks penjelasan singkat di bawah judul"
     }
   }
 }

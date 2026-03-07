@@ -82,6 +82,11 @@
             "min": 1,
             "description": "Batas maksimal mahasiswa mencoba mengerjakan Kuis (misal 1, 2, atau 3 kali limit). Kosongkan jika tanpa batas."
         },
+        "quizDuration": {
+            "type": "integer",
+            "min": 1,
+            "description": "Durasi pengerjaan kuis dalam menit. Kosongkan jika tanpa batas waktu."
+        },
         "questions": {
             "type": "json",
             "description": "Daftar pertanyaan kuis dalam format JSON (pertanyaan, pilihan, kunci jawaban)."

@@ -1,27 +1,31 @@
 {
-    "collectionName": "components_sections_abouts",
-    "info": {
-        "displayName": "About Section (Tentang)",
-        "icon": "info",
-        "description": "Blok visi misi dan tentang kampus"
+  "collectionName": "components_sections_abouts",
+  "info": {
+    "displayName": "About Section (Tentang)",
+    "icon": "info",
+    "description": "Blok visi misi dan tentang kampus"
+  },
+  "options": {},
+  "attributes": {
+    "isHidden": {
+      "type": "boolean",
+      "default": false
     },
-    "options": {},
-    "attributes": {
-        "showVisionMission": {
-            "type": "boolean",
-            "default": true
-        },
-        "title": {
-            "type": "string"
-        },
-        "description": {
-            "type": "text"
-        },
-        "vision": {
-            "type": "text"
-        },
-        "mission": {
-            "type": "json"
-        }
+    "showVisionMission": {
+      "type": "boolean",
+      "default": true
+    },
+    "title": {
+      "type": "string"
+    },
+    "description": {
+      "type": "text"
+    },
+    "vision": {
+      "type": "text"
+    },
+    "mission": {
+      "type": "json"
     }
+  }
 }

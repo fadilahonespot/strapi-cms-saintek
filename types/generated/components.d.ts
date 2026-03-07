@@ -50,6 +50,7 @@ export interface SectionsAbout extends Struct.ComponentSchema {
   };
   attributes: {
     description: Schema.Attribute.Text;
+    isHidden: Schema.Attribute.Boolean & Schema.Attribute.DefaultTo<false>;
     mission: Schema.Attribute.JSON;
     showVisionMission: Schema.Attribute.Boolean &
       Schema.Attribute.DefaultTo<true>;
@@ -66,7 +67,7 @@ export interface SectionsAchievements extends Struct.ComponentSchema {
     icon: 'award';
   };
   attributes: {
-    items: Schema.Attribute.JSON;
+    isHidden: Schema.Attribute.Boolean & Schema.Attribute.DefaultTo<false>;
     showSubtitle: Schema.Attribute.Boolean & Schema.Attribute.DefaultTo<true>;
     subtitle: Schema.Attribute.String;
     title: Schema.Attribute.String;
@@ -81,7 +82,23 @@ export interface SectionsAgenda extends Struct.ComponentSchema {
     icon: 'calendar';
   };
   attributes: {
+    isHidden: Schema.Attribute.Boolean & Schema.Attribute.DefaultTo<false>;
     limit: Schema.Attribute.Integer & Schema.Attribute.DefaultTo<6>;
+    subtitle: Schema.Attribute.String;
+    title: Schema.Attribute.String;
+  };
+}
+
+export interface SectionsBlog extends Struct.ComponentSchema {
+  collectionName: 'components_sections_blogs';
+  info: {
+    description: 'Daftar artikel dan berita terbaru dari kampus';
+    displayName: 'Blog Section (Berita & Artikel)';
+    icon: 'file-text';
+  };
+  attributes: {
+    isHidden: Schema.Attribute.Boolean & Schema.Attribute.DefaultTo<false>;
+    limit: Schema.Attribute.Integer & Schema.Attribute.DefaultTo<3>;
     subtitle: Schema.Attribute.String;
     title: Schema.Attribute.String;
   };
@@ -98,6 +115,7 @@ export interface SectionsContact extends Struct.ComponentSchema {
     address: Schema.Attribute.Text;
     email: Schema.Attribute.String;
     hours: Schema.Attribute.String;
+    isHidden: Schema.Attribute.Boolean & Schema.Attribute.DefaultTo<false>;
     mapEmbedUrl: Schema.Attribute.Text;
     phone: Schema.Attribute.String;
     showSocials: Schema.Attribute.Boolean & Schema.Attribute.DefaultTo<true>;
@@ -116,6 +134,7 @@ export interface SectionsCta extends Struct.ComponentSchema {
     buttonLabel: Schema.Attribute.String;
     buttonUrl: Schema.Attribute.String;
     description: Schema.Attribute.Text;
+    isHidden: Schema.Attribute.Boolean & Schema.Attribute.DefaultTo<false>;
     title: Schema.Attribute.String & Schema.Attribute.Required;
   };
 }
@@ -128,7 +147,7 @@ export interface SectionsFaq extends Struct.ComponentSchema {
     icon: 'question';
   };
   attributes: {
-    items: Schema.Attribute.Component<'elements.faq-item', true>;
+    isHidden: Schema.Attribute.Boolean & Schema.Attribute.DefaultTo<false>;
     subtitle: Schema.Attribute.String &
       Schema.Attribute.DefaultTo<'Temukan jawaban cepat untuk pertanyaan umum seputar kampus kami.'>;
     title: Schema.Attribute.String &
@@ -145,6 +164,7 @@ export interface SectionsFeatures extends Struct.ComponentSchema {
   };
   attributes: {
     description: Schema.Attribute.Text;
+    isHidden: Schema.Attribute.Boolean & Schema.Attribute.DefaultTo<false>;
     items: Schema.Attribute.Component<'elements.feature-item', true>;
     title: Schema.Attribute.String & Schema.Attribute.Required;
   };
@@ -159,6 +179,7 @@ export interface SectionsGallery extends Struct.ComponentSchema {
   };
   attributes: {
     images: Schema.Attribute.Media<'images', true>;
+    isHidden: Schema.Attribute.Boolean & Schema.Attribute.DefaultTo<false>;
     title: Schema.Attribute.String &
       Schema.Attribute.DefaultTo<'Kehidupan Kampus'>;
   };
@@ -177,6 +198,7 @@ export interface SectionsHero extends Struct.ComponentSchema {
     ctaLabel: Schema.Attribute.String;
     ctaUrl: Schema.Attribute.String;
     description: Schema.Attribute.Text;
+    isHidden: Schema.Attribute.Boolean & Schema.Attribute.DefaultTo<false>;
     secondaryCtaLabel: Schema.Attribute.String;
     secondaryCtaUrl: Schema.Attribute.String;
     subtitle: Schema.Attribute.Text;
@@ -192,9 +214,25 @@ export interface SectionsNews extends Struct.ComponentSchema {
     icon: 'megaphone';
   };
   attributes: {
+    isHidden: Schema.Attribute.Boolean & Schema.Attribute.DefaultTo<false>;
     limit: Schema.Attribute.Integer & Schema.Attribute.DefaultTo<3>;
     subtitle: Schema.Attribute.String;
     title: Schema.Attribute.String;
+  };
+}
+
+export interface SectionsPartners extends Struct.ComponentSchema {
+  collectionName: 'components_sections_partners';
+  info: {
+    description: 'Menampilkan logo mitra kerjasama kampus';
+    displayName: 'Partners Section (Mitra)';
+    icon: 'handshake';
+  };
+  attributes: {
+    isHidden: Schema.Attribute.Boolean & Schema.Attribute.DefaultTo<false>;
+    subtitle: Schema.Attribute.String;
+    title: Schema.Attribute.String &
+      Schema.Attribute.DefaultTo<'Mitra Kerjasama'>;
   };
 }
 
@@ -206,9 +244,13 @@ export interface SectionsPmb extends Struct.ComponentSchema {
     icon: 'user-plus';
   };
   attributes: {
+    bgImage: Schema.Attribute.Media<'images'>;
+    ctaSecondaryText: Schema.Attribute.String;
+    ctaSecondaryUrl: Schema.Attribute.String;
     ctaText: Schema.Attribute.String;
     ctaUrl: Schema.Attribute.String;
     description: Schema.Attribute.Text;
+    isHidden: Schema.Attribute.Boolean & Schema.Attribute.DefaultTo<false>;
     period: Schema.Attribute.String;
     subtitle: Schema.Attribute.String;
     title: Schema.Attribute.String;
@@ -223,6 +265,7 @@ export interface SectionsProgramsList extends Struct.ComponentSchema {
     icon: 'graduation-cap';
   };
   attributes: {
+    isHidden: Schema.Attribute.Boolean & Schema.Attribute.DefaultTo<false>;
     limit: Schema.Attribute.Integer & Schema.Attribute.DefaultTo<6>;
     subtitle: Schema.Attribute.String;
     title: Schema.Attribute.String;
@@ -237,7 +280,24 @@ export interface SectionsStats extends Struct.ComponentSchema {
     icon: 'hash';
   };
   attributes: {
+    bgImage: Schema.Attribute.Media<'images'>;
+    isHidden: Schema.Attribute.Boolean & Schema.Attribute.DefaultTo<false>;
     stats: Schema.Attribute.JSON;
+    subtitle: Schema.Attribute.String;
+    title: Schema.Attribute.String;
+  };
+}
+
+export interface SectionsTestimonials extends Struct.ComponentSchema {
+  collectionName: 'components_sections_testimonials';
+  info: {
+    description: 'Slider testimoni dari alumni atau mahasiswa';
+    displayName: 'Testimonials Section';
+    icon: 'message';
+  };
+  attributes: {
+    isHidden: Schema.Attribute.Boolean & Schema.Attribute.DefaultTo<false>;
+    limit: Schema.Attribute.Integer & Schema.Attribute.DefaultTo<10>;
     subtitle: Schema.Attribute.String;
     title: Schema.Attribute.String;
   };
@@ -252,6 +312,7 @@ export interface SectionsVideo extends Struct.ComponentSchema {
   };
   attributes: {
     embedUrl: Schema.Attribute.String;
+    isHidden: Schema.Attribute.Boolean & Schema.Attribute.DefaultTo<false>;
     title: Schema.Attribute.String;
   };
 }
@@ -265,11 +326,19 @@ export interface SectionsWelcome extends Struct.ComponentSchema {
   };
   attributes: {
     image: Schema.Attribute.Media<'images'>;
+    isHidden: Schema.Attribute.Boolean & Schema.Attribute.DefaultTo<false>;
     name: Schema.Attribute.String;
     position: Schema.Attribute.String;
     quote: Schema.Attribute.Text;
     showTitle: Schema.Attribute.Boolean & Schema.Attribute.DefaultTo<true>;
-    title: Schema.Attribute.String;
+    title: Schema.Attribute.String &
+      Schema.Attribute.SetPluginOptions<{
+        'content-manager': {
+          metadata: {
+            description: 'Judul blok sambutan (contoh: Sambutan Rektor)';
+          };
+        };
+      }>;
   };
 }
 
@@ -282,6 +351,7 @@ declare module '@strapi/strapi' {
       'sections.about': SectionsAbout;
       'sections.achievements': SectionsAchievements;
       'sections.agenda': SectionsAgenda;
+      'sections.blog': SectionsBlog;
       'sections.contact': SectionsContact;
       'sections.cta': SectionsCta;
       'sections.faq': SectionsFaq;
@@ -289,9 +359,11 @@ declare module '@strapi/strapi' {
       'sections.gallery': SectionsGallery;
       'sections.hero': SectionsHero;
       'sections.news': SectionsNews;
+      'sections.partners': SectionsPartners;
       'sections.pmb': SectionsPmb;
       'sections.programs-list': SectionsProgramsList;
       'sections.stats': SectionsStats;
+      'sections.testimonials': SectionsTestimonials;
       'sections.video': SectionsVideo;
       'sections.welcome': SectionsWelcome;
     }

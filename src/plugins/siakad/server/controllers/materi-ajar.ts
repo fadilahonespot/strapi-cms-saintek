@@ -16,12 +16,19 @@ export default ({ strapi }: { strapi: Core.Strapi }) => ({
     const { tahunAkademik, semester, jadwalId, page: pageParam, pageSize: pageSizeParam } = ctx.query;
     const page = Math.max(1, parseInt(String(pageParam || '1'), 10) || 1);
     const pageSize = Math.min(50, Math.max(5, parseInt(String(pageSizeParam || '10'), 10) || 10));
+    const dosenFilter = !isNaN(Number(dosenId)) ? Number(dosenId) : { documentId: dosenId };
 
     try {
-      const whereJadwal: any = { dosen: dosenId, publishedAt: { $notNull: true } };
+      const whereJadwal: any = { dosen: dosenFilter, publishedAt: { $notNull: true } };
       if (tahunAkademik) whereJadwal.tahunAkademik = tahunAkademik;
       if (semester) whereJadwal.semester = String(semester).toLowerCase();
-      if (jadwalId) whereJadwal.id = jadwalId;
+      if (jadwalId) {
+        if (!isNaN(Number(jadwalId))) {
+          whereJadwal.id = Number(jadwalId);
+        } else {
+          whereJadwal.documentId = jadwalId;
+        }
+      }
 
       const jadwalList = await strapi.db.query('plugin::siakad.jadwal').findMany({
         where: whereJadwal,
@@ -83,8 +90,9 @@ export default ({ strapi }: { strapi: Core.Strapi }) => ({
   async listJadwal(ctx: any) {
     const { dosenId } = ctx.params;
     const { tahunAkademik, semester } = ctx.query;
+    const dosenFilter = !isNaN(Number(dosenId)) ? Number(dosenId) : { documentId: dosenId };
     try {
-      const where: any = { dosen: dosenId, publishedAt: { $notNull: true } };
+      const where: any = { dosen: dosenFilter, publishedAt: { $notNull: true } };
       if (tahunAkademik) where.tahunAkademik = tahunAkademik;
       if (semester) where.semester = String(semester).toLowerCase();
       const jadwalList = await strapi.db.query('plugin::siakad.jadwal').findMany({
@@ -106,7 +114,7 @@ export default ({ strapi }: { strapi: Core.Strapi }) => ({
   async create(ctx: any) {
     const { dosenId } = ctx.params;
     const body = ctx.request.body || {};
-    const { jadwalId, jenis, judul, deskripsi, pertemuanKe, tanggal, deadline, link, fileId, videoUrl, embedCode, relatedTaskIds, questions, maxAttempts } = body;
+    const { jadwalId, jenis, judul, deskripsi, pertemuanKe, tanggal, deadline, link, fileId, videoUrl, embedCode, relatedTaskIds, questions, maxAttempts, quizDuration } = body;
 
     if (!jadwalId || !jenis || !judul || !judul.trim()) {
       return ctx.badRequest('jadwalId, jenis, dan judul wajib diisi');
@@ -125,7 +133,11 @@ export default ({ strapi }: { strapi: Core.Strapi }) => ({
 
     try {
       const jadwal = await strapi.db.query('plugin::siakad.jadwal').findOne({
-        where: { id: jadwalId, dosen: dosenId, publishedAt: { $notNull: true } },
+        where: {
+          $or: [{ id: jadwalId }, { documentId: jadwalId }],
+          dosen: { documentId: dosenId },
+          publishedAt: { $notNull: true }
+        },
       });
       if (!jadwal) return ctx.forbidden('Jadwal tidak ditemukan atau bukan kelas Anda');
 
@@ -144,6 +156,7 @@ export default ({ strapi }: { strapi: Core.Strapi }) => ({
       if (embedCode && embedCode.trim()) data.embedCode = embedCode.trim();
       if (questions) data.questions = questions;
       if (maxAttempts != null && maxAttempts !== '') data.maxAttempts = Number(maxAttempts);
+      if (quizDuration != null && quizDuration !== '') data.quizDuration = Number(quizDuration);
 
       const created = await strapi.documents('plugin::siakad.materi-ajar').create({
         data,
@@ -192,7 +205,7 @@ export default ({ strapi }: { strapi: Core.Strapi }) => ({
   async update(ctx: any) {
     const { dosenId, materiAjarId } = ctx.params;
     const body = ctx.request.body || {};
-    const { jenis, judul, deskripsi, pertemuanKe, tanggal, deadline, link, fileId, videoUrl, embedCode, relatedTaskIds, questions, maxAttempts } = body;
+    const { jenis, judul, deskripsi, pertemuanKe, tanggal, deadline, link, fileId, videoUrl, embedCode, relatedTaskIds, questions, maxAttempts, quizDuration } = body;
 
     try {
       // Find documentId first if numeric ID is provided
@@ -208,7 +221,11 @@ export default ({ strapi }: { strapi: Core.Strapi }) => ({
       const jadwal = (existing as any).jadwal;
       const jadwalId = jadwal?.id ?? jadwal;
       const jadwalRow = await strapi.db.query('plugin::siakad.jadwal').findOne({
-        where: { id: jadwalId, dosen: dosenId, publishedAt: { $notNull: true } },
+        where: {
+          $or: [{ id: jadwalId }, { documentId: jadwalId }],
+          dosen: { documentId: dosenId },
+          publishedAt: { $notNull: true }
+        },
       });
       if (!jadwalRow) return ctx.forbidden('Bukan materi ajar Anda');
 
@@ -250,6 +267,7 @@ export default ({ strapi }: { strapi: Core.Strapi }) => ({
       if (embedCode !== undefined) data.embedCode = embedCode && String(embedCode).trim() ? embedCode.trim() : null;
       if (questions !== undefined) data.questions = questions;
       if (maxAttempts !== undefined) data.maxAttempts = maxAttempts !== '' && maxAttempts != null ? Number(maxAttempts) : null;
+      if (quizDuration !== undefined) data.quizDuration = quizDuration !== '' && quizDuration != null ? Number(quizDuration) : null;
 
       if (relatedTaskIds !== undefined && Array.isArray(relatedTaskIds)) {
         const taskIds = relatedTaskIds.filter((id: any) => id);
@@ -335,7 +353,16 @@ export default ({ strapi }: { strapi: Core.Strapi }) => ({
         return (ctx.body = { data: [], jadwalList: [], pagination: { page: 1, pageSize, total: 0, pageCount: 0 } });
       }
 
-      const filteredJadwalIds = jadwalId ? jadwalIds.filter((id) => Number(id) === Number(jadwalId)) : jadwalIds;
+      const filteredJadwalIds = jadwalId
+        ? krsList
+          .filter((krs) => {
+            const j = krs.jadwal;
+            const jid = j?.id ?? j;
+            const jDocId = j?.documentId;
+            return String(jid) === String(jadwalId) || jDocId === String(jadwalId);
+          })
+          .map((krs) => Number(krs.jadwal?.id ?? krs.jadwal))
+        : jadwalIds;
 
       if (filteredJadwalIds.length === 0) {
         return (ctx.body = { data: [], jadwalList: [], pagination: { page: 1, pageSize, total: 0, pageCount: 0 } });

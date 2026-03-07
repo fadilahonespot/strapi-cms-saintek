@@ -7,15 +7,23 @@
     },
     "options": {},
     "attributes": {
+        "isHidden": {
+            "type": "boolean",
+            "default": false,
+            "description": "Sembunyikan seksi pengumuman ini"
+        },
         "title": {
-            "type": "string"
+            "type": "string",
+            "description": "Judul blok pengumuman (contoh: Pengumuman Terbaru)"
         },
         "subtitle": {
-            "type": "string"
+            "type": "string",
+            "description": "Teks penjelasan singkat di bawah judul"
         },
         "limit": {
             "type": "integer",
-            "default": 3
+            "default": 3,
+            "description": "Jumlah pengumuman yang ditampilkan"
         }
     }
 }

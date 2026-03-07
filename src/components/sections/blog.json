@@ -1,0 +1,29 @@
+{
+    "collectionName": "components_sections_blogs",
+    "info": {
+        "displayName": "Blog Section (Berita & Artikel)",
+        "icon": "file-text",
+        "description": "Daftar artikel dan berita terbaru dari kampus"
+    },
+    "options": {},
+    "attributes": {
+        "isHidden": {
+            "type": "boolean",
+            "default": false,
+            "description": "Sembunyikan seksi berita ini"
+        },
+        "title": {
+            "type": "string",
+            "description": "Judul blok berita (contoh: Berita Terbaru)"
+        },
+        "subtitle": {
+            "type": "string",
+            "description": "Teks penjelasan singkat di bawah judul"
+        },
+        "limit": {
+            "type": "integer",
+            "default": 3,
+            "description": "Jumlah artikel yang ditampilkan"
+        }
+    }
+}

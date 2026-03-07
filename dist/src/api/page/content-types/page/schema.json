@@ -43,13 +43,15 @@
                 "sections.stats",
                 "sections.programs-list",
                 "sections.news",
+                "sections.blog",
                 "sections.gallery",
                 "sections.agenda",
                 "sections.achievements",
                 "sections.video",
                 "sections.faq",
                 "sections.contact",
-                "sections.cta"
+                "sections.cta",
+                "sections.testimonials"
             ],
             "description": "Blok-blok komponen pembangun halaman (Page Builder)."
         }

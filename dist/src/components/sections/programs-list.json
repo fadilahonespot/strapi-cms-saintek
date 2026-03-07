@@ -7,15 +7,23 @@
     },
     "options": {},
     "attributes": {
+        "isHidden": {
+            "type": "boolean",
+            "default": false,
+            "description": "Sembunyikan seksi prodi ini"
+        },
         "title": {
-            "type": "string"
+            "type": "string",
+            "description": "Judul blok program studi"
         },
         "subtitle": {
-            "type": "string"
+            "type": "string",
+            "description": "Teks penjelasan singkat di bawah judul"
         },
         "limit": {
             "type": "integer",
-            "default": 6
+            "default": 6,
+            "description": "Jumlah maksimal prodi yang ditampilkan"
         }
     }
 }

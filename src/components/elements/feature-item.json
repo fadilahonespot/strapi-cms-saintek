@@ -9,21 +9,24 @@
     "attributes": {
         "icon": {
             "type": "string",
-            "description": "Nama icon dari Lucide (contoh: BookOpen, Users)"
+            "description": "Nama ikon Lucide (contoh: BookOpen, Users, GraduationCap)"
         },
         "title": {
             "type": "string",
-            "required": true
+            "required": true,
+            "description": "Judul fitur singkat"
         },
         "description": {
-            "type": "text"
+            "type": "text",
+            "description": "Penjelasan singkat mengenai fitur ini"
         },
         "ctaUrl": {
-            "type": "string"
+            "type": "string",
+            "description": "Tautan URL opsional jika item ingin diklik"
         },
         "gradient": {
             "type": "string",
-            "description": "Tailwind gradient classes (contoh: from-teal-500 to-cyan-500)"
+            "description": "Warna gradasi ikon (contoh: from-teal-500 to-cyan-500)"
         }
     }
 }

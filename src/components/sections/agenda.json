@@ -7,15 +7,23 @@
     },
     "options": {},
     "attributes": {
+        "isHidden": {
+            "type": "boolean",
+            "default": false,
+            "description": "Sembunyikan seksi agenda ini"
+        },
         "title": {
-            "type": "string"
+            "type": "string",
+            "description": "Judul blok agenda (contoh: Agenda Mendatang)"
         },
         "subtitle": {
-            "type": "string"
+            "type": "string",
+            "description": "Teks penjelasan singkat di bawah judul"
         },
         "limit": {
             "type": "integer",
-            "default": 6
+            "default": 6,
+            "description": "Jumlah maksimal agenda yang ditampilkan"
         }
     }
 }

@@ -877,6 +877,7 @@ export interface ApiPagePage extends Struct.CollectionTypeSchema {
         'sections.stats',
         'sections.programs-list',
         'sections.news',
+        'sections.blog',
         'sections.gallery',
         'sections.agenda',
         'sections.achievements',
@@ -884,6 +885,7 @@ export interface ApiPagePage extends Struct.CollectionTypeSchema {
         'sections.faq',
         'sections.contact',
         'sections.cta',
+        'sections.testimonials',
       ]
     >;
     slug: Schema.Attribute.UID<'title'>;
@@ -1050,14 +1052,8 @@ export interface ApiSiteSite extends Struct.SingleTypeSchema {
     draftAndPublish: false;
   };
   attributes: {
-    aboutDescription: Schema.Attribute.Text;
-    aboutMission: Schema.Attribute.JSON;
-    aboutTitle: Schema.Attribute.String;
-    aboutVision: Schema.Attribute.Text;
-    assetBackgroundPattern: Schema.Attribute.String;
-    assetGallery: Schema.Attribute.JSON;
-    assetHeroImage: Schema.Attribute.String;
-    assetLogo: Schema.Attribute.String;
+    assetBackgroundPattern: Schema.Attribute.Media<'images'>;
+    assetLogo: Schema.Attribute.Media<'images'>;
     contactAddress: Schema.Attribute.Text;
     contactEmail: Schema.Attribute.String;
     contactHours: Schema.Attribute.String;
@@ -1068,9 +1064,6 @@ export interface ApiSiteSite extends Struct.SingleTypeSchema {
     createdAt: Schema.Attribute.DateTime;
     createdBy: Schema.Attribute.Relation<'oneToOne', 'admin::user'> &
       Schema.Attribute.Private;
-    features: Schema.Attribute.JSON;
-    featuresSubtitle: Schema.Attribute.String;
-    featuresTitle: Schema.Attribute.String;
     footerCopyright: Schema.Attribute.String;
     footerExternalLinks: Schema.Attribute.JSON;
     footerLinks: Schema.Attribute.JSON;
@@ -1079,13 +1072,6 @@ export interface ApiSiteSite extends Struct.SingleTypeSchema {
     locale: Schema.Attribute.String & Schema.Attribute.Private;
     localizations: Schema.Attribute.Relation<'oneToMany', 'api::site.site'> &
       Schema.Attribute.Private;
-    mapEmbedUrl: Schema.Attribute.Text;
-    pmbCtaText: Schema.Attribute.String;
-    pmbCtaUrl: Schema.Attribute.String;
-    pmbDescription: Schema.Attribute.Text;
-    pmbPeriod: Schema.Attribute.String;
-    pmbSubtitle: Schema.Attribute.String;
-    pmbTitle: Schema.Attribute.String;
     publishedAt: Schema.Attribute.DateTime;
     sections: Schema.Attribute.DynamicZone<
       [
@@ -1097,6 +1083,7 @@ export interface ApiSiteSite extends Struct.SingleTypeSchema {
         'sections.stats',
         'sections.programs-list',
         'sections.news',
+        'sections.blog',
         'sections.gallery',
         'sections.agenda',
         'sections.achievements',
@@ -1104,29 +1091,17 @@ export interface ApiSiteSite extends Struct.SingleTypeSchema {
         'sections.faq',
         'sections.contact',
         'sections.cta',
+        'sections.testimonials',
+        'sections.partners',
       ]
     >;
     shortDesc: Schema.Attribute.Text;
     siteName: Schema.Attribute.String;
-    stats: Schema.Attribute.JSON;
     tagline: Schema.Attribute.String;
     updatedAt: Schema.Attribute.DateTime;
     updatedBy: Schema.Attribute.Relation<'oneToOne', 'admin::user'> &
       Schema.Attribute.Private;
-    videoEmbedUrl: Schema.Attribute.String;
-    videoTitle: Schema.Attribute.String;
     websiteUrl: Schema.Attribute.String;
-    welcomeImage: Schema.Attribute.String;
-    welcomeName: Schema.Attribute.String;
-    welcomePosition: Schema.Attribute.String;
-    welcomeQuote: Schema.Attribute.RichText &
-      Schema.Attribute.CustomField<
-        'plugin::ckeditor5.CKEditor',
-        {
-          preset: 'defaultHtml';
-        }
-      >;
-    welcomeTitle: Schema.Attribute.String;
     whatsappNumber: Schema.Attribute.String;
   };
 }
@@ -1159,6 +1134,49 @@ export interface ApiTestimonialTestimonial extends Struct.CollectionTypeSchema {
     updatedAt: Schema.Attribute.DateTime;
     updatedBy: Schema.Attribute.Relation<'oneToOne', 'admin::user'> &
       Schema.Attribute.Private;
+  };
+}
+
+export interface PluginAiAssistantAuditlog extends Struct.CollectionTypeSchema {
+  collectionName: 'ai_assistant_audit_logs';
+  info: {
+    description: 'Log aktivitas pembaruan data yang dilakukan oleh AI Assistant';
+    displayName: 'AI Audit Log';
+    pluralName: 'auditlogs';
+    singularName: 'auditlog';
+  };
+  options: {
+    draftAndPublish: false;
+  };
+  pluginOptions: {
+    'content-manager': {
+      visible: true;
+    };
+    'content-type-builder': {
+      visible: true;
+    };
+  };
+  attributes: {
+    action: Schema.Attribute.String & Schema.Attribute.Required;
+    contentType: Schema.Attribute.String;
+    createdAt: Schema.Attribute.DateTime;
+    createdBy: Schema.Attribute.Relation<'oneToOne', 'admin::user'> &
+      Schema.Attribute.Private;
+    data: Schema.Attribute.JSON;
+    errorMessage: Schema.Attribute.Text;
+    locale: Schema.Attribute.String & Schema.Attribute.Private;
+    localizations: Schema.Attribute.Relation<
+      'oneToMany',
+      'plugin::ai-assistant.auditlog'
+    > &
+      Schema.Attribute.Private;
+    publishedAt: Schema.Attribute.DateTime;
+    status: Schema.Attribute.Enumeration<['success', 'error', 'skipped']>;
+    targetDocumentId: Schema.Attribute.String;
+    updatedAt: Schema.Attribute.DateTime;
+    updatedBy: Schema.Attribute.Relation<'oneToOne', 'admin::user'> &
+      Schema.Attribute.Private;
+    userQuery: Schema.Attribute.Text;
   };
 }
 
@@ -2139,6 +2157,13 @@ export interface PluginSiakadMateriAjar extends Struct.CollectionTypeSchema {
       >;
     publishedAt: Schema.Attribute.DateTime;
     questions: Schema.Attribute.JSON;
+    quizDuration: Schema.Attribute.Integer &
+      Schema.Attribute.SetMinMax<
+        {
+          min: 1;
+        },
+        number
+      >;
     relatedMateri: Schema.Attribute.Relation<
       'manyToMany',
       'plugin::siakad.materi-ajar'
@@ -3017,6 +3042,7 @@ declare module '@strapi/strapi' {
       'api::scholarship.scholarship': ApiScholarshipScholarship;
       'api::site.site': ApiSiteSite;
       'api::testimonial.testimonial': ApiTestimonialTestimonial;
+      'plugin::ai-assistant.auditlog': PluginAiAssistantAuditlog;
       'plugin::content-releases.release': PluginContentReleasesRelease;
       'plugin::content-releases.release-action': PluginContentReleasesReleaseAction;
       'plugin::i18n.locale': PluginI18NLocale;

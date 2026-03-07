@@ -7,14 +7,30 @@
     },
     "options": {},
     "attributes": {
+        "isHidden": {
+            "type": "boolean",
+            "default": false,
+            "description": "Sembunyikan seksi statistik ini"
+        },
         "title": {
-            "type": "string"
+            "type": "string",
+            "description": "Judul blok statistik"
         },
         "subtitle": {
-            "type": "string"
+            "type": "string",
+            "description": "Teks penjelasan singkat di bawah judul"
         },
         "stats": {
-            "type": "json"
+            "type": "json",
+            "description": "Daftar statistik kampus (format: [{\"label\": \"Mhs\", \"value\": \"2k\"}, ...])"
+        },
+        "bgImage": {
+            "type": "media",
+            "multiple": false,
+            "allowedTypes": [
+                "images"
+            ],
+            "description": "Gambar latar belakang pengisian visual seksi statistik"
         }
     }
 }

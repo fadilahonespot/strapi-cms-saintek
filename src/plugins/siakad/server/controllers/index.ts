@@ -23,8 +23,10 @@ import siakadNotification from './siakad-notification';
 import tugasSubmission from './tugas-submission';
 import siakadKrsPengaturan from './siakad-krs-pengaturan';
 import quizSubmission from './quiz-submission';
+import dashboard from './dashboard';
 
 export default {
+  dashboard,
   mahasiswa,
   nilai,
   krs,

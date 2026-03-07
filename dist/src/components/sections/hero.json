@@ -7,39 +7,53 @@
     },
     "options": {},
     "attributes": {
+        "isHidden": {
+            "type": "boolean",
+            "default": false,
+            "description": "Sembunyikan seksi Hero ini"
+        },
         "title": {
             "type": "string",
-            "required": true
+            "required": true,
+            "description": "Judul besar utama di halaman depan"
         },
         "subtitle": {
-            "type": "text"
+            "type": "text",
+            "description": "Teks slogan atau sub-judul pendukung"
         },
         "bgImage": {
             "allowedTypes": [
                 "images"
             ],
             "type": "media",
-            "multiple": false
+            "multiple": false,
+            "description": "Gambar latar belakang besar (Hero Image)"
         },
         "ctaLabel": {
-            "type": "string"
+            "type": "string",
+            "description": "Teks tombol utama (contoh: Daftar Siakad)"
         },
         "ctaUrl": {
-            "type": "string"
+            "type": "string",
+            "description": "Tautan URL tombol utama"
         },
         "description": {
-            "type": "text"
+            "type": "text",
+            "description": "Paragraf deskripsi opsional di bawah judul"
         },
         "badges": {
             "type": "component",
             "repeatable": true,
-            "component": "elements.hero-badge"
+            "component": "elements.hero-badge",
+            "description": "Label-label kecil di atas judul (contoh: Akreditasi Unggul)"
         },
         "secondaryCtaLabel": {
-            "type": "string"
+            "type": "string",
+            "description": "Teks tombol sekunder (contoh: Lihat Prodi)"
         },
         "secondaryCtaUrl": {
-            "type": "string"
+            "type": "string",
+            "description": "Tautan URL tombol sekunder"
         }
     }
 }

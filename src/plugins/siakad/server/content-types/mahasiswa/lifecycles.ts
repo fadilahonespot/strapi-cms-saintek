@@ -299,9 +299,18 @@ export default {
 
     // Jika nim atau nama diupdate, update juga displayName
     if (nim !== undefined || nama !== undefined) {
-      const result = event.result;
-      const finalNim = nim ?? (result as any)?.nim;
-      const finalNama = nama ?? (result as any)?.nama;
+      let finalNim = nim;
+      let finalNama = nama;
+
+      // Di Strapi 5, result mungkin belum ada di beforeUpdate, ambil dari DB jika perlu
+      if (finalNim === undefined || finalNama === undefined) {
+        const id = (params as any)?.where?.id;
+        if (id) {
+          const current = await strapi.db.query('plugin::siakad.mahasiswa').findOne({ where: { id } });
+          if (finalNim === undefined) finalNim = current?.nim;
+          if (finalNama === undefined) finalNama = current?.nama;
+        }
+      }
 
       if (finalNim && finalNama) {
         (data as any).displayName = `${finalNim} - ${finalNama}`;
@@ -337,37 +346,40 @@ export default {
     const { result, params } = event;
     if (!result?.id) return;
 
+    const data = params?.data ?? {};
+    strapi.log.info(`[siakad:mahasiswa] afterUpdate trigger for ID: ${result.id}. Params Data: ${JSON.stringify(data)}`);
+
     // Skip jika ini adalah update internal (hanya mengubah field user)
     if (updatingUser.has(result.id)) {
+      strapi.log.debug(`[siakad:mahasiswa] Internal update detected for ${result.id}, skipping sync.`);
       return;
     }
 
-    // Update displayName jika nim atau nama diupdate
-    const data = params?.data ?? {};
-    const nim = (data?.nim ?? result?.nim) as string | undefined;
-    const nama = (data?.nama ?? result?.nama) as string | undefined;
+    // Capture the NEWEST data, preferring params.data over result (which might be the old row state in some Strapi 5 flows)
+    const nim = (data.nim !== undefined ? data.nim : result.nim) as string | undefined;
+    const nama = (data.nama !== undefined ? data.nama : result.nama) as string | undefined;
+    const email = (data.email !== undefined ? data.email : result.email) as string | undefined;
 
-    if (nim !== undefined || nama !== undefined) {
-      await updateDisplayName(result.id, nim, nama, true);
+    strapi.log.info(`[siakad:mahasiswa] sync data check - NIM: ${nim}, Nama: ${nama}, Email: ${email}`);
+
+    // 1. Update displayName jika nim atau nama diupdate
+    if (data.nim !== undefined || data.nama !== undefined) {
+      if (nim && nama) {
+        await updateDisplayName(result.id, nim, nama, true);
+      }
     }
 
-    // Skip jika sudah punya user
-    if (result.user?.id) return;
-
-    // Skip jika update hanya untuk field lain (bukan nim/email)
+    // 2. Sinkronkan User
+    // Jika update melibatkan field user (nim, email, nama), paksa sync ulang user terkait
     const isUpdatingUserFields = data.nim !== undefined || data.email !== undefined || data.nama !== undefined;
-    if (!isUpdatingUserFields && result.user) {
-      return;
-    }
 
-    const email = (data?.email ?? result?.email) as string | undefined;
-
-    if (!nim || !email) return;
-
-    try {
-      await ensureUserForMahasiswa(result.id, { nim, email, nama }, true); // Skip lifecycle untuk mencegah loop
-    } catch (err: unknown) {
-      strapi.log.error('[siakad:mahasiswa] afterUpdate: Error saat buat user:', err instanceof Error ? err.message : err);
+    if (isUpdatingUserFields && nim && email) {
+      try {
+        strapi.log.info(`[siakad:mahasiswa] Triggering ensureUserForMahasiswa for ${nim} with Name: ${nama}`);
+        await ensureUserForMahasiswa(result.id, { nim, email, nama }, true);
+      } catch (err: unknown) {
+        strapi.log.error('[siakad:mahasiswa] afterUpdate error during user sync:', err instanceof Error ? err.message : err);
+      }
     }
   },
 

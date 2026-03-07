@@ -70,11 +70,19 @@ export default ({ strapi }: { strapi: Core.Strapi }) => ({
         if (mhs) documentId = (mhs as any).documentId;
       }
 
-      // Jangan pakai select pada relation (hanya untuk scalar). Tanpa populate, materiAjar = FK id.
+      // Populate materiAjar untuk mendapatkan ID nya
       const list = await strapi.db.query('plugin::siakad.materi-ajar-bookmark').findMany({
         where: { mahasiswa: { documentId } },
+        populate: ['materiAjar'],
       });
-      const ids = (list as any[]).map((b) => (typeof b.materiAjar === 'object' && b.materiAjar?.id != null ? b.materiAjar.id : b.materiAjar)).filter((id) => id != null && id !== '');
+      const ids = (list as any[])
+        .map((b) => {
+          if (typeof b.materiAjar === 'object' && b.materiAjar != null) {
+            return b.materiAjar.id;
+          }
+          return b.materiAjar;
+        })
+        .filter((id) => id != null && id !== '');
       ctx.body = { data: ids };
     } catch (error: any) {
       strapi.log.error('[siakad:materi-ajar-bookmark] Error ids:', error);

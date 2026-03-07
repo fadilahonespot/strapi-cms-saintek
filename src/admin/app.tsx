@@ -3,6 +3,8 @@ import type { StrapiApp } from '@strapi/strapi/admin';
 import { Book } from '@strapi/icons';
 import { setPluginConfig, defaultTheme } from '@_sh/strapi-plugin-ckeditor';
 import { NilaiRealtimePanel } from './extensions/nilai-realtime';
+import { Chatbot } from '../plugins/ai-assistant/admin/src/components/Chatbot/Chatbot';
+import { createRoot } from 'react-dom/client';
 
 export default {
   config: {
@@ -52,6 +54,20 @@ export default {
             ),
         }),
       ]);
+    }
+
+    // AI Chatbot Global - Direct DOM mounting for guaranteed visibility 
+    if (typeof document !== 'undefined') {
+      try {
+        const container = document.createElement('div');
+        container.id = 'strapi-ai-chatbot-root';
+        document.body.appendChild(container);
+        const root = createRoot(container);
+        root.render(<Chatbot />);
+        console.log('[SIAKAD] AI Assistant Chatbot mounted directly to document.body');
+      } catch (err) {
+        console.error('[SIAKAD] Error mounting Chatbot:', err);
+      }
     }
   },
 };

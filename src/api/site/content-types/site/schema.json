@@ -35,66 +35,6 @@
       "type": "string",
       "description": "Alamat URL utama halaman depan (Homepage)."
     },
-    "welcomeTitle": {
-      "type": "string",
-      "description": "Judul besar sambutan di halaman utama situs."
-    },
-    "welcomeName": {
-      "type": "string",
-      "description": "Nama Rektor atau sosok yang memberikan salam sambutan."
-    },
-    "welcomePosition": {
-      "type": "string",
-      "description": "Jabatan sosok pimpinan (contoh: Rektor, Dekan, Direktur)."
-    },
-    "welcomeImage": {
-      "type": "string",
-      "description": "Upload pas foto pimpinan untuk ditampilkan di blok sambutan (Rekomendasi rasio 1:1, format PNG transparan)."
-    },
-    "aboutTitle": {
-      "type": "string",
-      "description": "Judul untuk blok seksi 'Tentang Kami'."
-    },
-    "aboutDescription": {
-      "type": "text",
-      "description": "Paragraf narasi penjabaran sejarah singkat atau profil institusi."
-    },
-    "aboutVision": {
-      "type": "text",
-      "description": "Visi resmi dari institusi kampus."
-    },
-    "aboutMission": {
-      "type": "json",
-      "description": "Misi institusi kampus (ditambahkan dalam bentuk array/daftar)."
-    },
-    "stats": {
-      "type": "json",
-      "description": "Daftar statistik kampus berupa angka (contoh: 2000 Mahasiswa Aktif, 40 Dosen)."
-    },
-    "pmbTitle": {
-      "type": "string",
-      "description": "Judul seksi/blok Informasi Penerimaan Mahasiswa Baru."
-    },
-    "pmbSubtitle": {
-      "type": "string",
-      "description": "Teks sub-judul promosi PMB."
-    },
-    "pmbDescription": {
-      "type": "text",
-      "description": "Deskripsi naratif singkat untuk mempromosikan pendaftaran PMB."
-    },
-    "pmbCtaText": {
-      "type": "string",
-      "description": "Label teks pada tombol/link pendaftaran (contoh: 'Daftar Sekarang')."
-    },
-    "pmbCtaUrl": {
-      "type": "string",
-      "description": "Tautan URL rute eksternal/internal saat tombol daftar PMB diklik."
-    },
-    "pmbPeriod": {
-      "type": "string",
-      "description": "Periode/Gelombang pendaftaran yang sedang berjalan saat ini (Maks. 1 baris)."
-    },
     "contactTitle": {
       "type": "string",
       "description": "Judul di halaman / blok Kontak."
@@ -136,55 +76,24 @@
       "description": "Tautan rujukan situs luar pada bagian kaki (footer) website."
     },
     "assetLogo": {
-      "type": "string",
+      "type": "media",
+      "multiple": false,
+      "allowedTypes": [
+        "images"
+      ],
       "description": "Logo situs Frontend (bisa sama atau beda resolusi dengan Siakad Pengaturan)."
     },
-    "assetHeroImage": {
-      "type": "string",
-      "description": "Gambar/Foto sampul ukuran penuh (Hero/Banner) untuk bagian paling atas halaman."
-    },
     "assetBackgroundPattern": {
-      "type": "string",
+      "type": "media",
+      "multiple": false,
+      "allowedTypes": [
+        "images"
+      ],
       "description": "Gambar ornamen latar ilustrasi situs."
-    },
-    "assetGallery": {
-      "type": "json",
-      "description": "Kumpulan foto dokumentasi berbagai fasilitas/kegiatan kampus (Carousel/Slider)."
-    },
-    "mapEmbedUrl": {
-      "type": "text",
-      "description": "Tautan kode iFrame lokasi dari Google Maps untuk ditampilkan embedded di situs."
-    },
-    "videoTitle": {
-      "type": "string",
-      "description": "Judul untuk blok Video Profil."
-    },
-    "videoEmbedUrl": {
-      "type": "string",
-      "description": "Tautan Embed YouTube Iklan Kampus (contoh: https://www.youtube.com/embed/XXXXX)."
-    },
-    "featuresTitle": {
-      "type": "string",
-      "description": "Judul blok keunggulan/fasilitas (contoh: 'Kenapa Memilih Kami?')."
-    },
-    "featuresSubtitle": {
-      "type": "string",
-      "description": "Teks pelengkap pemicu profil/fitur/fasilitas."
-    },
-    "features": {
-      "type": "json",
-      "description": "Daftar rincian poin-poin fasilitas unggulan kampus (seperti: Free Wifi, Perpus Lengkap)."
     },
     "whatsappNumber": {
       "type": "string",
       "description": "Nomor kontak WhatsApp interaktif (tanpa + atau spasi, contoh: 628123456789)."
-    },
-    "welcomeQuote": {
-      "type": "customField",
-      "customField": "plugin::ckeditor5.CKEditor",
-      "options": {
-        "preset": "defaultHtml"
-      }
     },
     "sections": {
       "type": "dynamiczone",
@@ -197,13 +106,16 @@
         "sections.stats",
         "sections.programs-list",
         "sections.news",
+        "sections.blog",
         "sections.gallery",
         "sections.agenda",
         "sections.achievements",
         "sections.video",
         "sections.faq",
         "sections.contact",
-        "sections.cta"
+        "sections.cta",
+        "sections.testimonials",
+        "sections.partners"
       ],
       "description": "Blok-blok komponen untuk menyusun konten halaman utama secara dinamis."
     }

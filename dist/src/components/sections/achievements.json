@@ -7,18 +7,23 @@
     },
     "options": {},
     "attributes": {
+        "isHidden": {
+            "type": "boolean",
+            "default": false,
+            "description": "Sembunyikan seksi prestasi ini"
+        },
         "title": {
-            "type": "string"
+            "type": "string",
+            "description": "Judul blok prestasi"
         },
         "subtitle": {
-            "type": "string"
+            "type": "string",
+            "description": "Teks sub-judul (opsional)"
         },
         "showSubtitle": {
             "type": "boolean",
-            "default": true
-        },
-        "items": {
-            "type": "json"
+            "default": true,
+            "description": "Tampilkan/sembunyikan sub-judul"
         }
     }
 }

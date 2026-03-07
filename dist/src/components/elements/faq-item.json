@@ -9,11 +9,13 @@
     "attributes": {
         "question": {
             "type": "string",
-            "required": true
+            "required": true,
+            "description": "Teks pertanyaan (contoh: Bagaimana cara mendaftar?)"
         },
         "answer": {
             "type": "text",
-            "required": true
+            "required": true,
+            "description": "Jawaban mendetail untuk pertanyaan tersebut"
         }
     }
 }

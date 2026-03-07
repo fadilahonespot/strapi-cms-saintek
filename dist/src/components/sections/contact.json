@@ -7,29 +7,40 @@
     },
     "options": {},
     "attributes": {
+        "isHidden": {
+            "type": "boolean",
+            "default": false,
+            "description": "Sembunyikan seksi kontak ini"
+        },
         "title": {
             "type": "string",
-            "default": "Hubungi Kami"
+            "default": "Hubungi Kami",
+            "description": "Judul blok kontak"
         },
         "address": {
-            "type": "text"
+            "type": "text",
+            "description": "Alamat fisik (kosongkan untuk menggunakan data global)"
         },
         "phone": {
-            "type": "string"
+            "type": "string",
+            "description": "Nomor telepon (kosongkan untuk menggunakan data global)"
         },
         "email": {
-            "type": "string"
+            "type": "string",
+            "description": "Alamat email (kosongkan untuk menggunakan data global)"
         },
         "hours": {
-            "type": "string"
+            "type": "string",
+            "description": "Jam operasional (kosongkan untuk menggunakan data global)"
         },
         "mapEmbedUrl": {
             "type": "text",
-            "description": "Tautan iFrame Google Maps"
+            "description": "Tautan iFrame Google Maps khusus untuk blok ini"
         },
         "showSocials": {
             "type": "boolean",
-            "default": true
+            "default": true,
+            "description": "Tampilkan ikon media sosial"
         }
     }
 }

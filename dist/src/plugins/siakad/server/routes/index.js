@@ -16,6 +16,9 @@ exports.default = {
                 config: {
                     policies: [],
                     auth: false, // Set true untuk require auth
+                    documentation: {
+                        tag: 'SIAKAD Mahasiswa',
+                    },
                 },
             },
             {
@@ -25,6 +28,9 @@ exports.default = {
                 config: {
                     policies: [],
                     auth: false,
+                    documentation: {
+                        tag: 'SIAKAD Mahasiswa',
+                    },
                 },
             },
             {
@@ -306,6 +312,15 @@ exports.default = {
                 method: 'GET',
                 path: '/dosen/:dosenId/mahasiswa-per-matakuliah',
                 handler: 'dosen.getMahasiswaPerMatakuliah',
+                config: {
+                    policies: [],
+                    auth: false,
+                },
+            },
+            {
+                method: 'GET',
+                path: '/dosen/:dosenId/absensi/rekap',
+                handler: 'absensi.getRecapByJadwal',
                 config: {
                     policies: [],
                     auth: false,

@@ -17,6 +17,7 @@ exports.default = ({ env }) => ({
             actionOptions: {
                 upload: {
                     folder: 'saintek',
+                    resource_type: 'auto',
                 },
                 delete: {},
             },
@@ -25,9 +26,38 @@ exports.default = ({ env }) => ({
     siakad: {
         enabled: true,
         resolve: './dist/src/plugins/siakad',
-        // config: {
-        //   tahunAkademik: '2025/2026',
-        //   semesterAktif: 2, // 1 = ganjil, 2 = genap
-        // },
+    },
+    documentation: {
+        enabled: true,
+        config: {
+            openapi: '3.0.0',
+            info: {
+                version: '1.0.0',
+                title: 'Saintek CMS + SIAKAD API',
+                description: 'Dokumentasi API untuk sistem CMS Kampus dan Plugin SIAKAD',
+                contact: {
+                    name: 'Ahmad Fadilah',
+                },
+                license: {
+                    name: 'MIT',
+                },
+            },
+            'x-strapi-config': {
+                // Hanya izinkan akses jika bukan di environment produksi
+                enabled: env('NODE_ENV') !== 'production',
+                alwaysGenerate: true,
+                generateDefaultResponse: true,
+            },
+        },
+    },
+    mcp: {
+        enabled: env.bool('ENABLE_MCP', env('NODE_ENV') !== 'production'),
+        config: {
+            storage: 'memory', // In-memory session management
+        },
+    },
+    'ai-assistant': {
+        enabled: true,
+        resolve: './dist/src/plugins/ai-assistant',
     },
 });

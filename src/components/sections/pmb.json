@@ -7,23 +7,50 @@
     },
     "options": {},
     "attributes": {
+        "isHidden": {
+            "type": "boolean",
+            "default": false,
+            "description": "Sembunyikan seksi PMB ini"
+        },
         "title": {
-            "type": "string"
+            "type": "string",
+            "description": "Judul blok pendaftaran (contoh: Pendaftaran Mahasiswa Baru)"
         },
         "subtitle": {
-            "type": "string"
+            "type": "string",
+            "description": "Teks penjelasan singkat di bawah judul"
         },
         "description": {
-            "type": "text"
+            "type": "text",
+            "description": "Informasi tambahan atau syarat pendaftaran"
         },
         "ctaText": {
-            "type": "string"
+            "type": "string",
+            "description": "Teks tombol pendaftaran (contoh: Daftar Sekarang)"
         },
         "ctaUrl": {
-            "type": "string"
+            "type": "string",
+            "description": "Tautan URL ke portal pendaftaran"
+        },
+        "ctaSecondaryText": {
+            "type": "string",
+            "description": "Teks tombol sekunder (contoh: Lihat Fasilitas)"
+        },
+        "ctaSecondaryUrl": {
+            "type": "string",
+            "description": "Tautan URL untuk tombol sekunder"
         },
         "period": {
-            "type": "string"
+            "type": "string",
+            "description": "Teks periode pendaftaran (contoh: Gelombang I: Jan - Mar 2026)"
+        },
+        "bgImage": {
+            "type": "media",
+            "multiple": false,
+            "allowedTypes": [
+                "images"
+            ],
+            "description": "Gambar latar belakang pengisian visual seksi PMB"
         }
     }
 }

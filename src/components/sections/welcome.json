@@ -7,18 +7,34 @@
     },
     "options": {},
     "attributes": {
+        "isHidden": {
+            "type": "boolean",
+            "default": false,
+            "description": "Sembunyikan seksi sambutan ini"
+        },
         "showTitle": {
             "type": "boolean",
-            "default": true
+            "default": true,
+            "description": "Tampilkan/sembunyikan judul besar"
         },
         "title": {
-            "type": "string"
+            "type": "string",
+            "description": "Judul blok sambutan (contoh: Sambutan Rektor)",
+            "pluginOptions": {
+                "content-manager": {
+                    "metadata": {
+                        "description": "Judul blok sambutan (contoh: Sambutan Rektor)"
+                    }
+                }
+            }
         },
         "name": {
-            "type": "string"
+            "type": "string",
+            "description": "Nama pimpinan yang memberikan sambutan"
         },
         "position": {
-            "type": "string"
+            "type": "string",
+            "description": "Jabatan pimpinan (contoh: Rektor USM)"
         },
         "image": {
             "type": "media",
@@ -26,10 +42,12 @@
             "required": false,
             "allowedTypes": [
                 "images"
-            ]
+            ],
+            "description": "Foto pimpinan (Rekomendasi: PNG transparan tanpa background)"
         },
         "quote": {
-            "type": "text"
+            "type": "text",
+            "description": "Isi teks sambutan atau kutipan pimpinan"
         }
     }
 }

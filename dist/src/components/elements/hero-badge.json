@@ -8,11 +8,12 @@
     "attributes": {
         "label": {
             "type": "string",
-            "required": true
+            "required": true,
+            "description": "Teks label (contoh: Pendaftaran Dibuka)"
         },
         "icon": {
             "type": "string",
-            "description": "Nama icon Lucide (contoh: ShieldCheck, Code, Briefcase)"
+            "description": "Nama ikon Lucide (contoh: ShieldCheck, Star, Calendar)"
         }
     }
 }

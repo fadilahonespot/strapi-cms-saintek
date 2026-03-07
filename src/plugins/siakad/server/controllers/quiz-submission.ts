@@ -22,7 +22,7 @@ export default ({ strapi }: { strapi: Core.Strapi }) => ({
             // 1. Ambil data materi-ajar (kuis)
             const materi = await strapi.db.query('plugin::siakad.materi-ajar').findOne({
                 where: { id: materiAjarId, jenis: 'kuis' },
-                select: ['id', 'documentId', 'questions', 'judul']
+                select: ['id', 'documentId', 'questions', 'judul', 'quizDuration']
             });
 
             if (!materi) {
@@ -59,6 +59,12 @@ export default ({ strapi }: { strapi: Core.Strapi }) => ({
             const totalQuestions = questions.length;
             const detailedAnswers = questions.map((q: any) => {
                 const studentAnswer = answers.find((a: any) => a.questionId === q.id);
+                // Biarkan validasi time limits longgar di backend jika dikirim valid = 10 sec padding,
+                // Namun frontend sudah override & auto-submit jika habis.
+                // Jika ingin validasi limit strict: 
+                // if ((materi as any).quizDuration && timeSpent > ((materi as any).quizDuration * 60) + 30) { 
+                //   // Reject 
+                // } 
                 const isCorrect = studentAnswer && studentAnswer.selectedOption === q.correctAnswer;
                 if (isCorrect) correctCount++;
 
@@ -143,16 +149,29 @@ export default ({ strapi }: { strapi: Core.Strapi }) => ({
     async getMySubmission(ctx: any) {
         const { mahasiswaId, materiAjarId } = ctx.params;
         try {
-            const submission = await strapi.db.query('plugin::siakad.quiz-submission').findOne({
+            const submissions = await strapi.db.query('plugin::siakad.quiz-submission').findMany({
                 where: {
                     mahasiswa: mahasiswaId,
                     materiAjar: materiAjarId
                 },
                 populate: ['materiAjar'],
-                orderBy: { createdAt: 'desc' }
+                orderBy: { attemptNumber: 'desc' }
             });
 
-            ctx.body = { data: submission };
+            if (!submissions || submissions.length === 0) {
+                return ctx.body = { data: null };
+            }
+
+            const highestScore = Math.max(...submissions.map((s: any) => s.score));
+            const latestSubmission = submissions[0];
+
+            ctx.body = {
+                data: {
+                    ...latestSubmission,
+                    highestScore,
+                    allSubmissions: submissions
+                }
+            };
         } catch (error: any) {
             strapi.log.error('[siakad:quiz] Error getMySubmission:', error);
             ctx.throw(500, error.message || 'Gagal mengambil data submission');

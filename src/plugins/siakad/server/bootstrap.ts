@@ -7,6 +7,7 @@ export default async ({ strapi }: { strapi: any }) => {
   // Bootstrap logic untuk plugin SIAKAD
   strapi.log.info('[SIAKAD] Plugin bootstrapped successfully');
 
+  /*
   // Berikan permission upload ke role Dosen dan Mahasiswa
   // Membuat permission upload jika belum ada, kemudian memberikannya ke role
   try {
@@ -121,6 +122,7 @@ export default async ({ strapi }: { strapi: any }) => {
     const errorMsg = err instanceof Error ? err.message : String(err);
     strapi.log.warn(`[SIAKAD] Error saat konfigurasi upload permissions: ${errorMsg}`);
   }
+  */
 
   // Konfigurasi mainField untuk semua relasi yang menggunakan Mahasiswa atau Dosen
   try {
@@ -221,7 +223,9 @@ export default async ({ strapi }: { strapi: any }) => {
   // Nilai: nilaiAkhir, grade, bobot tetap editable di CM agar script real-time bisa update state.
   // Lock input pakai readOnly di script (nilai-realtime.tsx) supaya user tidak bisa edit.
 
-  // Sembunyikan field displayName di form (terisi otomatis) agar tidak membingungkan
+  // Sembunyikan field displayName di form (terisi otomatis) dipindahkan ke konfigurasi manual di UI 
+  // untuk mencegah error 400 Bad Request saat simpan layout view.
+  /*
   try {
     const cmService = strapi.plugin('content-manager').service('content-types');
     const displayNameHiddenContentTypes = [
@@ -265,7 +269,9 @@ export default async ({ strapi }: { strapi: any }) => {
     const errorMsg = err instanceof Error ? err.message : String(err);
     strapi.log.warn(`[SIAKAD] Error saat konfigurasi displayName hidden: ${errorMsg}`);
   }
+  */
 
+  /*
   // List view KRS: tambahkan createdAt dan tahunAkademik ke kolom yang ditampilkan
   try {
     const cmService = strapi.plugin('content-manager').service('content-types');
@@ -289,7 +295,9 @@ export default async ({ strapi }: { strapi: any }) => {
     const errorMsg = err instanceof Error ? err.message : String(err);
     strapi.log.warn(`[SIAKAD] Error saat konfigurasi list view KRS: ${errorMsg}`);
   }
+  */
 
+  /*
   // List view Mata Kuliah: tambahkan semester dan program (jurusan) ke kolom yang ditampilkan
   try {
     const cmService = strapi.plugin('content-manager').service('content-types');
@@ -319,6 +327,7 @@ export default async ({ strapi }: { strapi: any }) => {
     const errorMsg = err instanceof Error ? err.message : String(err);
     strapi.log.warn(`[SIAKAD] Error saat konfigurasi list view Mata Kuliah: ${errorMsg}`);
   }
+  */
 
   // Register middleware untuk memastikan Content Manager API selalu populate relasi KRS
   try {
@@ -856,5 +865,209 @@ export default async ({ strapi }: { strapi: any }) => {
   } catch (err: unknown) {
     const errorMsg = err instanceof Error ? err.message : String(err);
     strapi.log.warn(`[SIAKAD] Error registering Content Manager middleware: ${errorMsg}`);
+  }
+
+  // ==================== MCP TOOLS REGISTRATION ====================
+  // Register tools to allow AI interaction via Model Context Protocol
+  try {
+    const mcpPlugin = strapi.plugin('mcp');
+    const mcpCustomService = mcpPlugin?.service('custom');
+
+    if (mcpCustomService) {
+      const { z } = require('zod');
+
+      // Tool: Query (Find Many)
+      mcpCustomService.registerTool({
+        name: 'siakad_query',
+        description: 'Search and retrieve entries from SIAKAD or CMS data.',
+        argsSchema: z.object({
+          contentType: z.string().describe('UID of the content type (e.g., plugin::siakad.mahasiswa)'),
+          filters: z.record(z.any()).optional().describe('Standard Strapi filters object'),
+          populate: z.array(z.string()).optional().describe('Relations to populate'),
+          limit: z.number().optional().default(10).describe('Maximum results to return')
+        }),
+        callback: async (args: any) => {
+          const { contentType, filters, populate, limit } = args;
+          const result = await strapi.db.query(contentType).findMany({
+            where: filters,
+            populate,
+            limit
+          });
+          return {
+            content: [{ type: 'text', text: JSON.stringify(result) }]
+          };
+        }
+      });
+
+      // Tool: Create Mahasiswa
+      mcpCustomService.registerTool({
+        name: 'siakad_create_mahasiswa',
+        description: 'Create a new student (mahasiswa) entry with specific fields.',
+        argsSchema: z.object({
+          nim: z.string().describe('Nomor Induk Mahasiswa'),
+          nama: z.string().describe('Nama Lengkap Mahasiswa'),
+          email: z.string().describe('Email Mahasiswa'),
+          telepon: z.string().optional().describe('Nomor Handphone / WhatsApp'),
+          tanggalLahir: z.string().optional().describe('Tanggal Lahir (YYYY-MM-DD)'),
+          tempatLahir: z.string().optional().describe('Kota tempat lahir'),
+          jenisKelamin: z.enum(['L', 'P']).optional().default('L').describe('Jenis Kelamin (L/P)'),
+          alamat: z.string().optional().describe('Alamat lengkap domisili'),
+          tahunMasuk: z.number().describe('Tahun angkatan (2020-2100)'),
+          semester: z.number().optional().default(1).describe('Semester saat ini'),
+          programId: z.string().optional().describe('Document ID of the Program Studi'),
+          statusMahasiswa: z.enum(['aktif', 'cuti', 'do', 'lulus', 'mengundurkan_diri']).optional().default('aktif'),
+        }),
+        callback: async (args: any) => {
+          const { nim, nama, email, programId, ...rest } = args;
+
+          // 1. Manage User Account
+          let usersPermRole = await strapi.db.query('plugin::users-permissions.role').findOne({
+            where: { name: 'Mahasiswa' }
+          });
+
+          let user = await strapi.db.query('plugin::users-permissions.user').findOne({
+            where: { $or: [{ username: nim }, { email }] }
+          });
+
+          if (!user) {
+            user = await strapi.service('plugin::users-permissions.user').add({
+              username: nim,
+              email: email,
+              password: nim, // Password is exactly the NIM
+              role: usersPermRole?.id,
+              confirmed: true,
+            });
+            strapi.log.info(`[SIAKAD] Created user for Mahasiswa: ${nim}`);
+          }
+
+          // 2. Create Mahasiswa Entry
+          const data: any = {
+            nim,
+            nama,
+            email,
+            displayName: `${nim} - ${nama}`,
+            user: user.id,
+            ...rest
+          };
+          if (programId) data.program = programId;
+
+          const result = await strapi.documents('plugin::siakad.mahasiswa').create({
+            data,
+            status: 'published'
+          });
+
+          return {
+            content: [{ type: 'text', text: JSON.stringify(result) }]
+          };
+        }
+      });
+
+      // Tool: Create Dosen
+      mcpCustomService.registerTool({
+        name: 'siakad_create_dosen',
+        description: 'Create a new lecturer (dosen) entry.',
+        argsSchema: z.object({
+          nidn: z.string().describe('NIDN atau NIP Dosen'),
+          nama: z.string().describe('Nama Lengkap Dosen (Tanpa gelar)'),
+          email: z.string().describe('Email Dosen'),
+          gelarDepan: z.string().optional().describe('Gelar di depan nama'),
+          gelarBelakang: z.string().optional().describe('Gelar di belakang nama'),
+          statusDosen: z.enum(['aktif', 'cuti', 'pensiun', 'non_aktif']).optional().default('aktif'),
+        }),
+        callback: async (args: any) => {
+          const { nidn, nama, email, ...rest } = args;
+
+          // 1. Manage User Account
+          let usersPermRole = await strapi.db.query('plugin::users-permissions.role').findOne({
+            where: { name: 'Dosen' }
+          });
+
+          let user = await strapi.db.query('plugin::users-permissions.user').findOne({
+            where: { $or: [{ username: nidn }, { email }] }
+          });
+
+          if (!user) {
+            user = await strapi.service('plugin::users-permissions.user').add({
+              username: nidn,
+              email: email,
+              password: `${nidn}@Siakad2024`, // Default password
+              role: usersPermRole?.id,
+              confirmed: true,
+            });
+            strapi.log.info(`[SIAKAD] Created user for Dosen: ${nidn}`);
+          }
+
+          // 2. Create Dosen Entry
+          const result = await strapi.documents('plugin::siakad.dosen').create({
+            data: {
+              nidn,
+              nama,
+              email,
+              displayName: `${nidn} - ${nama}`,
+              user: user.id,
+              ...rest
+            },
+            status: 'published'
+          });
+
+          return {
+            content: [{ type: 'text', text: JSON.stringify(result) }]
+          };
+        }
+      });
+
+      // Tool: Create Mata Kuliah
+      mcpCustomService.registerTool({
+        name: 'siakad_create_matakuliah',
+        description: 'Create a new course (mata kuliah) entry.',
+        argsSchema: z.object({
+          kode: z.string().describe('Kode Mata Kuliah (contoh: MK001)'),
+          nama: z.string().describe('Nama Mata Kuliah'),
+          sks: z.number().min(1).max(6).describe('Jumlah SKS'),
+          semester: z.number().min(1).max(8).describe('Semester penawaran'),
+          jenis: z.enum(['wajib', 'pilihan', 'praktikum', 'tugas_akhir']).optional().default('wajib'),
+        }),
+        callback: async (args: any) => {
+          const { kode, nama, ...rest } = args;
+          const result = await strapi.documents('plugin::siakad.matakuliah').create({
+            data: {
+              kode,
+              nama,
+              displayName: `${kode} - ${nama}`,
+              ...rest
+            },
+            status: 'published'
+          });
+          return {
+            content: [{ type: 'text', text: JSON.stringify(result) }]
+          };
+        }
+      });
+
+      // Tool: Create Entry (Generic)
+      mcpCustomService.registerTool({
+        name: 'siakad_create_entry',
+        description: 'Create a new data entry for any content type.',
+        argsSchema: z.object({
+          contentType: z.string().describe('UID of the content type'),
+          data: z.record(z.any()).describe('Data object for the new entry'),
+          status: z.enum(['published', 'draft']).optional().default('published').describe('Publishing status')
+        }),
+        callback: async (args: any) => {
+          const { contentType, data, status } = args;
+          const result = await strapi.documents(contentType as any).create({
+            data,
+            status: status || 'published'
+          });
+          return {
+            content: [{ type: 'text', text: JSON.stringify(result) }]
+          };
+        }
+      });
+
+      strapi.log.info('[SIAKAD] MCP Write & Query Tools registered successfully');
+    }
+  } catch (err: any) {
+    strapi.log.warn(`[SIAKAD] MCP Tool Registration skipped or failed: ${err.message}`);
   }
 };

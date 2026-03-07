@@ -7,17 +7,25 @@
     },
     "options": {},
     "attributes": {
+        "isHidden": {
+            "type": "boolean",
+            "default": false,
+            "description": "Sembunyikan seksi fitur ini"
+        },
         "title": {
             "type": "string",
-            "required": true
+            "required": true,
+            "description": "Judul blok fitur (contoh: Keunggulan Kami)"
         },
         "description": {
-            "type": "text"
+            "type": "text",
+            "description": "Teks penjelasan singkat tentang fitur utama"
         },
         "items": {
             "type": "component",
             "repeatable": true,
-            "component": "elements.feature-item"
+            "component": "elements.feature-item",
+            "description": "Daftar poin-poin keunggulan dengan ikon"
         }
     }
 }

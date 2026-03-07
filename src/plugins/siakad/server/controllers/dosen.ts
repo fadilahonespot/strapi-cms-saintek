@@ -205,9 +205,14 @@ export default ({ strapi }: { strapi: Core.Strapi }) => ({
       return ctx.badRequest('tahunAkademik dan semester wajib diisi');
     }
 
+    const dosenFilter = !isNaN(Number(dosenId)) ? Number(dosenId) : { documentId: dosenId };
+
     try {
       const dosen = await strapi.db.query('plugin::siakad.dosen').findOne({
-        where: { id: dosenId, publishedAt: { $notNull: true } },
+        where: {
+          ...(typeof dosenFilter === 'object' ? { documentId: dosenId } : { id: Number(dosenId) }),
+          publishedAt: { $notNull: true }
+        },
         populate: {
           programs: {
             populate: ['faculty_rel', 'ttdKaprodi', 'faculty_rel.ttdDekan']
@@ -218,7 +223,7 @@ export default ({ strapi }: { strapi: Core.Strapi }) => ({
 
       const jadwalList = await strapi.db.query('plugin::siakad.jadwal').findMany({
         where: {
-          dosen: dosenId,
+          dosen: dosenFilter,
           tahunAkademik,
           semester,
           statusJadwal: 'aktif',
@@ -264,14 +269,15 @@ export default ({ strapi }: { strapi: Core.Strapi }) => ({
     }
 
     try {
+      const dosenFilter = !isNaN(Number(dosenId)) ? Number(dosenId) : { documentId: dosenId };
       const jadwalWhere: any = {
-        dosen: dosenId,
+        dosen: dosenFilter,
         tahunAkademik,
         semester,
         statusJadwal: 'aktif',
         publishedAt: { $notNull: true },
       };
-      if (jadwalId) jadwalWhere.id = jadwalId;
+      if (jadwalId) jadwalWhere.documentId = jadwalId;
 
       const jadwalList = await strapi.db.query('plugin::siakad.jadwal').findMany({
         where: jadwalWhere,
@@ -330,7 +336,7 @@ export default ({ strapi }: { strapi: Core.Strapi }) => ({
 
     try {
       const jadwal = await strapi.documents('plugin::siakad.jadwal').findFirst({
-        filters: { id: jadwalId, dosen: { id: dosenId } },
+        filters: { documentId: jadwalId, dosen: { documentId: dosenId } },
         populate: ['matakuliah', 'matakuliah.program'],
         status: 'published',
       });
@@ -348,15 +354,15 @@ export default ({ strapi }: { strapi: Core.Strapi }) => ({
       const isLewatDeadline = semesterInfo?.isLewatDeadline ?? false;
 
       const krsList = await strapi.documents('plugin::siakad.krs').findMany({
-        filters: { jadwal: { id: jadwalId }, statusKrs: 'approved' },
+        filters: { jadwal: { documentId: jadwalId }, statusKrs: 'approved' },
         populate: ['mahasiswa'],
         status: 'published',
       });
 
       // -- Reference Data 1: Fetch all materiAjar (tugas) for this jadwal (with deadline) --
       const materiTugasList = await strapi.db.query('plugin::siakad.materi-ajar').findMany({
-        where: { jadwal: Number(jadwalId), jenis: 'tugas' },
-        select: ['id', 'judul', 'deadline'],
+        where: { jadwal: (jadwal as any).id, jenis: 'tugas', publishedAt: { $notNull: true } },
+        select: ['id', 'documentId', 'judul', 'deadline'],
       });
       const materiTugasIds = (materiTugasList as any[]).map(m => m.id);
       // Map id → judul
@@ -373,22 +379,27 @@ export default ({ strapi }: { strapi: Core.Strapi }) => ({
 
       // -- Reference Data 2: Fetch all quizzes (materi-ajar type kuis) --
       const materiKuisList = await strapi.db.query('plugin::siakad.materi-ajar').findMany({
-        where: { jadwal: Number(jadwalId), jenis: 'kuis' },
-        select: ['id', 'judul', 'deadline'],
+        where: { jadwal: (jadwal as any).id, jenis: 'kuis', publishedAt: { $notNull: true } },
+        select: ['id', 'documentId', 'judul', 'deadline', 'quizDuration'],
       });
       const materiKuisIds = (materiKuisList as any[]).map(m => m.id);
-      const kuisJudulMap = new Map<number, string>();
-      const kuisDeadlinePassed = new Map<number, string>();
+      const kuisByTitle = new Map<string, any>(); // title -> info
+      const kuisIdToTitle = new Map<number, string>(); // id -> title
+      const kuisDeadlinePassed = new Map<string, any>(); // title -> info
+
       for (const m of materiKuisList as any[]) {
-        kuisJudulMap.set(m.id, m.judul ?? `Kuis ${m.id}`);
+        const title = (m.judul || `Kuis ${m.id}`).trim();
+        kuisIdToTitle.set(m.id, title);
+        if (!kuisByTitle.has(title)) kuisByTitle.set(title, m);
+
         if (m.deadline && new Date(m.deadline) < now) {
-          kuisDeadlinePassed.set(m.id, m.judul ?? `Kuis ${m.id}`);
+          if (!kuisDeadlinePassed.has(title)) kuisDeadlinePassed.set(title, m);
         }
       }
 
       // -- Reference Data 3: Fetch all absensi for this jadwal --
       const allAbsensi = await strapi.db.query('plugin::siakad.absensi').findMany({
-        where: { jadwal: Number(jadwalId) },
+        where: { jadwal: (jadwal as any).id },
         populate: ['mahasiswa'],
       });
 
@@ -443,25 +454,27 @@ export default ({ strapi }: { strapi: Core.Strapi }) => ({
         }
       }
 
-      // -- Reference Data 4: Fetch all quiz submissions --
       const allQuizSubmissions = materiKuisIds.length > 0
         ? await strapi.db.query('plugin::siakad.quiz-submission').findMany({
-          where: { materiAjar: { $in: materiKuisIds } },
+          where: { materiAjar: { id: { $in: materiKuisIds } } } as any,
           populate: ['mahasiswa', 'materiAjar'],
           orderBy: { finishedAt: 'desc' }, // Latest first
         })
         : [];
 
-      const quizLatestByMhs = new Map<string, Map<number, any>>(); // mhsDocId -> (kuisId -> latestSub)
+      const quizLatestByMhs = new Map<string, Map<string, any>>(); // mhsDocId -> (title -> latestSub)
+
       for (const sub of allQuizSubmissions as any[]) {
         const mhsDocId = sub.mahasiswa?.documentId;
         if (!mhsDocId) continue;
-        const kuisId = Number(sub.materiAjar?.id ?? sub.materiAjar);
-        if (!quizLatestByMhs.has(mhsDocId)) quizLatestByMhs.set(mhsDocId, new Map());
 
-        // Since we ordered by finishedAt desc, the first one we encounter is the latest
-        if (!quizLatestByMhs.get(mhsDocId)!.has(kuisId)) {
-          quizLatestByMhs.get(mhsDocId)!.set(kuisId, sub);
+        const kuisId = Number(sub.materiAjar?.id ?? sub.materiAjar);
+        const title = kuisIdToTitle.get(kuisId) || (sub.materiAjar?.judul || "Kuis").trim();
+
+        // Latest
+        if (!quizLatestByMhs.has(mhsDocId)) quizLatestByMhs.set(mhsDocId, new Map());
+        if (!quizLatestByMhs.get(mhsDocId)!.has(title)) {
+          quizLatestByMhs.get(mhsDocId)!.set(title, sub);
         }
       }
 
@@ -548,30 +561,37 @@ export default ({ strapi }: { strapi: Core.Strapi }) => ({
               const latestMap = mhsDocId ? quizLatestByMhs.get(mhsDocId) : null;
               const scores: number[] = [];
               const details: any[] = [];
-              const submittedKuisIds = new Set<number>();
+              const submittedTitles = new Set<string>();
 
               if (latestMap) {
-                for (const [kuisId, sub] of latestMap.entries()) {
-                  submittedKuisIds.add(kuisId);
+                // Average calculation and list details based ONLY on latest attempt of each unique kuis TITLE
+                for (const [title, sub] of latestMap.entries()) {
+                  submittedTitles.add(title);
                   const score = Number(sub.score || 0);
                   const maxScore = Number(sub.maxScore || 100);
                   const scaledScore = Math.round((score / (maxScore || 1)) * 100);
                   scores.push(scaledScore);
+
+                  const duration = kuisByTitle.get(title)?.quizDuration;
+
                   details.push({
-                    judul: sub.materiAjar?.judul || kuisJudulMap.get(kuisId) || `Kuis ${kuisId}`,
+                    judul: title,
                     nilai: scaledScore,
                     tanggalSubmit: sub.finishedAt || null,
                     attemptNumber: sub.attemptNumber,
+                    isLatest: true,
+                    quizDuration: duration,
+                    timeSpent: sub.timeSpent,
                   });
                 }
               }
 
-              // For each deadline-passed quiz not submitted -> count as 0
-              for (const [kuisId, judul] of kuisDeadlinePassed.entries()) {
-                if (!submittedKuisIds.has(kuisId)) {
+              // For each deadline-passed quiz title not submitted -> count as 0
+              for (const [title, m] of kuisDeadlinePassed.entries()) {
+                if (!submittedTitles.has(title)) {
                   scores.push(0);
                   details.push({
-                    judul,
+                    judul: title,
                     nilai: 0,
                     tanggalSubmit: null,
                     tidakDikumpulkan: true,
@@ -585,8 +605,8 @@ export default ({ strapi }: { strapi: Core.Strapi }) => ({
 
               return {
                 avgNilai: avgQuiz,
-                jumlahDikerjakan: Array.from(submittedKuisIds).length,
-                jumlahTotal: materiKuisIds.length,
+                jumlahDikerjakan: submittedTitles.size,
+                jumlahTotal: kuisByTitle.size,
                 details: details.sort((a, b) => (a.tidakDikumpulkan ? 1 : 0) - (b.tidakDikumpulkan ? 1 : 0)),
               };
             })(),
@@ -640,7 +660,7 @@ export default ({ strapi }: { strapi: Core.Strapi }) => ({
 
     try {
       const jadwal = await strapi.documents('plugin::siakad.jadwal').findFirst({
-        filters: { id: jadwalId, dosen: { id: dosenId } },
+        filters: { documentId: jadwalId, dosen: { documentId: dosenId } },
         populate: ['matakuliah', 'matakuliah.program'],
         status: 'published',
       });
@@ -656,7 +676,7 @@ export default ({ strapi }: { strapi: Core.Strapi }) => ({
       const isLewatDeadline = semInfo?.isLewatDeadline ?? false;
 
       const krsList = await strapi.documents('plugin::siakad.krs').findMany({
-        filters: { jadwal: { id: jadwalId }, statusKrs: 'approved' },
+        filters: { jadwal: { documentId: jadwalId }, statusKrs: 'approved' },
         populate: ['mahasiswa'],
         status: 'published',
       });
@@ -752,37 +772,37 @@ export default ({ strapi }: { strapi: Core.Strapi }) => ({
     }
 
     try {
-      const jadwal = await strapi.db.query('plugin::siakad.jadwal').findOne({
-        where: {
-          dosen: dosenId,
-          matakuliah: matakuliahId,
+      const jadwal = await strapi.documents('plugin::siakad.jadwal').findFirst({
+        filters: {
+          dosen: { documentId: dosenId },
+          matakuliah: { documentId: matakuliahId },
           tahunAkademik,
           semester,
-          publishedAt: { $notNull: true },
         },
+        status: 'published',
       });
       if (!jadwal) return ctx.forbidden('Anda tidak mengampu matakuliah ini di semester tersebut');
 
-      const krs = await strapi.db.query('plugin::siakad.krs').findOne({
-        where: {
-          mahasiswa: mahasiswaId,
-          matakuliah: matakuliahId,
+      const krs = await strapi.documents('plugin::siakad.krs').findFirst({
+        filters: {
+          mahasiswa: { documentId: mahasiswaId },
+          matakuliah: { documentId: matakuliahId },
           tahunAkademik,
           semester,
           statusKrs: 'approved',
         },
+        status: 'published',
       });
       if (!krs) return ctx.badRequest('Mahasiswa tidak terdaftar di kelas ini (KRS approved)');
 
-      // Cari documentId untuk relasi agar tampil di Admin Panel Strapi 5
       const [mhsDoc, mkDoc] = await Promise.all([
         strapi.documents('plugin::siakad.mahasiswa').findFirst({
-          filters: { id: mahasiswaId },
+          filters: { documentId: mahasiswaId },
           status: 'published',
           select: ['documentId'],
         }),
         strapi.documents('plugin::siakad.matakuliah').findFirst({
-          filters: { id: matakuliahId },
+          filters: { documentId: matakuliahId },
           status: 'published',
           select: ['documentId'],
         }),
@@ -903,9 +923,14 @@ export default ({ strapi }: { strapi: Core.Strapi }) => ({
     const { dosenId } = ctx.params;
     const { tahunAkademik, semester } = ctx.query;
 
+    const dosenFilter = !isNaN(Number(dosenId)) ? Number(dosenId) : { documentId: dosenId };
+
     try {
       const dosen = await strapi.db.query('plugin::siakad.dosen').findOne({
-        where: { id: dosenId, publishedAt: { $notNull: true } },
+        where: {
+          ...(typeof dosenFilter === 'object' ? { documentId: dosenId } : { id: Number(dosenId) }),
+          publishedAt: { $notNull: true }
+        },
         populate: {
           programs: {
             populate: ['faculty_rel', 'ttdKaprodi', 'faculty_rel.ttdDekan']
@@ -913,7 +938,7 @@ export default ({ strapi }: { strapi: Core.Strapi }) => ({
         },
       });
 
-      const where: any = { dosen: dosenId, publishedAt: { $notNull: true } };
+      const where: any = { dosen: dosenFilter, publishedAt: { $notNull: true } };
       if (tahunAkademik) where.tahunAkademik = tahunAkademik;
       if (semester) where.semester = semester;
 

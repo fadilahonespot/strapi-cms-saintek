@@ -1,0 +1,50 @@
+{
+    "kind": "collectionType",
+    "collectionName": "ai_assistant_audit_logs",
+    "info": {
+        "singularName": "auditlog",
+        "pluralName": "auditlogs",
+        "displayName": "AI Audit Log",
+        "description": "Log aktivitas pembaruan data yang dilakukan oleh AI Assistant"
+    },
+    "options": {
+        "draftAndPublish": false
+    },
+    "pluginOptions": {
+        "content-manager": {
+            "visible": true
+        },
+        "content-type-builder": {
+            "visible": true
+        }
+    },
+    "attributes": {
+        "action": {
+            "type": "string",
+            "required": true
+        },
+        "contentType": {
+            "type": "string"
+        },
+        "targetDocumentId": {
+            "type": "string"
+        },
+        "data": {
+            "type": "json"
+        },
+        "status": {
+            "type": "enumeration",
+            "enum": [
+                "success",
+                "error",
+                "skipped"
+            ]
+        },
+        "errorMessage": {
+            "type": "text"
+        },
+        "userQuery": {
+            "type": "text"
+        }
+    }
+}

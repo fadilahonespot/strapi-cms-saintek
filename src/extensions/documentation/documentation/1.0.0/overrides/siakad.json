@@ -1,0 +1,618 @@
+{
+    "tags": [
+        {
+            "name": "SIAKAD - Mahasiswa",
+            "description": "Endpoint manajemen data Mahasiswa"
+        },
+        {
+            "name": "SIAKAD - Dosen",
+            "description": "Endpoint manajemen data Dosen"
+        },
+        {
+            "name": "SIAKAD - Nilai",
+            "description": "Endpoint pengelolaan nilai akademik"
+        },
+        {
+            "name": "SIAKAD - KRS",
+            "description": "Endpoint pengajuan dan persetujuan KRS"
+        },
+        {
+            "name": "SIAKAD - Jadwal",
+            "description": "Endpoint jadwal kuliah"
+        },
+        {
+            "name": "SIAKAD - Bimbingan",
+            "description": "Endpoint log bimbingan akademik"
+        },
+        {
+            "name": "SIAKAD - Absensi",
+            "description": "Endpoint presensi/absensi mahasiswa"
+        },
+        {
+            "name": "SIAKAD - Materi Ajar",
+            "description": "Endpoint materi ajar, RPS, tugas, dan kuis"
+        },
+        {
+            "name": "SIAKAD - Tugas Submission",
+            "description": "Endpoint pengumpulan tugas mahasiswa"
+        },
+        {
+            "name": "SIAKAD - Quiz Submission",
+            "description": "Endpoint pengerjaan kuis mahasiswa"
+        },
+        {
+            "name": "SIAKAD - Notifikasi",
+            "description": "Endpoint notifikasi akademik"
+        },
+        {
+            "name": "SIAKAD - Config",
+            "description": "Endpoint konfigurasi semester dan pengaturan"
+        }
+    ],
+    "paths": {
+        "/siakad/mahasiswa/statistik": {
+            "get": {
+                "tags": [
+                    "SIAKAD - Mahasiswa"
+                ],
+                "summary": "Statistik mahasiswa",
+                "description": "Mengambil data statistik jumlah mahasiswa.",
+                "responses": {
+                    "200": {
+                        "description": "OK"
+                    }
+                }
+            }
+        },
+        "/siakad/mahasiswa/me": {
+            "get": {
+                "tags": [
+                    "SIAKAD - Mahasiswa"
+                ],
+                "summary": "Profil mahasiswa yang sedang login",
+                "responses": {
+                    "200": {
+                        "description": "OK"
+                    }
+                }
+            }
+        },
+        "/siakad/mahasiswa/by-nim/{nim}": {
+            "get": {
+                "tags": [
+                    "SIAKAD - Mahasiswa"
+                ],
+                "summary": "Cari mahasiswa berdasarkan NIM",
+                "parameters": [
+                    {
+                        "name": "nim",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK"
+                    }
+                }
+            }
+        },
+        "/siakad/mahasiswa/update-profile": {
+            "put": {
+                "tags": [
+                    "SIAKAD - Mahasiswa"
+                ],
+                "summary": "Update profil mahasiswa",
+                "responses": {
+                    "200": {
+                        "description": "OK"
+                    }
+                }
+            }
+        },
+        "/siakad/nilai/ipk/{mahasiswaId}": {
+            "get": {
+                "tags": [
+                    "SIAKAD - Nilai"
+                ],
+                "summary": "Hitung IPK mahasiswa",
+                "parameters": [
+                    {
+                        "name": "mahasiswaId",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "IPK berhasil dihitung"
+                    }
+                }
+            }
+        },
+        "/siakad/nilai/ips/{mahasiswaId}": {
+            "get": {
+                "tags": [
+                    "SIAKAD - Nilai"
+                ],
+                "summary": "Hitung IPS (IP Semester) mahasiswa",
+                "parameters": [
+                    {
+                        "name": "mahasiswaId",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "IPS berhasil dihitung"
+                    }
+                }
+            }
+        },
+        "/siakad/nilai/transkrip/{mahasiswaId}": {
+            "get": {
+                "tags": [
+                    "SIAKAD - Nilai"
+                ],
+                "summary": "Transkrip nilai mahasiswa",
+                "parameters": [
+                    {
+                        "name": "mahasiswaId",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Transkrip berhasil diambil"
+                    }
+                }
+            }
+        },
+        "/siakad/nilai/cek-lulus": {
+            "get": {
+                "tags": [
+                    "SIAKAD - Nilai"
+                ],
+                "summary": "Cek status kelulusan mahasiswa",
+                "responses": {
+                    "200": {
+                        "description": "OK"
+                    }
+                }
+            }
+        },
+        "/siakad/krs": {
+            "get": {
+                "tags": [
+                    "SIAKAD - KRS"
+                ],
+                "summary": "List KRS mahasiswa",
+                "responses": {
+                    "200": {
+                        "description": "OK"
+                    }
+                }
+            }
+        },
+        "/siakad/krs/ajukan": {
+            "post": {
+                "tags": [
+                    "SIAKAD - KRS"
+                ],
+                "summary": "Ajukan KRS baru",
+                "responses": {
+                    "200": {
+                        "description": "KRS berhasil diajukan"
+                    }
+                }
+            }
+        },
+        "/siakad/krs/validate": {
+            "post": {
+                "tags": [
+                    "SIAKAD - KRS"
+                ],
+                "summary": "Validasi KRS mahasiswa",
+                "responses": {
+                    "200": {
+                        "description": "Validasi berhasil"
+                    }
+                }
+            }
+        },
+        "/siakad/krs/{id}/approve": {
+            "post": {
+                "tags": [
+                    "SIAKAD - KRS"
+                ],
+                "summary": "Setujui KRS mahasiswa (Dosen Wali)",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "KRS disetujui"
+                    }
+                }
+            }
+        },
+        "/siakad/krs/{id}/reject": {
+            "post": {
+                "tags": [
+                    "SIAKAD - KRS"
+                ],
+                "summary": "Tolak KRS mahasiswa (Dosen Wali)",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "KRS ditolak"
+                    }
+                }
+            }
+        },
+        "/siakad/jadwal/mahasiswa/{mahasiswaId}": {
+            "get": {
+                "tags": [
+                    "SIAKAD - Jadwal"
+                ],
+                "summary": "Jadwal kuliah mahasiswa",
+                "parameters": [
+                    {
+                        "name": "mahasiswaId",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK"
+                    }
+                }
+            }
+        },
+        "/siakad/jadwal/dosen/{dosenId}": {
+            "get": {
+                "tags": [
+                    "SIAKAD - Jadwal"
+                ],
+                "summary": "Jadwal mengajar dosen",
+                "parameters": [
+                    {
+                        "name": "dosenId",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK"
+                    }
+                }
+            }
+        },
+        "/siakad/bimbingan": {
+            "post": {
+                "tags": [
+                    "SIAKAD - Bimbingan"
+                ],
+                "summary": "Buat catatan bimbingan baru",
+                "responses": {
+                    "201": {
+                        "description": "Bimbingan berhasil dibuat"
+                    }
+                }
+            }
+        },
+        "/siakad/bimbingan/dosen/{dosenId}": {
+            "get": {
+                "tags": [
+                    "SIAKAD - Bimbingan"
+                ],
+                "summary": "List bimbingan oleh dosen",
+                "parameters": [
+                    {
+                        "name": "dosenId",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK"
+                    }
+                }
+            }
+        },
+        "/siakad/bimbingan/mahasiswa/{mahasiswaId}": {
+            "get": {
+                "tags": [
+                    "SIAKAD - Bimbingan"
+                ],
+                "summary": "List bimbingan mahasiswa",
+                "parameters": [
+                    {
+                        "name": "mahasiswaId",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK"
+                    }
+                }
+            }
+        },
+        "/siakad/mahasiswa/{mahasiswaId}/absensi": {
+            "get": {
+                "tags": [
+                    "SIAKAD - Absensi"
+                ],
+                "summary": "List absensi mahasiswa",
+                "parameters": [
+                    {
+                        "name": "mahasiswaId",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK"
+                    }
+                }
+            }
+        },
+        "/siakad/mahasiswa/{mahasiswaId}/materi-ajar": {
+            "get": {
+                "tags": [
+                    "SIAKAD - Materi Ajar"
+                ],
+                "summary": "List materi ajar mahasiswa",
+                "parameters": [
+                    {
+                        "name": "mahasiswaId",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK"
+                    }
+                }
+            }
+        },
+        "/siakad/mahasiswa/{mahasiswaId}/tugas/{materiAjarId}/submit": {
+            "post": {
+                "tags": [
+                    "SIAKAD - Tugas Submission"
+                ],
+                "summary": "Kumpulkan tugas",
+                "parameters": [
+                    {
+                        "name": "mahasiswaId",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "materiAjarId",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "description": "Tugas berhasil dikumpulkan"
+                    }
+                }
+            }
+        },
+        "/siakad/mahasiswa/{mahasiswaId}/kuis/{materiAjarId}/submit": {
+            "post": {
+                "tags": [
+                    "SIAKAD - Quiz Submission"
+                ],
+                "summary": "Kumpulkan jawaban kuis",
+                "parameters": [
+                    {
+                        "name": "mahasiswaId",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "materiAjarId",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "description": "Jawaban kuis berhasil dikumpulkan"
+                    }
+                }
+            }
+        },
+        "/siakad/mahasiswa/{mahasiswaId}/notifications": {
+            "get": {
+                "tags": [
+                    "SIAKAD - Notifikasi"
+                ],
+                "summary": "List notifikasi mahasiswa",
+                "parameters": [
+                    {
+                        "name": "mahasiswaId",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK"
+                    }
+                }
+            }
+        },
+        "/siakad/mahasiswa/{mahasiswaId}/notifications/read-all": {
+            "patch": {
+                "tags": [
+                    "SIAKAD - Notifikasi"
+                ],
+                "summary": "Tandai semua notifikasi mahasiswa sudah dibaca",
+                "parameters": [
+                    {
+                        "name": "mahasiswaId",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK"
+                    }
+                }
+            }
+        },
+        "/siakad/dosen/{dosenId}/notifications": {
+            "get": {
+                "tags": [
+                    "SIAKAD - Notifikasi"
+                ],
+                "summary": "List notifikasi dosen",
+                "parameters": [
+                    {
+                        "name": "dosenId",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK"
+                    }
+                }
+            }
+        },
+        "/siakad/config/tahun-akademik": {
+            "get": {
+                "tags": [
+                    "SIAKAD - Config"
+                ],
+                "summary": "Ambil tahun akademik aktif",
+                "responses": {
+                    "200": {
+                        "description": "OK"
+                    }
+                }
+            }
+        },
+        "/siakad/config/academic-info": {
+            "get": {
+                "tags": [
+                    "SIAKAD - Config"
+                ],
+                "summary": "Ambil info akademik kampus",
+                "responses": {
+                    "200": {
+                        "description": "OK"
+                    }
+                }
+            }
+        },
+        "/siakad/config/krs-pengaturan": {
+            "get": {
+                "tags": [
+                    "SIAKAD - Config"
+                ],
+                "summary": "Ambil konfigurasi pengaturan KRS",
+                "responses": {
+                    "200": {
+                        "description": "OK"
+                    }
+                }
+            }
+        },
+        "/siakad/auth/change-password": {
+            "post": {
+                "tags": [
+                    "SIAKAD - Mahasiswa"
+                ],
+                "summary": "Ganti password pengguna SIAKAD",
+                "responses": {
+                    "200": {
+                        "description": "Password berhasil diubah"
+                    }
+                }
+            }
+        }
+    }
+}

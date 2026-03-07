@@ -7,6 +7,16 @@ export default {
   'content-api': {
     type: 'content-api',
     routes: [
+      // ==================== DASHBOARD ====================
+      {
+        method: 'GET',
+        path: '/dashboard/stats',
+        handler: 'dashboard.getStats',
+        config: {
+          policies: [],
+          auth: false,
+        },
+      },
       // ==================== MAHASISWA ====================
       {
         method: 'GET',
@@ -15,6 +25,9 @@ export default {
         config: {
           policies: [],
           auth: false, // Set true untuk require auth
+          documentation: {
+            tag: 'SIAKAD Mahasiswa',
+          },
         },
       },
       {
@@ -24,6 +37,9 @@ export default {
         config: {
           policies: [],
           auth: false,
+          documentation: {
+            tag: 'SIAKAD Mahasiswa',
+          },
         },
       },
       {
@@ -311,6 +327,15 @@ export default {
         method: 'GET',
         path: '/dosen/:dosenId/mahasiswa-per-matakuliah',
         handler: 'dosen.getMahasiswaPerMatakuliah',
+        config: {
+          policies: [],
+          auth: false,
+        },
+      },
+      {
+        method: 'GET',
+        path: '/dosen/:dosenId/absensi/rekap',
+        handler: 'absensi.getRecapByJadwal',
         config: {
           policies: [],
           auth: false,

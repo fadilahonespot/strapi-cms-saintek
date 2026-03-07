@@ -7,12 +7,18 @@
     },
     "options": {},
     "attributes": {
+        "isHidden": {
+            "type": "boolean",
+            "default": false,
+            "description": "Sembunyikan seksi video ini"
+        },
         "title": {
-            "type": "string"
+            "type": "string",
+            "description": "Judul blok video (contoh: Tonton Profil Kami)"
         },
         "embedUrl": {
             "type": "string",
-            "description": "Tautan YouTube embed (contoh: https://www.youtube.com/embed/XXXXX)"
+            "description": "URL YouTube (Mendukung link biasa: watch?v= atau link share: youtu.be)"
         }
     }
 }

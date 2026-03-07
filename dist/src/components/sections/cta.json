@@ -7,18 +7,27 @@
     },
     "options": {},
     "attributes": {
+        "isHidden": {
+            "type": "boolean",
+            "default": false,
+            "description": "Sembunyikan seksi CTA ini"
+        },
         "title": {
             "type": "string",
-            "required": true
+            "required": true,
+            "description": "Judul besar ajakan (contoh: Siap Bergabung?)"
         },
         "description": {
-            "type": "text"
+            "type": "text",
+            "description": "Teks penjelasan singkat di bawah judul"
         },
         "buttonLabel": {
-            "type": "string"
+            "type": "string",
+            "description": "Teks pada tombol (contoh: Daftar Sekarang)"
         },
         "buttonUrl": {
-            "type": "string"
+            "type": "string",
+            "description": "Tautan URL ke halaman tujuan"
         }
     }
 }

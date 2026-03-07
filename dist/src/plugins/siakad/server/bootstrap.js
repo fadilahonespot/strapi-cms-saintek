@@ -5,117 +5,125 @@
  */
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.default = async ({ strapi }) => {
-    var _a, _b, _c, _d, _e, _f, _g, _h, _j, _k, _l, _m;
+    var _a, _b, _c, _d;
     // Bootstrap logic untuk plugin SIAKAD
     strapi.log.info('[SIAKAD] Plugin bootstrapped successfully');
+    /*
     // Berikan permission upload ke role Dosen dan Mahasiswa
     // Membuat permission upload jika belum ada, kemudian memberikannya ke role
     try {
-        await new Promise((resolve) => setTimeout(resolve, 2000)); // Tunggu users-permissions plugin siap
-        const permissionService = strapi.plugin('users-permissions').service('permission');
-        const roleService = strapi.plugin('users-permissions').service('role');
-        const rolesToGrant = ['Dosen', 'Mahasiswa'];
-        // Action untuk upload permission
-        const uploadAction = 'plugin::upload.upload';
-        // Cari permission upload yang sudah ada
-        let uploadPermission = await strapi.db.query('plugin::users-permissions.permission').findOne({
-            where: { action: uploadAction },
-        });
-        if (!uploadPermission) {
-            // Jika permission belum ada, coba buat menggunakan service
-            try {
-                // Coba buat permission untuk setiap role yang akan diberikan
-                // Permission akan dibuat otomatis saat di-assign ke role
-                strapi.log.info(`[SIAKAD] Permission ${uploadAction} belum ada, akan dibuat saat di-assign ke role`);
-            }
-            catch (createErr) {
-                const createErrorMsg = createErr instanceof Error ? createErr.message : String(createErr);
-                strapi.log.warn(`[SIAKAD] Error saat mencari permission ${uploadAction}: ${createErrorMsg}`);
-            }
+      await new Promise((resolve) => setTimeout(resolve, 2000)); // Tunggu users-permissions plugin siap
+  
+      const permissionService = strapi.plugin('users-permissions').service('permission');
+      const roleService = strapi.plugin('users-permissions').service('role');
+      const rolesToGrant = ['Dosen', 'Mahasiswa'];
+  
+      // Action untuk upload permission
+      const uploadAction = 'plugin::upload.upload';
+  
+      // Cari permission upload yang sudah ada
+      let uploadPermission = await strapi.db.query('plugin::users-permissions.permission').findOne({
+        where: { action: uploadAction },
+      });
+  
+      if (!uploadPermission) {
+        // Jika permission belum ada, coba buat menggunakan service
+        try {
+          // Coba buat permission untuk setiap role yang akan diberikan
+          // Permission akan dibuat otomatis saat di-assign ke role
+          strapi.log.info(`[SIAKAD] Permission ${uploadAction} belum ada, akan dibuat saat di-assign ke role`);
+        } catch (createErr: unknown) {
+          const createErrorMsg = createErr instanceof Error ? createErr.message : String(createErr);
+          strapi.log.warn(`[SIAKAD] Error saat mencari permission ${uploadAction}: ${createErrorMsg}`);
         }
-        // Berikan permission ke setiap role
-        for (const roleName of rolesToGrant) {
-            try {
-                const role = await roleService.findOne({ name: roleName });
-                if (!role) {
-                    strapi.log.warn(`[SIAKAD] Role ${roleName} tidak ditemukan. Pastikan role sudah dibuat di admin panel.`);
-                    continue;
-                }
-                // Dapatkan role dengan permissions yang sudah di-populate
-                const roleWithPerms = await strapi.db.query('plugin::users-permissions.role').findOne({
-                    where: { id: role.id },
-                    populate: ['permissions'],
+      }
+  
+      // Berikan permission ke setiap role
+      for (const roleName of rolesToGrant) {
+        try {
+          const role = await roleService.findOne({ name: roleName });
+          if (!role) {
+            strapi.log.warn(`[SIAKAD] Role ${roleName} tidak ditemukan. Pastikan role sudah dibuat di admin panel.`);
+            continue;
+          }
+  
+          // Dapatkan role dengan permissions yang sudah di-populate
+          const roleWithPerms = await strapi.db.query('plugin::users-permissions.role').findOne({
+            where: { id: role.id },
+            populate: ['permissions'],
+          });
+  
+          if (!roleWithPerms) {
+            strapi.log.warn(`[SIAKAD] Tidak dapat mengambil data role ${roleName}`);
+            continue;
+          }
+  
+          // Cek apakah role sudah punya permission ini
+          const hasPermission = roleWithPerms.permissions?.some(
+            (p: any) => p.id === uploadPermission.id
+          );
+  
+          if (!hasPermission) {
+            // Jika permission belum ada, buat dulu untuk role ini
+            if (!uploadPermission) {
+              try {
+                // Buat permission baru langsung di database untuk role ini
+                const newPermission = await strapi.db.query('plugin::users-permissions.permission').create({
+                  data: {
+                    action: uploadAction,
+                    role: role.id,
+                  },
                 });
-                if (!roleWithPerms) {
-                    strapi.log.warn(`[SIAKAD] Tidak dapat mengambil data role ${roleName}`);
-                    continue;
+                uploadPermission = newPermission;
+                strapi.log.info(`[SIAKAD] Permission ${uploadAction} dibuat untuk role ${roleName}`);
+              } catch (createErr: unknown) {
+                const createErrorMsg = createErr instanceof Error ? createErr.message : String(createErr);
+                strapi.log.warn(`[SIAKAD] Gagal membuat permission untuk role ${roleName}: ${createErrorMsg}`);
+                // Coba alternatif: buat permission tanpa role dulu, lalu assign
+                try {
+                  const permWithoutRole = await strapi.db.query('plugin::users-permissions.permission').create({
+                    data: {
+                      action: uploadAction,
+                    },
+                  });
+                  uploadPermission = permWithoutRole;
+                  // Lalu assign ke role
+                  const currentPermissionIds = roleWithPerms.permissions.map((p: any) => p.id);
+                  const updatedPermissionIds = [...currentPermissionIds, uploadPermission.id];
+                  await roleService.update({ id: role.id }, {
+                    permissions: updatedPermissionIds,
+                  });
+                  strapi.log.info(`[SIAKAD] Permission ${uploadAction} dibuat dan diberikan ke role ${roleName}`);
+                } catch (altErr: unknown) {
+                  strapi.log.error(`[SIAKAD] Gagal membuat permission dengan alternatif: ${altErr instanceof Error ? altErr.message : String(altErr)}`);
+                  continue;
                 }
-                // Cek apakah role sudah punya permission ini
-                const hasPermission = (_a = roleWithPerms.permissions) === null || _a === void 0 ? void 0 : _a.some((p) => p.id === uploadPermission.id);
-                if (!hasPermission) {
-                    // Jika permission belum ada, buat dulu untuk role ini
-                    if (!uploadPermission) {
-                        try {
-                            // Buat permission baru langsung di database untuk role ini
-                            const newPermission = await strapi.db.query('plugin::users-permissions.permission').create({
-                                data: {
-                                    action: uploadAction,
-                                    role: role.id,
-                                },
-                            });
-                            uploadPermission = newPermission;
-                            strapi.log.info(`[SIAKAD] Permission ${uploadAction} dibuat untuk role ${roleName}`);
-                        }
-                        catch (createErr) {
-                            const createErrorMsg = createErr instanceof Error ? createErr.message : String(createErr);
-                            strapi.log.warn(`[SIAKAD] Gagal membuat permission untuk role ${roleName}: ${createErrorMsg}`);
-                            // Coba alternatif: buat permission tanpa role dulu, lalu assign
-                            try {
-                                const permWithoutRole = await strapi.db.query('plugin::users-permissions.permission').create({
-                                    data: {
-                                        action: uploadAction,
-                                    },
-                                });
-                                uploadPermission = permWithoutRole;
-                                // Lalu assign ke role
-                                const currentPermissionIds = roleWithPerms.permissions.map((p) => p.id);
-                                const updatedPermissionIds = [...currentPermissionIds, uploadPermission.id];
-                                await roleService.update({ id: role.id }, {
-                                    permissions: updatedPermissionIds,
-                                });
-                                strapi.log.info(`[SIAKAD] Permission ${uploadAction} dibuat dan diberikan ke role ${roleName}`);
-                            }
-                            catch (altErr) {
-                                strapi.log.error(`[SIAKAD] Gagal membuat permission dengan alternatif: ${altErr instanceof Error ? altErr.message : String(altErr)}`);
-                                continue;
-                            }
-                        }
-                    }
-                    else {
-                        // Permission sudah ada, tambahkan ke role
-                        const currentPermissionIds = roleWithPerms.permissions.map((p) => p.id);
-                        const updatedPermissionIds = [...currentPermissionIds, uploadPermission.id];
-                        // Update role dengan permission baru menggunakan service
-                        await roleService.update({ id: role.id }, {
-                            permissions: updatedPermissionIds,
-                        });
-                    }
-                    strapi.log.info(`[SIAKAD] Permission upload (${uploadAction}) diberikan ke role ${roleName}`);
-                }
-                else {
-                    strapi.log.debug(`[SIAKAD] Role ${roleName} sudah memiliki permission upload`);
-                }
+              }
+            } else {
+              // Permission sudah ada, tambahkan ke role
+              const currentPermissionIds = roleWithPerms.permissions.map((p: any) => p.id);
+              const updatedPermissionIds = [...currentPermissionIds, uploadPermission.id];
+  
+              // Update role dengan permission baru menggunakan service
+              await roleService.update({ id: role.id }, {
+                permissions: updatedPermissionIds,
+              });
             }
-            catch (err) {
-                const errorMsg = err instanceof Error ? err.message : String(err);
-                strapi.log.warn(`[SIAKAD] Error saat memberikan permission upload ke role ${roleName}: ${errorMsg}`);
-            }
+  
+            strapi.log.info(`[SIAKAD] Permission upload (${uploadAction}) diberikan ke role ${roleName}`);
+          } else {
+            strapi.log.debug(`[SIAKAD] Role ${roleName} sudah memiliki permission upload`);
+          }
+        } catch (err: unknown) {
+          const errorMsg = err instanceof Error ? err.message : String(err);
+          strapi.log.warn(`[SIAKAD] Error saat memberikan permission upload ke role ${roleName}: ${errorMsg}`);
         }
+      }
+    } catch (err: unknown) {
+      const errorMsg = err instanceof Error ? err.message : String(err);
+      strapi.log.warn(`[SIAKAD] Error saat konfigurasi upload permissions: ${errorMsg}`);
     }
-    catch (err) {
-        const errorMsg = err instanceof Error ? err.message : String(err);
-        strapi.log.warn(`[SIAKAD] Error saat konfigurasi upload permissions: ${errorMsg}`);
-    }
+    */
     // Konfigurasi mainField untuk semua relasi yang menggunakan Mahasiswa atau Dosen
     try {
         const contentTypeService = strapi.plugin('content-manager').service('content-types');
@@ -148,9 +156,9 @@ exports.default = async ({ strapi }) => {
                         metadatas: {
                             ...config.metadatas,
                             [field]: {
-                                ...(((_b = config.metadatas) === null || _b === void 0 ? void 0 : _b[field]) || {}),
+                                ...(((_a = config.metadatas) === null || _a === void 0 ? void 0 : _a[field]) || {}),
                                 edit: {
-                                    ...(((_d = (_c = config.metadatas) === null || _c === void 0 ? void 0 : _c[field]) === null || _d === void 0 ? void 0 : _d.edit) || {}),
+                                    ...(((_c = (_b = config.metadatas) === null || _b === void 0 ? void 0 : _b[field]) === null || _c === void 0 ? void 0 : _c.edit) || {}),
                                     mainField,
                                 },
                             },
@@ -185,7 +193,7 @@ exports.default = async ({ strapi }) => {
             if (toUpdate.length > 0) {
                 strapi.log.info(`[SIAKAD] Menemukan ${toUpdate.length} Jadwal yang perlu diupdate.`);
                 for (const j of toUpdate) {
-                    const mkName = ((_e = j.matakuliah) === null || _e === void 0 ? void 0 : _e.nama) || 'Unknown MK';
+                    const mkName = ((_d = j.matakuliah) === null || _d === void 0 ? void 0 : _d.nama) || 'Unknown MK';
                     const hariLabel = j.hari ? (String(j.hari).charAt(0).toUpperCase() + String(j.hari).slice(1)) : 'Unknown Hari';
                     const kelasLabel = j.kelas || 'A';
                     const jam = (j.jamMulai && j.jamSelesai) ? `${j.jamMulai}-${j.jamSelesai}` : 'No Time';
@@ -208,107 +216,109 @@ exports.default = async ({ strapi }) => {
     }
     // Nilai: nilaiAkhir, grade, bobot tetap editable di CM agar script real-time bisa update state.
     // Lock input pakai readOnly di script (nilai-realtime.tsx) supaya user tidak bisa edit.
-    // Sembunyikan field displayName di form (terisi otomatis) agar tidak membingungkan
+    // Sembunyikan field displayName di form (terisi otomatis) dipindahkan ke konfigurasi manual di UI 
+    // untuk mencegah error 400 Bad Request saat simpan layout view.
+    /*
     try {
-        const cmService = strapi.plugin('content-manager').service('content-types');
-        const displayNameHiddenContentTypes = [
-            'plugin::siakad.mahasiswa',
-            'plugin::siakad.dosen',
-            'plugin::siakad.matakuliah',
-            'plugin::siakad.jadwal',
-        ];
-        for (const contentType of displayNameHiddenContentTypes) {
-            try {
-                const config = await cmService.findConfiguration({ uid: contentType });
-                if (config) {
-                    const updatedConfig = {
-                        ...config,
-                        metadatas: {
-                            ...config.metadatas,
-                            displayName: {
-                                ...(((_f = config.metadatas) === null || _f === void 0 ? void 0 : _f.displayName) || {}),
-                                edit: {
-                                    ...(((_h = (_g = config.metadatas) === null || _g === void 0 ? void 0 : _g.displayName) === null || _h === void 0 ? void 0 : _h.edit) || {}),
-                                    visible: false,
-                                    editable: false,
-                                },
-                                list: {
-                                    ...(((_k = (_j = config.metadatas) === null || _j === void 0 ? void 0 : _j.displayName) === null || _k === void 0 ? void 0 : _k.list) || {}),
-                                    visible: false,
-                                },
-                            },
-                        },
-                    };
-                    await cmService.updateConfiguration({ uid: contentType }, updatedConfig);
-                    strapi.log.info(`[SIAKAD] Field displayName disembunyikan di form untuk ${contentType}.`);
-                }
-            }
-            catch (err) {
-                const errorMsg = err instanceof Error ? err.message : String(err);
-                strapi.log.warn(`[SIAKAD] Error saat sembunyikan displayName untuk ${contentType}: ${errorMsg}`);
-            }
+      const cmService = strapi.plugin('content-manager').service('content-types');
+      const displayNameHiddenContentTypes = [
+        'plugin::siakad.mahasiswa',
+        'plugin::siakad.dosen',
+        'plugin::siakad.matakuliah',
+        'plugin::siakad.jadwal',
+      ];
+  
+      for (const contentType of displayNameHiddenContentTypes) {
+        try {
+          const config = await cmService.findConfiguration({ uid: contentType });
+          if (config) {
+            const updatedConfig = {
+              ...config,
+              metadatas: {
+                ...config.metadatas,
+                displayName: {
+                  ...(config.metadatas?.displayName || {}),
+                  edit: {
+                    ...(config.metadatas?.displayName?.edit || {}),
+                    visible: false,
+                    editable: false,
+                  },
+                  list: {
+                    ...(config.metadatas?.displayName?.list || {}),
+                    visible: false,
+                  },
+                },
+              },
+            };
+            await cmService.updateConfiguration({ uid: contentType }, updatedConfig);
+            strapi.log.info(`[SIAKAD] Field displayName disembunyikan di form untuk ${contentType}.`);
+          }
+        } catch (err: unknown) {
+          const errorMsg = err instanceof Error ? err.message : String(err);
+          strapi.log.warn(`[SIAKAD] Error saat sembunyikan displayName untuk ${contentType}: ${errorMsg}`);
         }
+      }
+    } catch (err: unknown) {
+      const errorMsg = err instanceof Error ? err.message : String(err);
+      strapi.log.warn(`[SIAKAD] Error saat konfigurasi displayName hidden: ${errorMsg}`);
     }
-    catch (err) {
-        const errorMsg = err instanceof Error ? err.message : String(err);
-        strapi.log.warn(`[SIAKAD] Error saat konfigurasi displayName hidden: ${errorMsg}`);
-    }
+    */
+    /*
     // List view KRS: tambahkan createdAt dan tahunAkademik ke kolom yang ditampilkan
     try {
-        const cmService = strapi.plugin('content-manager').service('content-types');
-        const config = await cmService.findConfiguration({ uid: 'plugin::siakad.krs' });
-        if (((_l = config === null || config === void 0 ? void 0 : config.layouts) === null || _l === void 0 ? void 0 : _l.list) && Array.isArray(config.layouts.list)) {
-            const list = config.layouts.list;
-            const toAdd = ['tahunAkademik', 'createdAt'].filter((f) => !list.includes(f));
-            if (toAdd.length > 0) {
-                const updatedConfig = {
-                    ...config,
-                    layouts: {
-                        ...config.layouts,
-                        list: [...list, ...toAdd],
-                    },
-                };
-                await cmService.updateConfiguration({ uid: 'plugin::siakad.krs' }, updatedConfig);
-                strapi.log.info(`[SIAKAD] Kolom ${toAdd.join(', ')} ditambahkan ke list view KRS.`);
-            }
+      const cmService = strapi.plugin('content-manager').service('content-types');
+      const config = await cmService.findConfiguration({ uid: 'plugin::siakad.krs' });
+      if (config?.layouts?.list && Array.isArray(config.layouts.list)) {
+        const list = config.layouts.list as string[];
+        const toAdd = ['tahunAkademik', 'createdAt'].filter((f) => !list.includes(f));
+        if (toAdd.length > 0) {
+          const updatedConfig = {
+            ...config,
+            layouts: {
+              ...config.layouts,
+              list: [...list, ...toAdd],
+            },
+          };
+          await cmService.updateConfiguration({ uid: 'plugin::siakad.krs' }, updatedConfig);
+          strapi.log.info(`[SIAKAD] Kolom ${toAdd.join(', ')} ditambahkan ke list view KRS.`);
         }
+      }
+    } catch (err: unknown) {
+      const errorMsg = err instanceof Error ? err.message : String(err);
+      strapi.log.warn(`[SIAKAD] Error saat konfigurasi list view KRS: ${errorMsg}`);
     }
-    catch (err) {
-        const errorMsg = err instanceof Error ? err.message : String(err);
-        strapi.log.warn(`[SIAKAD] Error saat konfigurasi list view KRS: ${errorMsg}`);
-    }
+    */
+    /*
     // List view Mata Kuliah: tambahkan semester dan program (jurusan) ke kolom yang ditampilkan
     try {
-        const cmService = strapi.plugin('content-manager').service('content-types');
-        const config = await cmService.findConfiguration({ uid: 'plugin::siakad.matakuliah' });
-        let list = (((_m = config === null || config === void 0 ? void 0 : config.layouts) === null || _m === void 0 ? void 0 : _m.list) && Array.isArray(config.layouts.list)) ? config.layouts.list : [];
-        if (list.length === 0) {
-            list = ['kode', 'nama', 'sks', 'semester', 'program'];
-        }
-        const toAdd = [];
-        if (!list.includes('semester'))
-            toAdd.push('semester');
-        if (!list.includes('program'))
-            toAdd.push('program');
-        if (toAdd.length > 0) {
-            const sksIndex = list.indexOf('sks');
-            const insertIndex = sksIndex >= 0 ? sksIndex + 1 : list.indexOf('nama') >= 0 ? list.indexOf('nama') + 1 : list.length;
-            const newList = [...list.slice(0, insertIndex), ...toAdd.filter((f) => !list.includes(f)), ...list.slice(insertIndex)];
-            const updatedConfig = {
-                ...config,
-                layouts: {
-                    ...((config === null || config === void 0 ? void 0 : config.layouts) || {}),
-                    list: newList,
-                },
-            };
-            await cmService.updateConfiguration({ uid: 'plugin::siakad.matakuliah' }, updatedConfig);
-            strapi.log.info(`[SIAKAD] Kolom ${toAdd.join(', ')} ditambahkan ke list view Mata Kuliah.`);
-        }
+      const cmService = strapi.plugin('content-manager').service('content-types');
+      const config = await cmService.findConfiguration({ uid: 'plugin::siakad.matakuliah' });
+      let list = (config?.layouts?.list && Array.isArray(config.layouts.list)) ? (config.layouts.list as string[]) : [];
+      if (list.length === 0) {
+        list = ['kode', 'nama', 'sks', 'semester', 'program'];
+      }
+      const toAdd: string[] = [];
+      if (!list.includes('semester')) toAdd.push('semester');
+      if (!list.includes('program')) toAdd.push('program');
+      if (toAdd.length > 0) {
+        const sksIndex = list.indexOf('sks');
+        const insertIndex = sksIndex >= 0 ? sksIndex + 1 : list.indexOf('nama') >= 0 ? list.indexOf('nama') + 1 : list.length;
+        const newList = [...list.slice(0, insertIndex), ...toAdd.filter((f) => !list.includes(f)), ...list.slice(insertIndex)];
+        const updatedConfig = {
+          ...config,
+          layouts: {
+            ...(config?.layouts || {}),
+            list: newList,
+          },
+        };
+        await cmService.updateConfiguration({ uid: 'plugin::siakad.matakuliah' }, updatedConfig);
+        strapi.log.info(`[SIAKAD] Kolom ${toAdd.join(', ')} ditambahkan ke list view Mata Kuliah.`);
+      }
+    } catch (err: unknown) {
+      const errorMsg = err instanceof Error ? err.message : String(err);
+      strapi.log.warn(`[SIAKAD] Error saat konfigurasi list view Mata Kuliah: ${errorMsg}`);
     }
-    catch (err) {
-        const errorMsg = err instanceof Error ? err.message : String(err);
-        strapi.log.warn(`[SIAKAD] Error saat konfigurasi list view Mata Kuliah: ${errorMsg}`);
-    }
+    */
     // Register middleware untuk memastikan Content Manager API selalu populate relasi KRS
     try {
         strapi.server.use(async (ctx, next) => {
@@ -827,5 +837,192 @@ exports.default = async ({ strapi }) => {
     catch (err) {
         const errorMsg = err instanceof Error ? err.message : String(err);
         strapi.log.warn(`[SIAKAD] Error registering Content Manager middleware: ${errorMsg}`);
+    }
+    // ==================== MCP TOOLS REGISTRATION ====================
+    // Register tools to allow AI interaction via Model Context Protocol
+    try {
+        const mcpPlugin = strapi.plugin('mcp');
+        const mcpCustomService = mcpPlugin === null || mcpPlugin === void 0 ? void 0 : mcpPlugin.service('custom');
+        if (mcpCustomService) {
+            const { z } = require('zod');
+            // Tool: Query (Find Many)
+            mcpCustomService.registerTool({
+                name: 'siakad_query',
+                description: 'Search and retrieve entries from SIAKAD or CMS data.',
+                argsSchema: z.object({
+                    contentType: z.string().describe('UID of the content type (e.g., plugin::siakad.mahasiswa)'),
+                    filters: z.record(z.any()).optional().describe('Standard Strapi filters object'),
+                    populate: z.array(z.string()).optional().describe('Relations to populate'),
+                    limit: z.number().optional().default(10).describe('Maximum results to return')
+                }),
+                callback: async (args) => {
+                    const { contentType, filters, populate, limit } = args;
+                    const result = await strapi.db.query(contentType).findMany({
+                        where: filters,
+                        populate,
+                        limit
+                    });
+                    return {
+                        content: [{ type: 'text', text: JSON.stringify(result) }]
+                    };
+                }
+            });
+            // Tool: Create Mahasiswa
+            mcpCustomService.registerTool({
+                name: 'siakad_create_mahasiswa',
+                description: 'Create a new student (mahasiswa) entry with specific fields.',
+                argsSchema: z.object({
+                    nim: z.string().describe('Nomor Induk Mahasiswa'),
+                    nama: z.string().describe('Nama Lengkap Mahasiswa'),
+                    email: z.string().describe('Email Mahasiswa'),
+                    telepon: z.string().optional().describe('Nomor Handphone / WhatsApp'),
+                    tanggalLahir: z.string().optional().describe('Tanggal Lahir (YYYY-MM-DD)'),
+                    tempatLahir: z.string().optional().describe('Kota tempat lahir'),
+                    jenisKelamin: z.enum(['L', 'P']).optional().default('L').describe('Jenis Kelamin (L/P)'),
+                    alamat: z.string().optional().describe('Alamat lengkap domisili'),
+                    tahunMasuk: z.number().describe('Tahun angkatan (2020-2100)'),
+                    semester: z.number().optional().default(1).describe('Semester saat ini'),
+                    programId: z.string().optional().describe('Document ID of the Program Studi'),
+                    statusMahasiswa: z.enum(['aktif', 'cuti', 'do', 'lulus', 'mengundurkan_diri']).optional().default('aktif'),
+                }),
+                callback: async (args) => {
+                    const { nim, nama, email, programId, ...rest } = args;
+                    // 1. Manage User Account
+                    let usersPermRole = await strapi.db.query('plugin::users-permissions.role').findOne({
+                        where: { name: 'Mahasiswa' }
+                    });
+                    let user = await strapi.db.query('plugin::users-permissions.user').findOne({
+                        where: { $or: [{ username: nim }, { email }] }
+                    });
+                    if (!user) {
+                        user = await strapi.service('plugin::users-permissions.user').add({
+                            username: nim,
+                            email: email,
+                            password: nim, // Password is exactly the NIM
+                            role: usersPermRole === null || usersPermRole === void 0 ? void 0 : usersPermRole.id,
+                            confirmed: true,
+                        });
+                        strapi.log.info(`[SIAKAD] Created user for Mahasiswa: ${nim}`);
+                    }
+                    // 2. Create Mahasiswa Entry
+                    const data = {
+                        nim,
+                        nama,
+                        email,
+                        displayName: `${nim} - ${nama}`,
+                        user: user.id,
+                        ...rest
+                    };
+                    if (programId)
+                        data.program = programId;
+                    const result = await strapi.documents('plugin::siakad.mahasiswa').create({
+                        data,
+                        status: 'published'
+                    });
+                    return {
+                        content: [{ type: 'text', text: JSON.stringify(result) }]
+                    };
+                }
+            });
+            // Tool: Create Dosen
+            mcpCustomService.registerTool({
+                name: 'siakad_create_dosen',
+                description: 'Create a new lecturer (dosen) entry.',
+                argsSchema: z.object({
+                    nidn: z.string().describe('NIDN atau NIP Dosen'),
+                    nama: z.string().describe('Nama Lengkap Dosen (Tanpa gelar)'),
+                    email: z.string().describe('Email Dosen'),
+                    gelarDepan: z.string().optional().describe('Gelar di depan nama'),
+                    gelarBelakang: z.string().optional().describe('Gelar di belakang nama'),
+                    statusDosen: z.enum(['aktif', 'cuti', 'pensiun', 'non_aktif']).optional().default('aktif'),
+                }),
+                callback: async (args) => {
+                    const { nidn, nama, email, ...rest } = args;
+                    // 1. Manage User Account
+                    let usersPermRole = await strapi.db.query('plugin::users-permissions.role').findOne({
+                        where: { name: 'Dosen' }
+                    });
+                    let user = await strapi.db.query('plugin::users-permissions.user').findOne({
+                        where: { $or: [{ username: nidn }, { email }] }
+                    });
+                    if (!user) {
+                        user = await strapi.service('plugin::users-permissions.user').add({
+                            username: nidn,
+                            email: email,
+                            password: `${nidn}@Siakad2024`, // Default password
+                            role: usersPermRole === null || usersPermRole === void 0 ? void 0 : usersPermRole.id,
+                            confirmed: true,
+                        });
+                        strapi.log.info(`[SIAKAD] Created user for Dosen: ${nidn}`);
+                    }
+                    // 2. Create Dosen Entry
+                    const result = await strapi.documents('plugin::siakad.dosen').create({
+                        data: {
+                            nidn,
+                            nama,
+                            email,
+                            displayName: `${nidn} - ${nama}`,
+                            user: user.id,
+                            ...rest
+                        },
+                        status: 'published'
+                    });
+                    return {
+                        content: [{ type: 'text', text: JSON.stringify(result) }]
+                    };
+                }
+            });
+            // Tool: Create Mata Kuliah
+            mcpCustomService.registerTool({
+                name: 'siakad_create_matakuliah',
+                description: 'Create a new course (mata kuliah) entry.',
+                argsSchema: z.object({
+                    kode: z.string().describe('Kode Mata Kuliah (contoh: MK001)'),
+                    nama: z.string().describe('Nama Mata Kuliah'),
+                    sks: z.number().min(1).max(6).describe('Jumlah SKS'),
+                    semester: z.number().min(1).max(8).describe('Semester penawaran'),
+                    jenis: z.enum(['wajib', 'pilihan', 'praktikum', 'tugas_akhir']).optional().default('wajib'),
+                }),
+                callback: async (args) => {
+                    const { kode, nama, ...rest } = args;
+                    const result = await strapi.documents('plugin::siakad.matakuliah').create({
+                        data: {
+                            kode,
+                            nama,
+                            displayName: `${kode} - ${nama}`,
+                            ...rest
+                        },
+                        status: 'published'
+                    });
+                    return {
+                        content: [{ type: 'text', text: JSON.stringify(result) }]
+                    };
+                }
+            });
+            // Tool: Create Entry (Generic)
+            mcpCustomService.registerTool({
+                name: 'siakad_create_entry',
+                description: 'Create a new data entry for any content type.',
+                argsSchema: z.object({
+                    contentType: z.string().describe('UID of the content type'),
+                    data: z.record(z.any()).describe('Data object for the new entry'),
+                    status: z.enum(['published', 'draft']).optional().default('published').describe('Publishing status')
+                }),
+                callback: async (args) => {
+                    const { contentType, data, status } = args;
+                    const result = await strapi.documents(contentType).create({
+                        data,
+                        status: status || 'published'
+                    });
+                    return {
+                        content: [{ type: 'text', text: JSON.stringify(result) }]
+                    };
+                }
+            });
+            strapi.log.info('[SIAKAD] MCP Write & Query Tools registered successfully');
+        }
+    }
+    catch (err) {
+        strapi.log.warn(`[SIAKAD] MCP Tool Registration skipped or failed: ${err.message}`);
     }
 };

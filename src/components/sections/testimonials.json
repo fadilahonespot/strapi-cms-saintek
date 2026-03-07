@@ -1,0 +1,29 @@
+{
+    "collectionName": "components_sections_testimonials",
+    "info": {
+        "displayName": "Testimonials Section",
+        "icon": "message",
+        "description": "Slider testimoni dari alumni atau mahasiswa"
+    },
+    "options": {},
+    "attributes": {
+        "isHidden": {
+            "type": "boolean",
+            "default": false,
+            "description": "Sembunyikan seksi testimoni ini"
+        },
+        "title": {
+            "type": "string",
+            "description": "Judul blok testimoni"
+        },
+        "subtitle": {
+            "type": "string",
+            "description": "Teks penjelasan singkat di bawah judul"
+        },
+        "limit": {
+            "type": "integer",
+            "default": 10,
+            "description": "Jumlah testimoni yang ditampilkan"
+        }
+    }
+}

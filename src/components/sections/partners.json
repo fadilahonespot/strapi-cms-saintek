@@ -1,0 +1,25 @@
+{
+    "collectionName": "components_sections_partners",
+    "info": {
+        "displayName": "Partners Section (Mitra)",
+        "icon": "handshake",
+        "description": "Menampilkan logo mitra kerjasama kampus"
+    },
+    "options": {},
+    "attributes": {
+        "isHidden": {
+            "type": "boolean",
+            "default": false,
+            "description": "Sembunyikan seksi mitra ini"
+        },
+        "title": {
+            "type": "string",
+            "default": "Mitra Kerjasama",
+            "description": "Judul blok mitra"
+        },
+        "subtitle": {
+            "type": "string",
+            "description": "Teks penjelasan singkat di bawah judul"
+        }
+    }
+}
