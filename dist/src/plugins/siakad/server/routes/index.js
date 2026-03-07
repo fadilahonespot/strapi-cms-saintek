@@ -8,6 +8,16 @@ exports.default = {
     'content-api': {
         type: 'content-api',
         routes: [
+            // ==================== DASHBOARD ====================
+            {
+                method: 'GET',
+                path: '/dashboard/stats',
+                handler: 'dashboard.getStats',
+                config: {
+                    policies: [],
+                    auth: false,
+                },
+            },
             // ==================== MAHASISWA ====================
             {
                 method: 'GET',

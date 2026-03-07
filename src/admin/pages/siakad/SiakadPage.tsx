@@ -23,10 +23,9 @@ import {
   Modal,
   Textarea,
   Loader,
-  Grid,
-  GridItem,
   Status,
   Divider,
+  Field,
 } from '@strapi/design-system';
 import {
   User,
@@ -129,8 +128,8 @@ function DashboardTab() {
 
   return (
     <Box>
-      <Grid gap={4}>
-        <GridItem col={3} s={12}>
+      <Flex gap={4} wrap="wrap">
+        <Box flex="1 1 200px">
           <StatCard
             title="TOTAL MAHASISWA"
             value={stats?.mahasiswa || 0}
@@ -138,8 +137,8 @@ function DashboardTab() {
             color="primary"
             subtitle="Mahasiswa Aktif Terdaftar"
           />
-        </GridItem>
-        <GridItem col={3} s={12}>
+        </Box>
+        <Box flex="1 1 200px">
           <StatCard
             title="TOTAL DOSEN"
             value={stats?.dosen || 0}
@@ -147,8 +146,8 @@ function DashboardTab() {
             color="success"
             subtitle="Tenaga Pendidik Aktif"
           />
-        </GridItem>
-        <GridItem col={3} s={12}>
+        </Box>
+        <Box flex="1 1 200px">
           <StatCard
             title="ANTREAN KRS"
             value={stats?.pendingKRS || 0}
@@ -156,8 +155,8 @@ function DashboardTab() {
             color="warning"
             subtitle="Menunggu Persetujuan"
           />
-        </GridItem>
-        <GridItem col={3} s={12}>
+        </Box>
+        <Box flex="1 1 200px">
           <StatCard
             title="MATA KULIAH"
             value={stats?.matakuliah || 0}
@@ -165,15 +164,15 @@ function DashboardTab() {
             color="secondary"
             subtitle="Kurikulum Berjalan"
           />
-        </GridItem>
-      </Grid>
+        </Box>
+      </Flex>
 
       <Box marginTop={8} padding={6} background="neutral100" borderRadius="4px">
         <Typography variant="beta">Informasi Sistem</Typography>
         <Box marginTop={4}>
           <Typography variant="epsilon">
             Gunakan tab <strong>Validasi &amp; Approval KRS</strong> untuk memproses pengajuan mahasiswa yang berstatus
-            <Status variant="warning" size="S" showBullet={false} style={{ margin: '0 4px', padding: '1px 6px' }}>pending</Status>.
+            <Status variant="warning" size="S" marginInline={1} paddingInline={2}>pending</Status>.
           </Typography>
           <Box marginTop={2}>
             <Typography variant="epsilon">
@@ -274,31 +273,37 @@ function KRSListTab() {
       </Flex>
 
       <Flex gap={2} marginBottom={6} background="neutral100" padding={4} borderRadius="4px">
-        <TextInput
-          placeholder="Tahun Akademik (contoh: 2024/2025)"
-          value={filters.tahunAkademik}
-          onChange={(e: any) => setFilters((f) => ({ ...f, tahunAkademik: e.target.value }))}
-          label="Tahun Akademik"
-        />
-        <SingleSelect
-          placeholder="Pilih Semester"
-          value={filters.semester || null}
-          onChange={(v) => setFilters((f) => ({ ...f, semester: v === null ? '' : String(v) }))}
-          label="Semester"
-        >
-          <SingleSelectOption value="ganjil">Ganjil</SingleSelectOption>
-          <SingleSelectOption value="genap">Genap</SingleSelectOption>
-        </SingleSelect>
-        <SingleSelect
-          placeholder="Pilih Status"
-          value={filters.statusKrs || null}
-          onChange={(v) => setFilters((f) => ({ ...f, statusKrs: v === null ? '' : String(v) }))}
-          label="Status Approval"
-        >
-          <SingleSelectOption value="pending">Pending</SingleSelectOption>
-          <SingleSelectOption value="approved">Approved</SingleSelectOption>
-          <SingleSelectOption value="rejected">Rejected</SingleSelectOption>
-        </SingleSelect>
+        <Field.Root>
+          <Field.Label>Tahun Akademik</Field.Label>
+          <TextInput
+            placeholder="Tahun Akademik (contoh: 2024/2025)"
+            value={filters.tahunAkademik}
+            onChange={(e: any) => setFilters((f) => ({ ...f, tahunAkademik: e.target.value }))}
+          />
+        </Field.Root>
+        <Field.Root>
+          <Field.Label>Semester</Field.Label>
+          <SingleSelect
+            placeholder="Pilih Semester"
+            value={filters.semester || null}
+            onChange={(v: any) => setFilters((f: any) => ({ ...f, semester: v === null ? '' : String(v) }))}
+          >
+            <SingleSelectOption value="ganjil">Ganjil</SingleSelectOption>
+            <SingleSelectOption value="genap">Genap</SingleSelectOption>
+          </SingleSelect>
+        </Field.Root>
+        <Field.Root>
+          <Field.Label>Status Approval</Field.Label>
+          <SingleSelect
+            placeholder="Pilih Status"
+            value={filters.statusKrs || null}
+            onChange={(v: any) => setFilters((f: any) => ({ ...f, statusKrs: v === null ? '' : String(v) }))}
+          >
+            <SingleSelectOption value="pending">Pending</SingleSelectOption>
+            <SingleSelectOption value="approved">Approved</SingleSelectOption>
+            <SingleSelectOption value="rejected">Rejected</SingleSelectOption>
+          </SingleSelect>
+        </Field.Root>
         <Box paddingTop={6}>
           <Button onClick={loadKRS} variant="default">Terapkan Filter</Button>
         </Box>
@@ -358,13 +363,15 @@ function KRSListTab() {
           <Modal.Header><Typography fontWeight="bold">Konfirmasi Persetujuan KRS</Typography></Modal.Header>
           <Modal.Body>
             <Box padding={2}>
-              <Typography style={{ marginBottom: 8 }}>Masukkan ID Dosen Pembimbing yang melakukan approval:</Typography>
-              <TextInput
-                type="number"
-                placeholder="Database ID Dosen"
-                value={approveModal?.dosenId ?? ''}
-                onChange={(e: any) => setApproveModal((m) => m ? { ...m, dosenId: e.target.value } : null)}
-              />
+              <Field.Root>
+                <Field.Label>ID Dosen Pembimbing</Field.Label>
+                <TextInput
+                  type="number"
+                  placeholder="Database ID Dosen"
+                  value={approveModal?.dosenId ?? ''}
+                  onChange={(e: any) => setApproveModal((m) => m ? { ...m, dosenId: e.target.value } : null)}
+                />
+              </Field.Root>
             </Box>
           </Modal.Body>
           <Modal.Footer>
@@ -380,20 +387,24 @@ function KRSListTab() {
           <Modal.Body>
             <Box padding={2}>
               <Box marginBottom={4}>
-                <Typography style={{ marginBottom: 8 }}>Database ID Dosen:</Typography>
-                <TextInput
-                  type="number"
-                  placeholder="ID Dosen"
-                  value={rejectModal?.dosenId ?? ''}
-                  onChange={(e: any) => setRejectModal((m) => m ? { ...m, dosenId: e.target.value } : null)}
-                />
+                <Field.Root>
+                  <Field.Label>ID Dosen Pembimbing</Field.Label>
+                  <TextInput
+                    type="number"
+                    placeholder="ID Dosen"
+                    value={rejectModal?.dosenId ?? ''}
+                    onChange={(e: any) => setRejectModal((m) => m ? { ...m, dosenId: e.target.value } : null)}
+                  />
+                </Field.Root>
               </Box>
-              <Typography style={{ marginBottom: 8 }}>Alasan Penolakan (Catatan Mahasiswa):</Typography>
-              <Textarea
-                placeholder="Contoh: SKS melampaui batas atau prasyarat belum terpenuhi"
-                value={rejectModal?.catatan ?? ''}
-                onChange={(e: any) => setRejectModal((m) => m ? { ...m, catatan: e.target.value } : null)}
-              />
+              <Field.Root required>
+                <Field.Label>Alasan Penolakan (Catatan Mahasiswa)</Field.Label>
+                <Textarea
+                  placeholder="Contoh: SKS melampaui batas atau prasyarat belum terpenuhi"
+                  value={rejectModal?.catatan ?? ''}
+                  onChange={(e: any) => setRejectModal((m) => m ? { ...m, catatan: e.target.value } : null)}
+                />
+              </Field.Root>
             </Box>
           </Modal.Body>
           <Modal.Footer>
@@ -473,46 +484,51 @@ function PengajuanKRSTab() {
     <Box padding={6} shadow="filterShadow" background="neutral0" borderRadius="4px">
       <Typography variant="beta" style={{ marginBottom: 24 }}>Form Operator: Pengajuan KRS Manual</Typography>
 
-      <Grid gap={5}>
-        <GridItem col={6} s={12}>
-          <TextInput
-            label="ID Mahasiswa"
-            placeholder="Masukkan ID Database"
-            type="number"
-            value={mahasiswaId}
-            onChange={(e: any) => setMahasiswaId(e.target.value)}
-            required
-          />
-        </GridItem>
-        <GridItem col={3} s={12}>
-          <TextInput
-            label="Tahun Akademik"
-            placeholder="Contoh: 2024/2025"
-            value={tahunAkademik}
-            onChange={(e: any) => setTahunAkademik(e.target.value)}
-            required
-          />
-        </GridItem>
-        <GridItem col={3} s={12}>
-          <SingleSelect
-            label="Semester"
-            value={semester}
-            onChange={(v) => setSemester((v === null ? 'ganjil' : v) as 'ganjil' | 'genap')}
-          >
-            <SingleSelectOption value="ganjil">Ganjil</SingleSelectOption>
-            <SingleSelectOption value="genap">Genap</SingleSelectOption>
-          </SingleSelect>
-        </GridItem>
-        <GridItem col={12}>
-          <TextInput
-            label="Mata Kuliah IDs"
-            placeholder="Masukkan ID mata kuliah, pisahkan dengan koma (contoh: 4, 12, 18)"
-            value={matakuliahIds}
-            onChange={(e: any) => setMatakuliahIds(e.target.value)}
-            required
-          />
-        </GridItem>
-      </Grid>
+      <Flex gap={5} wrap="wrap">
+        <Box flex="1 1 45%">
+          <Field.Root required>
+            <Field.Label>ID Mahasiswa</Field.Label>
+            <TextInput
+              placeholder="Masukkan ID Database"
+              type="number"
+              value={mahasiswaId}
+              onChange={(e: any) => setMahasiswaId(e.target.value)}
+            />
+          </Field.Root>
+        </Box>
+        <Box flex="1 1 20%">
+          <Field.Root required>
+            <Field.Label>Tahun Akademik</Field.Label>
+            <TextInput
+              placeholder="Contoh: 2024/2025"
+              value={tahunAkademik}
+              onChange={(e: any) => setTahunAkademik(e.target.value)}
+            />
+          </Field.Root>
+        </Box>
+        <Box flex="1 1 20%">
+          <Field.Root>
+            <Field.Label>Semester</Field.Label>
+            <SingleSelect
+              value={semester}
+              onChange={(v: any) => setSemester((v === null ? 'ganjil' : v) as 'ganjil' | 'genap')}
+            >
+              <SingleSelectOption value="ganjil">Ganjil</SingleSelectOption>
+              <SingleSelectOption value="genap">Genap</SingleSelectOption>
+            </SingleSelect>
+          </Field.Root>
+        </Box>
+        <Box flex="1 1 100%">
+          <Field.Root required>
+            <Field.Label>Mata Kuliah IDs</Field.Label>
+            <TextInput
+              placeholder="Masukkan ID mata kuliah, pisahkan dengan koma (contoh: 4, 12, 18)"
+              value={matakuliahIds}
+              onChange={(e: any) => setMatakuliahIds(e.target.value)}
+            />
+          </Field.Root>
+        </Box>
+      </Flex>
 
       <Flex gap={3} marginTop={6}>
         <Button onClick={handleValidate} loading={validating} variant="secondary" startIcon={<Monitor />}>Cek Validasi</Button>

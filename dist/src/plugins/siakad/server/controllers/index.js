@@ -27,7 +27,9 @@ const siakad_notification_1 = __importDefault(require("./siakad-notification"));
 const tugas_submission_1 = __importDefault(require("./tugas-submission"));
 const siakad_krs_pengaturan_1 = __importDefault(require("./siakad-krs-pengaturan"));
 const quiz_submission_1 = __importDefault(require("./quiz-submission"));
+const dashboard_1 = __importDefault(require("./dashboard"));
 exports.default = {
+    dashboard: dashboard_1.default,
     mahasiswa: mahasiswa_1.default,
     nilai: nilai_1.default,
     krs: krs_1.default,
