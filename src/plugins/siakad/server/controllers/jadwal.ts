@@ -176,4 +176,64 @@ export default ({ strapi }: { strapi: Core.Strapi }) => ({
       ctx.throw(500, error.message || 'Gagal mengambil jadwal mengajar');
     }
   },
+
+  /**
+   * GET /siakad/jadwal
+   * List semua jadwal (untuk monitoring admin) dengan deteksi konflik
+   */
+  async listAll(ctx: any) {
+    const { tahunAkademik, semester } = ctx.query;
+    try {
+      const filters: any = {};
+      if (tahunAkademik) filters.tahunAkademik = tahunAkademik;
+      if (semester) filters.semester = semester;
+
+      const results = await strapi.documents('plugin::siakad.jadwal').findMany({
+        filters,
+        status: 'published',
+        populate: ['matakuliah', 'dosen', 'matakuliah.program'],
+        sort: ['hari:asc', 'jamMulai:asc'],
+      });
+
+      // Deteksi Konflik (Physical & human resources)
+      const enhancedResults = (results as any[]).map((j, index, fullList) => {
+        const conflicts: string[] = [];
+
+        // Helper untuk cek overlap (jam)
+        const isOverlap = (s1: string, e1: string, s2: string, e2: string) => {
+          return (s1 < e2 && e1 > s2);
+        };
+
+        fullList.forEach((other, otherIdx) => {
+          if (index === otherIdx) return;
+          if (j.hari !== other.hari) return;
+
+          const overlapping = isOverlap(j.jamMulai, j.jamSelesai, other.jamMulai, other.jamSelesai);
+
+          if (overlapping) {
+            // Konflik Ruangan
+            if (j.ruangan && j.ruangan === other.ruangan) {
+              conflicts.push(`Bentrok Ruangan: ${j.ruangan} digunakan bersama ${other.matakuliah?.nama}`);
+            }
+            // Konflik Dosen
+            if (j.dosen?.documentId && j.dosen.documentId === other.dosen?.documentId) {
+              conflicts.push(`Bentrok Dosen: ${j.dosen.nama} mengajar bersamaan di ${other.matakuliah?.nama}`);
+            }
+          }
+        });
+
+        return {
+          ...j,
+          conflicts: Array.from(new Set(conflicts)),
+          isFull: (j.terisi || 0) >= (j.kapasitas || 40),
+          utilization: j.kapasitas ? Math.round(((j.terisi || 0) / j.kapasitas) * 100) : 0
+        };
+      });
+
+      ctx.body = { data: enhancedResults };
+    } catch (error: any) {
+      strapi.log.error('[siakad:jadwal] Error listing all jadwal:', error);
+      ctx.throw(500, error.message || 'Gagal mengambil data monitoring jadwal');
+    }
+  },
 });

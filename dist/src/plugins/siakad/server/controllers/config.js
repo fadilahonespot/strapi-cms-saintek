@@ -80,6 +80,8 @@ exports.default = ({ strapi }) => ({
                     isSemesterBerakhir: info.isSemesterBerakhir,
                     periodeMulai: info.periodeMulai,
                     periodeAkhir: info.periodeAkhir,
+                    tanggalMulai: info.tanggalMulaiSemester.toISOString(),
+                    tanggalAkhir: info.tanggalAkhirSemester.toISOString(),
                 },
             };
         }

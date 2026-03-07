@@ -236,4 +236,36 @@ exports.default = ({ strapi }) => ({
         const batasSks = strapi.plugin('siakad').service('krs').hitungBatasSks(parseFloat(ipk));
         ctx.body = { data: { ipk: parseFloat(ipk), batasSks } };
     },
+    /**
+     * POST /siakad/krs/bulk-approve
+     */
+    async bulkApprove(ctx) {
+        const { krsIds, dosenId, catatan } = ctx.request.body;
+        if (!krsIds || !Array.isArray(krsIds) || !dosenId) {
+            return ctx.badRequest('krsIds (array) and dosenId are required');
+        }
+        try {
+            const result = await strapi.plugin('siakad').service('krs').bulkApprove(krsIds, dosenId, catatan);
+            ctx.body = { data: result };
+        }
+        catch (error) {
+            ctx.throw(500, error.message);
+        }
+    },
+    /**
+     * POST /siakad/krs/bulk-reject
+     */
+    async bulkReject(ctx) {
+        const { krsIds, dosenId, catatan } = ctx.request.body;
+        if (!krsIds || !Array.isArray(krsIds) || !dosenId || !catatan) {
+            return ctx.badRequest('krsIds (array), dosenId, and catatan are required');
+        }
+        try {
+            const result = await strapi.plugin('siakad').service('krs').bulkReject(krsIds, dosenId, catatan);
+            ctx.body = { data: result };
+        }
+        catch (error) {
+            ctx.throw(500, error.message);
+        }
+    },
 });

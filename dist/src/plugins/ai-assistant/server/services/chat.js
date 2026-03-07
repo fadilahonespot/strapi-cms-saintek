@@ -260,18 +260,20 @@ function coerceRowTypes(strapi, contentType, row) {
 }
 // ─── Peta Relasi & Schema ─────────────────────────────────────────────
 function sanitizeFilters(obj, uid, strapi) {
-    var _a, _b, _c;
+    var _a, _b, _c, _d, _e;
     if (!obj || typeof obj !== 'object')
         return obj;
     if (Array.isArray(obj))
         return obj.map(item => sanitizeFilters(item, uid, strapi));
     const schemaAttrs = ((_b = (_a = strapi === null || strapi === void 0 ? void 0 : strapi.contentTypes) === null || _a === void 0 ? void 0 : _a[uid]) === null || _b === void 0 ? void 0 : _b.attributes) || {};
-    const attrKeys = Object.keys(schemaAttrs).map(k => k.toLowerCase());
+    const attrKeysOriginal = Object.keys(schemaAttrs);
+    const attrKeys = attrKeysOriginal.map(k => k.toLowerCase());
     // Alias umum bahasa Indonesia ke schema Strapi field
     const FIELD_ALIASES = {
         'judul': 'title',
         'penulis': 'author',
         'deskripsi': 'description',
+        'nama': 'name',
         'konten': 'content',
         'isi': 'content',
         'kategori': 'categories',
@@ -305,14 +307,35 @@ function sanitizeFilters(obj, uid, strapi) {
                     mappedKey = similarKey;
                     (_c = strapi === null || strapi === void 0 ? void 0 : strapi.log) === null || _c === void 0 ? void 0 : _c.info(`[AI] Auto-correction (Fuzzy): ${key} -> ${similarKey}`);
                 }
+                else {
+                    // Lapis 4 (Safe Fallback to Default Name Fields):
+                    const fallback = ['name', 'nama', 'title', 'judul', 'displayName'].find(f => attrKeys.includes(f.toLowerCase()));
+                    if (fallback) {
+                        mappedKey = fallback;
+                        (_d = strapi === null || strapi === void 0 ? void 0 : strapi.log) === null || _d === void 0 ? void 0 : _d.info(`[AI] Auto-correction (Safe Default): ${key} -> ${fallback}`);
+                    }
+                }
             }
         }
+        // Cari original key case-sensitive yang ada di schema
+        let originalKey = attrKeysOriginal.find(k => k.toLowerCase() === mappedKey.toLowerCase()) || mappedKey;
         // Auto-fix ID string ke documentId
-        if (mappedKey.toLowerCase() === 'id' && typeof value === 'string' && isNaN(Number(value))) {
-            mappedKey = 'documentId';
+        if (originalKey.toLowerCase() === 'id' && typeof value === 'string' && isNaN(Number(value))) {
+            originalKey = 'documentId';
         }
+        // Lapis 5: Drop jika tetap invalid (hindari Strapi ValidationError crash)
+        if (!attrKeysOriginal.includes(originalKey) && originalKey !== 'documentId') {
+            (_e = strapi === null || strapi === void 0 ? void 0 : strapi.log) === null || _e === void 0 ? void 0 : _e.warn(`[AI] Filter dropped: field '${originalKey}' does not exist on ${uid}`);
+            continue;
+        }
+        mappedKey = originalKey;
         if (typeof value === 'object' && value !== null) {
-            result[mappedKey] = sanitizeFilters(value, uid, strapi);
+            let nextUid = uid;
+            const attrDef = schemaAttrs[mappedKey];
+            if (attrDef && attrDef.type === 'relation' && attrDef.target) {
+                nextUid = attrDef.target;
+            }
+            result[mappedKey] = sanitizeFilters(value, nextUid, strapi);
         }
         else {
             result[mappedKey] = value;

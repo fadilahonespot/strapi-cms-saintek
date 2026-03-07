@@ -90,4 +90,26 @@ exports.default = ({ strapi }) => ({
             ctx.throw(500, error.message || 'Gagal mengambil data mata kuliah');
         }
     },
+    /**
+     * GET /siakad/matakuliah/by-codes
+     * Cari mata kuliah berdasarkan beberapa kode
+     */
+    async findByCodes(ctx) {
+        const { codes } = ctx.query;
+        if (!codes)
+            return ctx.badRequest('Kode matakuliah wajib diisi (sebagai query parameter "codes")');
+        const codesArray = String(codes).split(',').map(c => c.trim()).filter(Boolean);
+        try {
+            // Menggunakan documents API agar terfilter otomatis (published only by default)
+            const matakuliahs = await strapi.documents('plugin::siakad.matakuliah').findMany({
+                filters: { kode: { $in: codesArray } },
+                status: 'published',
+                populate: ['program']
+            });
+            ctx.body = { data: matakuliahs };
+        }
+        catch (error) {
+            ctx.throw(500, error.message);
+        }
+    }
 });

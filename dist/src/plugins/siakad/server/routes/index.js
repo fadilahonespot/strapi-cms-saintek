@@ -18,6 +18,15 @@ exports.default = {
                     auth: false,
                 },
             },
+            {
+                method: 'GET',
+                path: '/nilai/programs',
+                handler: 'nilai.getPrograms',
+                config: {
+                    policies: [],
+                    auth: false,
+                },
+            },
             // ==================== MAHASISWA ====================
             {
                 method: 'GET',
@@ -134,6 +143,24 @@ exports.default = {
                     auth: false,
                 },
             },
+            {
+                method: 'GET',
+                path: '/nilai',
+                handler: 'nilai.list',
+                config: {
+                    policies: [],
+                    auth: false,
+                },
+            },
+            {
+                method: 'GET',
+                path: '/nilai/grading-progress',
+                handler: 'nilai.gradingProgress',
+                config: {
+                    policies: [],
+                    auth: false,
+                },
+            },
             // ==================== KRS ====================
             {
                 method: 'GET',
@@ -207,6 +234,24 @@ exports.default = {
                     auth: false,
                 },
             },
+            {
+                method: 'POST',
+                path: '/krs/bulk-approve',
+                handler: 'krs.bulkApprove',
+                config: {
+                    policies: [],
+                    auth: false,
+                },
+            },
+            {
+                method: 'POST',
+                path: '/krs/bulk-reject',
+                handler: 'krs.bulkReject',
+                config: {
+                    policies: [],
+                    auth: false,
+                },
+            },
             // ==================== MATA KULIAH ====================
             {
                 method: 'GET',
@@ -215,6 +260,15 @@ exports.default = {
                 config: {
                     policies: [],
                     auth: false, // Bisa diakses tanpa auth untuk memudahkan, atau set true jika perlu auth
+                },
+            },
+            {
+                method: 'GET',
+                path: '/matakuliah/by-codes',
+                handler: 'matakuliah.findByCodes',
+                config: {
+                    policies: [],
+                    auth: false,
                 },
             },
             // ==================== DOSEN ====================
@@ -440,6 +494,15 @@ exports.default = {
                 method: 'GET',
                 path: '/jadwal/dosen/:dosenId',
                 handler: 'jadwal.byDosen',
+                config: {
+                    policies: [],
+                    auth: false,
+                },
+            },
+            {
+                method: 'GET',
+                path: '/jadwal',
+                handler: 'jadwal.listAll',
                 config: {
                     policies: [],
                     auth: false,

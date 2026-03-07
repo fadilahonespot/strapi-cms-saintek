@@ -261,13 +261,15 @@ function sanitizeFilters(obj: any, uid: string, strapi: any): any {
     if (Array.isArray(obj)) return obj.map(item => sanitizeFilters(item, uid, strapi));
 
     const schemaAttrs = strapi?.contentTypes?.[uid]?.attributes || {};
-    const attrKeys = Object.keys(schemaAttrs).map(k => k.toLowerCase());
+    const attrKeysOriginal = Object.keys(schemaAttrs);
+    const attrKeys = attrKeysOriginal.map(k => k.toLowerCase());
 
     // Alias umum bahasa Indonesia ke schema Strapi field
     const FIELD_ALIASES: Record<string, string> = {
         'judul': 'title',
         'penulis': 'author',
         'deskripsi': 'description',
+        'nama': 'name',
         'konten': 'content',
         'isi': 'content',
         'kategori': 'categories',
@@ -302,17 +304,40 @@ function sanitizeFilters(obj: any, uid: string, strapi: any): any {
                 if (similarKey) {
                     mappedKey = similarKey;
                     strapi?.log?.info(`[AI] Auto-correction (Fuzzy): ${key} -> ${similarKey}`);
+                } else {
+                    // Lapis 4 (Safe Fallback to Default Name Fields):
+                    const fallback = ['name', 'nama', 'title', 'judul', 'displayName'].find(f => attrKeys.includes(f.toLowerCase()));
+                    if (fallback) {
+                        mappedKey = fallback;
+                        strapi?.log?.info(`[AI] Auto-correction (Safe Default): ${key} -> ${fallback}`);
+                    }
                 }
             }
         }
 
+        // Cari original key case-sensitive yang ada di schema
+        let originalKey = attrKeysOriginal.find(k => k.toLowerCase() === mappedKey.toLowerCase()) || mappedKey;
+
         // Auto-fix ID string ke documentId
-        if (mappedKey.toLowerCase() === 'id' && typeof value === 'string' && isNaN(Number(value))) {
-            mappedKey = 'documentId';
+        if (originalKey.toLowerCase() === 'id' && typeof value === 'string' && isNaN(Number(value))) {
+            originalKey = 'documentId';
         }
 
+        // Lapis 5: Drop jika tetap invalid (hindari Strapi ValidationError crash)
+        if (!attrKeysOriginal.includes(originalKey) && originalKey !== 'documentId') {
+            strapi?.log?.warn(`[AI] Filter dropped: field '${originalKey}' does not exist on ${uid}`);
+            continue;
+        }
+
+        mappedKey = originalKey;
+
         if (typeof value === 'object' && value !== null) {
-            result[mappedKey] = sanitizeFilters(value, uid, strapi);
+            let nextUid = uid;
+            const attrDef = schemaAttrs[mappedKey];
+            if (attrDef && attrDef.type === 'relation' && attrDef.target) {
+                nextUid = attrDef.target;
+            }
+            result[mappedKey] = sanitizeFilters(value, nextUid, strapi);
         } else {
             result[mappedKey] = value;
         }

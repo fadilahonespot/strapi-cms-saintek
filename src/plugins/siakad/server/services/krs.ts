@@ -63,15 +63,22 @@ export default ({ strapi }: { strapi: Core.Strapi }) => ({
       return { valid: false, errors, warnings, summary: null };
     }
 
-    // Ambil data mahasiswa
+    // Resolve Mahasiswa (could be NIM or ID)
+    let internalMhsId: number | string = mahasiswaId;
     const mahasiswa = await strapi.db.query('plugin::siakad.mahasiswa').findOne({
-      where: { id: mahasiswaId },
+      where: {
+        $or: [
+          { id: isNaN(Number(mahasiswaId)) ? -1 : Number(mahasiswaId) },
+          { nim: String(mahasiswaId) }
+        ]
+      },
       populate: ['program'],
     });
 
     if (!mahasiswa) {
       return { valid: false, errors: ['Mahasiswa tidak ditemukan'], warnings };
     }
+    internalMhsId = (mahasiswa as any).id;
 
     // Cek status mahasiswa
     if ((mahasiswa as any).statusMahasiswa !== 'aktif') {
@@ -82,15 +89,43 @@ export default ({ strapi }: { strapi: Core.Strapi }) => ({
     const ipk = (mahasiswa as any).ipk || 0;
     const batasSks = this.hitungBatasSks(ipk);
 
+    // Resolve Jadwal from IDs or Kodes
+    let resolvedJadwalIds: (number | string)[] = [];
+
+    // If input looks like Kodes (not numeric or known kodes in DB), resolve to active jadwal IDs
+    const potentialKodes = jadwalIds.filter(id => isNaN(Number(id)));
+    const potentialIds = jadwalIds.filter(id => !isNaN(Number(id))).map(Number);
+
+    resolvedJadwalIds = [...potentialIds];
+
+    if (potentialKodes.length > 0) {
+      for (const kode of potentialKodes) {
+        const jadwal = await strapi.db.query('plugin::siakad.jadwal').findOne({
+          where: {
+            matakuliah: { kode: String(kode).trim() },
+            tahunAkademik,
+            semester,
+            statusJadwal: 'aktif',
+          },
+          select: ['id'],
+        });
+        if (jadwal) {
+          resolvedJadwalIds.push((jadwal as any).id);
+        } else {
+          errors.push(`Mata kuliah dengan kode "${kode}" tidak ditemukan atau tidak tersedia jadwalnya di ${semester} ${tahunAkademik}`);
+        }
+      }
+    }
+
     // Ambil data jadwal yang akan diambil, dan matakuliah
     const jadwalList = await strapi.db.query('plugin::siakad.jadwal').findMany({
-      where: { id: { $in: jadwalIds }, statusJadwal: 'aktif' },
+      where: { id: { $in: resolvedJadwalIds }, statusJadwal: 'aktif' },
       populate: ['matakuliah', 'matakuliah.prerequisite'],
     });
 
-    if (jadwalList.length !== jadwalIds.length) {
+    if (jadwalList.length !== resolvedJadwalIds.length && errors.length === 0) {
       const foundIds = jadwalList.map((j: any) => j.id.toString());
-      const missingIds = jadwalIds.filter(id => !foundIds.includes(String(id)));
+      const missingIds = resolvedJadwalIds.filter(id => !foundIds.includes(String(id)));
       errors.push(`Beberapa jadwal kelas yang dipilih tidak ditemukan atau tidak aktif: ${missingIds.join(', ')}`);
     }
 
@@ -265,7 +300,7 @@ export default ({ strapi }: { strapi: Core.Strapi }) => ({
     tahunAkademik: string,
     semester: 'ganjil' | 'genap'
   ) {
-    // Validasi dulu
+    // Validasi dulu (akan meresolve NIM dan Kode MK)
     const validation = await this.validateKRS(mahasiswaId, jadwalIds, tahunAkademik, semester);
 
     if (!validation.valid) {
@@ -276,9 +311,41 @@ export default ({ strapi }: { strapi: Core.Strapi }) => ({
       };
     }
 
+    // Resolve internal IDs again for creation
+    const mahasiswa = await strapi.db.query('plugin::siakad.mahasiswa').findOne({
+      where: {
+        $or: [
+          { id: isNaN(Number(mahasiswaId)) ? -1 : Number(mahasiswaId) },
+          { nim: String(mahasiswaId) }
+        ]
+      },
+      select: ['id']
+    });
+
+    const internalMhsId = (mahasiswa as any).id;
+
+    // Resolve jadwal IDs from kodes
+    let resolvedJadwalIds: (number | string)[] = [];
+    for (const id of jadwalIds) {
+      if (!isNaN(Number(id))) {
+        resolvedJadwalIds.push(id);
+      } else {
+        const jadwal = await strapi.db.query('plugin::siakad.jadwal').findOne({
+          where: {
+            matakuliah: { kode: String(id).trim() },
+            tahunAkademik,
+            semester,
+            statusJadwal: 'aktif',
+          },
+          select: ['id'],
+        });
+        if (jadwal) resolvedJadwalIds.push((jadwal as any).id);
+      }
+    }
+
     // Ambil data jadwal yang akan diambil untuk mendapatkan relasi matakuliahnya
     const jadwalList = await strapi.db.query('plugin::siakad.jadwal').findMany({
-      where: { id: { $in: jadwalIds }, statusJadwal: 'aktif' },
+      where: { id: { $in: resolvedJadwalIds }, statusJadwal: 'aktif' },
       populate: ['matakuliah'],
     });
 
@@ -295,7 +362,7 @@ export default ({ strapi }: { strapi: Core.Strapi }) => ({
       strapi.log.info(`[SIAKAD] Creating KRS for matakuliah ${matakuliahId}, kelas ${jadwalId}, mahasiswa ${mahasiswaId}`);
 
       const krsData: any = {
-        mahasiswa: Number(mahasiswaId),
+        mahasiswa: Number(internalMhsId),
         matakuliah: matakuliahId,
         jadwal: jadwalId,
         tahunAkademik, // Mengikuti input form, meskipun jadwal juga memilikinya
@@ -346,7 +413,23 @@ export default ({ strapi }: { strapi: Core.Strapi }) => ({
 
     const krsData = krs as any;
 
-    strapi.log.info(`[SIAKAD] Approving KRS ${krsId}`, {
+    // Resolve Lecturer (dosenId could be NIDN or ID)
+    let internalDosenId: number | string = dosenId;
+    const dosen = await strapi.db.query('plugin::siakad.dosen').findOne({
+      where: {
+        $or: [
+          { id: isNaN(Number(dosenId)) ? -1 : Number(dosenId) },
+          { nidn: String(dosenId) }
+        ]
+      }
+    });
+
+    if (!dosen) {
+      throw new Error(`Dosen dengan ID/NIDN "${dosenId}" tidak ditemukan`);
+    }
+    internalDosenId = (dosen as any).id;
+
+    strapi.log.info(`[SIAKAD] Approving KRS ${krsId} by Dosen ${internalDosenId} (${(dosen as any).nama})`, {
       currentStatus: krsData.statusKrs,
       hasMatakuliah: !!krsData.matakuliah,
       matakuliahValue: krsData.matakuliah,
@@ -445,7 +528,7 @@ export default ({ strapi }: { strapi: Core.Strapi }) => ({
     const updateData: any = {
       statusKrs: 'approved',
       tanggalApproval: new Date(),
-      approvedBy: dosenId,
+      approvedBy: internalDosenId,
     };
 
     // Selalu update matakuliah jika belum terisi atau berbeda
@@ -562,12 +645,26 @@ export default ({ strapi }: { strapi: Core.Strapi }) => ({
       throw new Error(`KRS sudah ${(krs as any).statusKrs}`);
     }
 
+    // Resolve Lecturer
+    const dosen = await strapi.db.query('plugin::siakad.dosen').findOne({
+      where: {
+        $or: [
+          { id: isNaN(Number(dosenId)) ? -1 : Number(dosenId) },
+          { nidn: String(dosenId) }
+        ]
+      }
+    });
+
+    if (!dosen) {
+      throw new Error(`Dosen dengan ID/NIDN "${dosenId}" tidak ditemukan`);
+    }
+
     return await strapi.db.query('plugin::siakad.krs').update({
       where: { id: krsId },
       data: {
         statusKrs: 'rejected',
         tanggalApproval: new Date(),
-        approvedBy: dosenId,
+        approvedBy: (dosen as any).id,
         catatan,
       },
     });
@@ -692,7 +789,7 @@ export default ({ strapi }: { strapi: Core.Strapi }) => ({
 
     const result = await strapi.db.query('plugin::siakad.krs').findMany({
       where,
-      populate: ['mahasiswa', 'matakuliah', 'jadwal', 'jadwal.dosen'],
+      populate: ['mahasiswa', 'matakuliah', 'jadwal', 'jadwal.dosen', 'approvedBy'],
       orderBy: [
         { updatedAt: 'desc' },
         { tahunAkademik: 'desc' },
@@ -702,5 +799,37 @@ export default ({ strapi }: { strapi: Core.Strapi }) => ({
 
     strapi.log.info(`[SIAKAD:KRS] Found ${result.length} entries. Filter used ${JSON.stringify(statusFilter)}`);
     return result;
+  },
+
+  /**
+   * Bulk Approve KRS
+   */
+  async bulkApprove(krsIds: (number | string)[], dosenId: number | string, catatan?: string) {
+    const results = { success: [] as any[], failed: [] as any[] };
+    for (const id of krsIds) {
+      try {
+        const res = await this.approveKRS(id, dosenId, catatan);
+        results.success.push(id);
+      } catch (err: any) {
+        results.failed.push({ id, error: err.message });
+      }
+    }
+    return results;
+  },
+
+  /**
+   * Bulk Reject KRS
+   */
+  async bulkReject(krsIds: (number | string)[], dosenId: number | string, catatan: string) {
+    const results = { success: [] as any[], failed: [] as any[] };
+    for (const id of krsIds) {
+      try {
+        const res = await this.rejectKRS(id, dosenId, catatan);
+        results.success.push(id);
+      } catch (err: any) {
+        results.failed.push({ id, error: err.message });
+      }
+    }
+    return results;
   },
 });

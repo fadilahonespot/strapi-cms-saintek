@@ -83,6 +83,8 @@ export default ({ strapi }: { strapi: Core.Strapi }) => ({
           deadlineFormatted: string;
           periodeMulai: string;
           periodeAkhir: string;
+          tanggalMulaiSemester: Date;
+          tanggalAkhirSemester: Date;
         } | null>;
       };
       const info = await semesterService.getSemesterInfoAsync(tahunAkademik, semester);
@@ -96,6 +98,8 @@ export default ({ strapi }: { strapi: Core.Strapi }) => ({
           isSemesterBerakhir: info.isSemesterBerakhir,
           periodeMulai: info.periodeMulai,
           periodeAkhir: info.periodeAkhir,
+          tanggalMulai: info.tanggalMulaiSemester.toISOString(),
+          tanggalAkhir: info.tanggalAkhirSemester.toISOString(),
         },
       };
     } catch (error: any) {

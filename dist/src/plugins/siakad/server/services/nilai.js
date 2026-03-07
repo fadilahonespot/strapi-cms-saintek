@@ -241,4 +241,116 @@ exports.default = ({ strapi }) => ({
     gradeToBobot(grade) {
         return BOBOT_NILAI[grade] || 0;
     },
+    /**
+     * List semua nilai untuk monitoring admin
+     */
+    async listAll(filters = {}) {
+        const { tahunAkademik, semester, statusNilai, nim, prodiId } = filters;
+        const where = {};
+        if (tahunAkademik)
+            where.tahunAkademik = tahunAkademik;
+        if (semester)
+            where.semester = semester === null || semester === void 0 ? void 0 : semester.toLowerCase();
+        if (statusNilai)
+            where.statusNilai = statusNilai;
+        if (nim)
+            where.mahasiswa = { nim: { $contains: nim } };
+        if (prodiId)
+            where.mahasiswa = { ...where.mahasiswa, program: { documentId: prodiId } };
+        return await strapi.documents('plugin::siakad.nilai').findMany({
+            filters: where,
+            populate: ['mahasiswa', 'matakuliah'],
+            status: 'published',
+            sort: ['updatedAt:desc'],
+        });
+    },
+    /**
+     * Rekap progres pengisian nilai per kelas/jadwal
+     */
+    async getGradingProgress(tahunAkademik, semester, prodiId) {
+        strapi.log.info(`[Monitoring] Params: TA=${tahunAkademik}, Sem=${semester}, Prodi=${prodiId}`);
+        // Gunakan Documents API (Standard Strapi 5) agar data tidak double (Draft/Published otomatis di-merge)
+        const filterObj = {
+            tahunAkademik: tahunAkademik,
+            semester: semester === null || semester === void 0 ? void 0 : semester.toLowerCase(),
+            statusJadwal: { $ne: 'dibatalkan' }
+        };
+        if (prodiId) {
+            filterObj.matakuliah = { program: { documentId: prodiId } };
+        }
+        const jadwalList = await strapi.documents('plugin::siakad.jadwal').findMany({
+            filters: filterObj,
+            populate: ['matakuliah', 'dosen'],
+            status: 'published', // Gunakan published untuk data real, atau 'draft' jika belum publish
+            sort: 'id:asc',
+        });
+        strapi.log.info(`[Monitoring] Found ${jadwalList.length} unique classes (Document API)`);
+        const results = await Promise.all(jadwalList.map(async (j) => {
+            var _a;
+            const jad = j;
+            if (!jad.matakuliah)
+                return null; // Skip if matakuliah is not populated
+            // 1. Hitung mahasiswa yang KRS-nya approved menggunakan Documents API
+            const enrolled = await strapi.documents('plugin::siakad.krs').findMany({
+                filters: {
+                    jadwal: { documentId: jad.documentId },
+                    statusKrs: 'approved'
+                },
+                populate: ['mahasiswa'],
+                status: 'published',
+            });
+            const studentIds = enrolled.map((e) => { var _a; return (_a = e.mahasiswa) === null || _a === void 0 ? void 0 : _a.documentId; }).filter(id => !!id);
+            const totalEnrolled = studentIds.length;
+            let gradedCount = 0;
+            if (totalEnrolled > 0) {
+                // 2. Hitung mahasiswa yang sudah punya nilai final menggunakan Documents API
+                const graded = await strapi.documents('plugin::siakad.nilai').findMany({
+                    filters: {
+                        matakuliah: { documentId: jad.matakuliah.documentId },
+                        tahunAkademik,
+                        semester: semester === null || semester === void 0 ? void 0 : semester.toLowerCase(),
+                        statusNilai: 'final',
+                        mahasiswa: {
+                            documentId: { $in: studentIds }
+                        }
+                    },
+                    fields: ['id'],
+                    status: 'published',
+                });
+                gradedCount = graded.length;
+            }
+            return {
+                id: jad.id,
+                matakuliah: jad.matakuliah.nama || 'N/A',
+                kode: jad.matakuliah.kode || 'N/A',
+                dosen: ((_a = jad.dosen) === null || _a === void 0 ? void 0 : _a.nama) || 'N/A',
+                kelas: jad.kelas,
+                totalEnrolled,
+                graded: gradedCount,
+                progress: totalEnrolled > 0 ? Math.round((gradedCount / totalEnrolled) * 100) : 0,
+                isComplete: totalEnrolled > 0 && gradedCount === totalEnrolled,
+            };
+        }));
+        return results.filter(Boolean); // Filter out any nulls from skipped items
+    },
+    /**
+     * List semua prodi dari API Program
+     */
+    async listPrograms() {
+        strapi.log.info('[SIAKAD] Calling listPrograms service');
+        try {
+            // Gunakan query agar lebih fleksibel dan stabil di Strapi 5
+            const prodis = await strapi.query('api::program.program').findMany({
+                where: { publishedAt: { $notNull: true } },
+                select: ['name', 'documentId'],
+                orderBy: { name: 'asc' },
+            });
+            strapi.log.info(`[SIAKAD] Found ${(prodis === null || prodis === void 0 ? void 0 : prodis.length) || 0} programs`);
+            return prodis;
+        }
+        catch (err) {
+            strapi.log.error('[SIAKAD] Error listing programs:', err);
+            return [];
+        }
+    },
 });

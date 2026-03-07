@@ -13,32 +13,32 @@ export default ({ strapi }: { strapi: Core.Strapi }) => ({
    */
   async list(ctx: any) {
     const { statusMatakuliah, tahunAkademik, semester, hanyaYangAdaJadwal, programId, semesterMahasiswa } = ctx.query;
-    
+
     try {
-      strapi.log.info('[siakad:matakuliah] Listing matakuliah with filters:', { 
-        statusMatakuliah, 
-        tahunAkademik, 
-        semester, 
+      strapi.log.info('[siakad:matakuliah] Listing matakuliah with filters:', {
+        statusMatakuliah,
+        tahunAkademik,
+        semester,
         hanyaYangAdaJadwal,
         programId,
         semesterMahasiswa,
       });
-      
+
       const where: any = {
         publishedAt: { $notNull: true }, // Hanya yang sudah published
       };
-      
+
       // Filter by status jika ada
       if (statusMatakuliah) {
         where.statusMatakuliah = statusMatakuliah;
       }
-      
+
       // Filter by program/jurusan jika ada
       if (programId) {
         where.program = Number(programId);
         strapi.log.info(`[siakad:matakuliah] Filtering by program ID: ${programId}`);
       }
-      
+
       // Filter by semester matakuliah jika ada (semester mahasiswa saat ini)
       // Semester matakuliah menunjukkan semester berapa mata kuliah itu diambil
       if (semesterMahasiswa) {
@@ -48,42 +48,42 @@ export default ({ strapi }: { strapi: Core.Strapi }) => ({
           strapi.log.info(`[siakad:matakuliah] Filtering by semester matakuliah: ${semesterNum}`);
         }
       }
-      
+
       strapi.log.info('[siakad:matakuliah] Query where clause:', JSON.stringify(where));
-      
+
       let matakuliahs = await strapi.db.query('plugin::siakad.matakuliah').findMany({
         where,
         populate: ['program'], // Populate program untuk debugging
         orderBy: [{ kode: 'asc' }],
       });
-      
+
       // Jika hanyaYangAdaJadwal=true, filter hanya mata kuliah yang punya jadwal aktif
       if (hanyaYangAdaJadwal === 'true' && tahunAkademik && semester) {
         try {
           strapi.log.info(`[siakad:matakuliah] Filtering matakuliah with jadwal for ${tahunAkademik} ${semester}`);
-          
+
           // Gunakan service untuk mendapatkan matakuliah yang punya jadwal
           const programIdParam = programId ? Number(programId) : undefined;
           const semesterMahasiswaParam = semesterMahasiswa ? Number(semesterMahasiswa) : undefined;
-          
+
           const matakuliahDenganJadwal = await strapi.plugin('siakad').service('matakuliah').getMatakuliahDenganJadwal(
             tahunAkademik,
             semester,
             programIdParam,
             semesterMahasiswaParam
           );
-          
+
           // Filter berdasarkan status jika ada
           if (statusMatakuliah) {
-            matakuliahs = matakuliahDenganJadwal.filter((mk: any) => 
+            matakuliahs = matakuliahDenganJadwal.filter((mk: any) =>
               mk.statusMatakuliah === statusMatakuliah
             );
           } else {
             matakuliahs = matakuliahDenganJadwal;
           }
-          
+
           strapi.log.info(`[siakad:matakuliah] Filtered to ${matakuliahs.length} matakuliah with active jadwal`);
-          
+
           // Jika tidak ada matakuliah dengan jadwal, log warning tapi tetap return empty
           if (matakuliahs.length === 0) {
             strapi.log.warn(`[siakad:matakuliah] No matakuliah found with active jadwal for ${tahunAkademik} ${semester}. Make sure jadwal exists and is published.`);
@@ -100,9 +100,9 @@ export default ({ strapi }: { strapi: Core.Strapi }) => ({
           matakuliahs = [];
         }
       }
-      
+
       strapi.log.info(`[siakad:matakuliah] Found ${matakuliahs.length} matakuliah`);
-      
+
       ctx.body = { data: matakuliahs };
     } catch (error: any) {
       strapi.log.error('[siakad:matakuliah] Error listing matakuliah:', error);
@@ -110,4 +110,27 @@ export default ({ strapi }: { strapi: Core.Strapi }) => ({
       ctx.throw(500, error.message || 'Gagal mengambil data mata kuliah');
     }
   },
+
+  /**
+   * GET /siakad/matakuliah/by-codes
+   * Cari mata kuliah berdasarkan beberapa kode
+   */
+  async findByCodes(ctx: any) {
+    const { codes } = ctx.query;
+    if (!codes) return ctx.badRequest('Kode matakuliah wajib diisi (sebagai query parameter "codes")');
+
+    const codesArray = String(codes).split(',').map(c => c.trim()).filter(Boolean);
+
+    try {
+      // Menggunakan documents API agar terfilter otomatis (published only by default)
+      const matakuliahs = await strapi.documents('plugin::siakad.matakuliah').findMany({
+        filters: { kode: { $in: codesArray } },
+        status: 'published',
+        populate: ['program']
+      });
+      ctx.body = { data: matakuliahs };
+    } catch (error: any) {
+      ctx.throw(500, error.message);
+    }
+  }
 });

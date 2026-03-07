@@ -166,4 +166,61 @@ exports.default = ({ strapi }) => ({
             ctx.throw(500, error.message || 'Gagal mengambil jadwal mengajar');
         }
     },
+    /**
+     * GET /siakad/jadwal
+     * List semua jadwal (untuk monitoring admin) dengan deteksi konflik
+     */
+    async listAll(ctx) {
+        const { tahunAkademik, semester } = ctx.query;
+        try {
+            const filters = {};
+            if (tahunAkademik)
+                filters.tahunAkademik = tahunAkademik;
+            if (semester)
+                filters.semester = semester;
+            const results = await strapi.documents('plugin::siakad.jadwal').findMany({
+                filters,
+                status: 'published',
+                populate: ['matakuliah', 'dosen', 'matakuliah.program'],
+                sort: ['hari:asc', 'jamMulai:asc'],
+            });
+            // Deteksi Konflik (Physical & human resources)
+            const enhancedResults = results.map((j, index, fullList) => {
+                const conflicts = [];
+                // Helper untuk cek overlap (jam)
+                const isOverlap = (s1, e1, s2, e2) => {
+                    return (s1 < e2 && e1 > s2);
+                };
+                fullList.forEach((other, otherIdx) => {
+                    var _a, _b, _c, _d;
+                    if (index === otherIdx)
+                        return;
+                    if (j.hari !== other.hari)
+                        return;
+                    const overlapping = isOverlap(j.jamMulai, j.jamSelesai, other.jamMulai, other.jamSelesai);
+                    if (overlapping) {
+                        // Konflik Ruangan
+                        if (j.ruangan && j.ruangan === other.ruangan) {
+                            conflicts.push(`Bentrok Ruangan: ${j.ruangan} digunakan bersama ${(_a = other.matakuliah) === null || _a === void 0 ? void 0 : _a.nama}`);
+                        }
+                        // Konflik Dosen
+                        if (((_b = j.dosen) === null || _b === void 0 ? void 0 : _b.documentId) && j.dosen.documentId === ((_c = other.dosen) === null || _c === void 0 ? void 0 : _c.documentId)) {
+                            conflicts.push(`Bentrok Dosen: ${j.dosen.nama} mengajar bersamaan di ${(_d = other.matakuliah) === null || _d === void 0 ? void 0 : _d.nama}`);
+                        }
+                    }
+                });
+                return {
+                    ...j,
+                    conflicts: Array.from(new Set(conflicts)),
+                    isFull: (j.terisi || 0) >= (j.kapasitas || 40),
+                    utilization: j.kapasitas ? Math.round(((j.terisi || 0) / j.kapasitas) * 100) : 0
+                };
+            });
+            ctx.body = { data: enhancedResults };
+        }
+        catch (error) {
+            strapi.log.error('[siakad:jadwal] Error listing all jadwal:', error);
+            ctx.throw(500, error.message || 'Gagal mengambil data monitoring jadwal');
+        }
+    },
 });
