@@ -40,6 +40,7 @@ const UID_ALIASES = {
     'article': 'api::article.article',
     'berita': 'api::article.article',
     'artikel': 'api::article.article',
+    'blog': 'api::article.article', // mapping missing blog
     'announcement': 'api::announcement.announcement',
     'pengumuman': 'api::announcement.announcement',
     'program': 'api::program.program',
@@ -78,8 +79,8 @@ function resolveUID(uid, strapi) {
     // 1. Sudah full UID dan BENAR ada di Strapi → return langsung
     if (uid.includes('::') && ((_a = strapi === null || strapi === void 0 ? void 0 : strapi.contentTypes) === null || _a === void 0 ? void 0 : _a[uid]))
         return uid;
-    // 2. Full UID tapi TIDAK ada di Strapi → coba cari pake segmen terakhir
-    const shortName = uid.includes('::') ? uid.split('.').pop() : uid;
+    // 2. Coba cari pake segmen terakhir (berguna untuk "siakad.mahasiswa", "api::page.page", atau sekadar "mahasiswa")
+    const shortName = uid.split('.').pop();
     const lowerShort = shortName.toLowerCase();
     // 3. Cek alias statis (case-insensitive)
     const aliased = UID_ALIASES[lowerShort];
@@ -116,9 +117,10 @@ function normalizeFilters(args) {
 function getValidFields(strapi, uid, requestedFields) {
     if (!requestedFields || !Array.isArray(requestedFields) || requestedFields.length === 0)
         return { validFields: [], relationFields: [] };
-    const schema = strapi.contentTypes[uid];
+    const resolvedUid = resolveUID(uid, strapi);
+    const schema = strapi.contentTypes[resolvedUid];
     if (!schema || !schema.attributes) {
-        strapi.log.warn(`[AI] getValidFields called with invalid UID: ${uid}`);
+        strapi.log.warn(`[AI] getValidFields called with invalid UID: ${uid} (resolved to: ${resolvedUid})`);
         return { validFields: [], relationFields: [] };
     }
     const validFields = [];
@@ -139,6 +141,25 @@ function getValidFields(strapi, uid, requestedFields) {
         }
     }
     return { validFields, relationFields };
+}
+// ─── Filter Soft-Limit untuk Data Besar ──────────────────────────────
+function applySoftLimitFields(strapi, uid) {
+    const resolvedUid = resolveUID(uid, strapi);
+    const schema = strapi.contentTypes[resolvedUid];
+    if (!schema || !schema.attributes)
+        return ['documentId'];
+    const validFields = ['documentId'];
+    for (const [key, attr] of Object.entries(schema.attributes)) {
+        const type = attr.type;
+        // Exclude return memory-heavy fields secara default apabila AI tidak secara eksplisit meminta
+        if (type === 'richtext' || type === 'dynamiczone' || type === 'json' || type === 'text' || type === 'media') {
+            continue;
+        }
+        if (type !== 'relation' && key !== 'documentId') {
+            validFields.push(key);
+        }
+    }
+    return validFields;
 }
 const queryCache = new Map();
 const CACHE_TTL_MS = 5 * 60 * 1000; // 5 menit
@@ -258,11 +279,28 @@ function coerceRowTypes(strapi, contentType, row) {
     }
     return coerced;
 }
+// Mapping nilai spesifik (seperti jenis kelamin L/P)
+const VALUE_ALIASES = {
+    'laki-laki': 'L',
+    'laki': 'L',
+    'pria': 'L',
+    'cowo': 'L',
+    'cowok': 'L',
+    'perempuan': 'P',
+    'wanita': 'P',
+    'cewe': 'P',
+    'cewek': 'P',
+};
 // ─── Peta Relasi & Schema ─────────────────────────────────────────────
 function sanitizeFilters(obj, uid, strapi) {
     var _a, _b, _c, _d, _e;
-    if (!obj || typeof obj !== 'object')
+    if (!obj || typeof obj !== 'object') {
+        if (typeof obj === 'string') {
+            const lowerObj = obj.toLowerCase();
+            return VALUE_ALIASES[lowerObj] !== undefined ? VALUE_ALIASES[lowerObj] : obj;
+        }
         return obj;
+    }
     if (Array.isArray(obj))
         return obj.map(item => sanitizeFilters(item, uid, strapi));
     const schemaAttrs = ((_b = (_a = strapi === null || strapi === void 0 ? void 0 : strapi.contentTypes) === null || _a === void 0 ? void 0 : _a[uid]) === null || _b === void 0 ? void 0 : _b.attributes) || {};
@@ -286,6 +324,11 @@ function sanitizeFilters(obj, uid, strapi) {
     for (const [key, value] of Object.entries(obj)) {
         // Abaikan operator logika/filter bawaan strapi (contoh: $and, $or, $containsi)
         if (key.startsWith('$')) {
+            result[key] = sanitizeFilters(value, uid, strapi);
+            continue;
+        }
+        // Izinkan fitur native Deep Filtering Strapi (seperti "jadwal.tahunAkademik") melewati filter schema
+        if (key.includes('.')) {
             result[key] = sanitizeFilters(value, uid, strapi);
             continue;
         }
@@ -338,6 +381,14 @@ function sanitizeFilters(obj, uid, strapi) {
             result[mappedKey] = sanitizeFilters(value, nextUid, strapi);
         }
         else {
+            // Cek apakah nilai ini perlu ditranslasi (contoh: "laki-laki" menjadi "L")
+            if (typeof value === 'string') {
+                const lowerVal = value.toLowerCase();
+                if (VALUE_ALIASES[lowerVal]) {
+                    result[mappedKey] = VALUE_ALIASES[lowerVal];
+                    continue;
+                }
+            }
             result[mappedKey] = value;
         }
     }
@@ -660,7 +711,12 @@ LAKUKAN SEKARANG:`;
             let toolResult;
             try {
                 if (functionName === "strapi_query") {
-                    const { contentType, filters, fields, limit } = functionArgs;
+                    const { contentType, filters, limit } = functionArgs;
+                    let { fields } = functionArgs;
+                    if (!fields || fields.length === 0) {
+                        fields = applySoftLimitFields(strapi, contentType);
+                        functionArgs.fields = fields;
+                    }
                     const findParams = { filters: sanitizeFilters(filters || {}, contentType, strapi), limit: Math.min(limit || MAX_RESULT_FETCH, MAX_RESULT_FETCH), status: 'published' };
                     if ((fields === null || fields === void 0 ? void 0 : fields.length) > 0) {
                         const { validFields, relationFields } = getValidFields(strapi, contentType, fields);
@@ -696,7 +752,12 @@ LAKUKAN SEKARANG:`;
                     strapi.log.info(`[AI] Query ${contentType}: ${totalCount} (sent ${summary.length}, exportReady=${exportReady}, needSummary=${needSummary})`);
                 }
                 else if (functionName === "strapi_relational_query") {
-                    const { entryContentType, populate, filters, fields, limit, sort } = functionArgs;
+                    const { entryContentType, populate, filters, limit, sort } = functionArgs;
+                    let { fields } = functionArgs;
+                    if (!fields || fields.length === 0) {
+                        fields = applySoftLimitFields(strapi, entryContentType);
+                        functionArgs.fields = fields;
+                    }
                     const baseRQ = { filters: sanitizeFilters(filters || {}, entryContentType, strapi), limit: Math.min(limit || MAX_RESULT_FETCH, MAX_RESULT_FETCH) };
                     if ((fields === null || fields === void 0 ? void 0 : fields.length) > 0) {
                         const { validFields, relationFields } = getValidFields(strapi, entryContentType, fields);
@@ -899,8 +960,84 @@ LAKUKAN SEKARANG:`;
     const finalText = await handleTools(messages);
     return { text: finalText, exportData: capturedData, actions: performedActions };
 }
+// ─── Simple RAG (Retrieval-Augmented Generation) ──────────────────────
+async function preFetchRAGContext(strapi, message) {
+    // 1. Ekstrak kata kunci dari pesan (minimal 4 karakter untuk menghindari stop words)
+    const words = message.toLowerCase().replace(/[^\w\s]/g, '').split(/\s+/).filter(w => w.length >= 4);
+    if (words.length === 0)
+        return ''; // Tidak ada keyword berarti
+    // 2. Daftar target tabel pengetahuan (CMS)
+    const targetUids = [
+        { uid: 'api::page.page', fields: ['title', 'content'] },
+        { uid: 'api::article.article', fields: ['title', 'content'] },
+        { uid: 'api::announcement.announcement', fields: ['title', 'content'] },
+        { uid: 'api::facility.facility', fields: ['name', 'description'] },
+        { uid: 'api::scholarship.scholarship', fields: ['title', 'description'] },
+        { uid: 'api::faq.faq', fields: ['question', 'answer'] }
+    ];
+    let ragText = '';
+    const promises = [];
+    // 3. Cari $containsi di semua target tabel secara paralel
+    for (const target of targetUids) {
+        if (!strapi.contentTypes[target.uid])
+            continue;
+        // Buat filter OR untuk setiap field dan setiap keyword
+        const orConditions = [];
+        for (const field of target.fields) {
+            for (const word of words) {
+                orConditions.push({ [field]: { $containsi: word } });
+            }
+        }
+        const query = strapi.documents(target.uid).findMany({
+            filters: { $or: orConditions },
+            limit: 2, // Ambil maskot 2 teratas per entitas agar konteks tak terlalu besar
+            status: 'published'
+        }).then((results) => {
+            if (results && results.length > 0) {
+                const entityName = target.uid.split('.')[1].toUpperCase();
+                let snippet = `\n[SUMBER DATA: ${entityName}]\n`;
+                for (const item of results) {
+                    // Ambil nilai field yang relevan untuk context
+                    const c1 = item[target.fields[0]] || '';
+                    const c2 = item[target.fields[1]] || '';
+                    const c1Trim = String(c1).slice(0, 100).replace(/\n/g, ' ');
+                    const c2Trim = String(c2).slice(0, 300).replace(/\n/g, ' '); // Potong konten agar tidak over limit token
+                    snippet += `- ${c1Trim}: ${c2Trim}\n`;
+                }
+                return snippet;
+            }
+            return '';
+        }).catch(() => ''); // Abaikan jika error / skema tak ada
+        promises.push(query);
+    }
+    const results = await Promise.all(promises);
+    ragText = results.filter(r => r.length > 0).join('\n');
+    return ragText;
+}
+async function preFetchTemporalContext(strapi) {
+    try {
+        const semesterActive = await strapi.documents('plugin::siakad.konfigurasi-semester').findFirst({
+            filters: { status: true },
+            status: 'published'
+        });
+        const now = new Date();
+        const days = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
+        const dayName = days[now.getDay()];
+        const dateTimeStr = now.toLocaleString('id-ID', { timeZone: 'Asia/Jakarta' });
+        let context = `Waktu Server Sekarang: ${dateTimeStr} (Hari: ${dayName})\n`;
+        if (semesterActive) {
+            context += `Tahun Akademik Aktif: ${semesterActive.tahunAkademik}\n`;
+            context += `Semester Aktif: ${semesterActive.semester}\n`;
+        }
+        return context;
+    }
+    catch (err) {
+        strapi.log.debug(`[AI] preFetchTemporalContext failed: ${err.message}`);
+        return `Waktu Server Sekarang: ${new Date().toLocaleString('id-ID')} `;
+    }
+}
 // ─── Build tools & system prompt (shared) ────────────────────────────
-function buildToolsAndPrompt(strapi, message, ctx) {
+function buildToolsAndPrompt(strapi, message, ctx, ragContext, temporalContext) {
     var _a, _b, _c;
     const allContentTypes = strapi.contentTypes;
     const allUids = Object.keys(allContentTypes)
@@ -930,11 +1067,16 @@ function buildToolsAndPrompt(strapi, message, ctx) {
         { type: "function", function: { name: "strapi_update_entry", description: "Update data berdasarkan documentId.", parameters: { type: "object", properties: { contentType: { type: "string" }, documentId: { type: "string" }, data: { type: "object" } }, required: ["contentType", "documentId", "data"] } } },
         { type: "function", function: { name: "strapi_delete_entry", description: "Hapus data. Panggil pertama dengan confirmed=false untuk preview, lalu dengan confirmed=true setelah user mengonfirmasi.", parameters: { type: "object", properties: { contentType: { type: "string", description: "UID content type" }, documentId: { type: "string", description: "documentId entri yang akan dihapus" }, confirmed: { type: "boolean", description: "false=preview, true=hapus setelah konfirmasi user" } }, required: ["contentType", "documentId"] } } },
         { type: "function", function: { name: "strapi_bulk_upsert", description: "Import/update data massal dari Excel. Jika data dengan matchField sudah ada maka update, jika belum maka buat baru.", parameters: { type: "object", properties: { contentType: { type: "string", description: "UID content type tujuan" }, matchField: { type: "string", description: "Field unik untuk mencocokkan data lama vs baru (misal: nim, nidn, kode, email)" }, rows: { type: "array", items: { type: "object" }, description: "Array objek data dari Excel" } }, required: ["contentType", "matchField", "rows"] } } },
+        { type: "function", function: { name: "strapi_explore_schema", description: "Melihat struktur field/kolom dari suatu tabel/content-type secara detail. Panggil tool ini SEBELUM query jika Anda sering gagal memfilter karena nama field salah atau tidak yakin.", parameters: { type: "object", properties: { contentType: { type: "string", description: "UID content type (misal: plugin::siakad.mahasiswa)" } }, required: ["contentType"] } } },
+        { type: "function", function: { name: "strapi_aggregate_query", description: "Melakukan agregasi matematis langsung di server database (COUNT, AVG, SUM, MIN, MAX). Sangat cepat dan presisi. Berguna untuk menjawab 'berapa banyak', 'total', 'rata-rata'.", parameters: { type: "object", properties: { contentType: { type: "string", description: "UID content type (misal: plugin::siakad.mahasiswa)" }, operation: { type: "string", enum: ["count", "avg", "sum", "min", "max"], description: "Operasi agregasi" }, targetField: { type: "string", description: "Nama field target (contoh: ipk, sks). Kosongkan jika operation=count" }, filters: { type: "object", description: "Filter query format Strapi standar" } }, required: ["contentType", "operation"] } } },
     ];
     const isSuperAdmin = ((_c = (_b = (_a = ctx === null || ctx === void 0 ? void 0 : ctx.state) === null || _a === void 0 ? void 0 : _a.user) === null || _b === void 0 ? void 0 : _b.roles) === null || _c === void 0 ? void 0 : _c.some((r) => r.code === 'strapi-super-admin')) || false;
-    const tools = isSuperAdmin ? fullTools : fullTools.filter(t => ['strapi_query', 'strapi_relational_query'].includes(t.function.name));
+    const tools = isSuperAdmin ? fullTools : fullTools.filter(t => ['strapi_query', 'strapi_relational_query', 'strapi_explore_schema', 'strapi_aggregate_query'].includes(t.function.name));
+    const ragInstruction = ragContext ? `\n\n--- KONTEKS PENGETAHUAN KAMPUS (RAG) --- \nSistem telah mencari database secara otomatis dan menemukan informasi berikut yang relevan dengan pertanyaan user. Prioritaskan merangkum jawaban Anda menggunakan data ini (jika relevan) sebelum Anda memanggil Tool 'strapi_query'.:\n${ragContext}\n----------------------------------\n` : '';
+    const temporalInstruction = temporalContext ? `\n\n--- KONTEKS WAKTU & AKADEMIK SAAT INI --- \n${temporalContext}\nGunakan informasi ini untuk mengasumsikan pertanyaan user yang tidak menyebutkan waktu/semester (misal: "siapa yang KRS?" diasumsikan semester aktif di atas) dan untuk menjawab pertanyaan seputar "hari ini" atau "besok".\n--------------------------------------\n` : '';
     const systemInstruction = `Anda adalah Asisten AI khusus admin Universitas Saintek. Anda HANYA bertugas membantu mengelola data akademik dan konten website kampus.
-
+${temporalInstruction}
+${ragInstruction}
 ${SIAKAD_SCHEMA_MAP}
 
 CONTENT TYPES RELEVAN:
@@ -986,8 +1128,15 @@ exports.default = ({ strapi }) => ({
         try {
             const openai = new openai_1.default({ apiKey });
             // For processMessage (lama), we might not have ctx passed, but it is rarely used now.
-            // Still passing it if available.
-            const { tools, systemInstruction } = buildToolsAndPrompt(strapi, message);
+            const [ragContext, temporalContext] = await Promise.all([
+                preFetchRAGContext(strapi, message),
+                preFetchTemporalContext(strapi)
+            ]);
+            if (ragContext)
+                strapi.log.info(`[AI] RAG Context injected (${ragContext.length} chars)`);
+            if (temporalContext)
+                strapi.log.info(`[AI] Temporal Context injected`);
+            const { tools, systemInstruction } = buildToolsAndPrompt(strapi, message, undefined, ragContext, temporalContext);
             const { text, exportData, actions } = await runAIWithTools(strapi, openai, message, history, tools, systemInstruction);
             const result = { text, exportData, actions, timestamp: new Date().toISOString() };
             if (isCacheable(message) && !exportData) {
@@ -1022,7 +1171,16 @@ exports.default = ({ strapi }) => ({
         };
         try {
             const openai = new openai_1.default({ apiKey });
-            const { tools, systemInstruction } = buildToolsAndPrompt(strapi, message, ctx);
+            // 1. Pre - fetch context
+            const [ragContext, temporalContext] = await Promise.all([
+                preFetchRAGContext(strapi, message),
+                preFetchTemporalContext(strapi)
+            ]);
+            if (ragContext)
+                strapi.log.info(`[AI] RAG Context injected (${ragContext.length} chars)`);
+            if (temporalContext)
+                strapi.log.info(`[AI] Temporal Context injected`);
+            const { tools, systemInstruction } = buildToolsAndPrompt(strapi, message, ctx, ragContext, temporalContext);
             // Gunakan OpenAI streaming untuk response final, tapi tool calls tetap non-streaming
             const messages = [
                 { role: "system", content: systemInstruction },
@@ -1123,6 +1281,10 @@ LAKUKAN SEKARANG: `;
                         stepInfo = `🗑️ ${functionArgs.confirmed ? 'Menghapus' : 'Preview hapus'} ${(functionArgs.contentType || '').split('.').pop()} `;
                     else if (functionName === 'strapi_bulk_upsert')
                         stepInfo = `📥 Import / Update ${(functionArgs.rows || []).length} data ke ${(functionArgs.contentType || '').split('.').pop()} `;
+                    else if (functionName === 'strapi_explore_schema')
+                        stepInfo = `🔍 Mengeksplorasi skema ${(functionArgs.contentType || '').split('.').pop()} `;
+                    else if (functionName === 'strapi_aggregate_query')
+                        stepInfo = `📊 Menghitung ${functionArgs.operation} ${(functionArgs.contentType || '').split('.').pop()} `;
                     performedActions.push({ action: functionName, status: 'processing', info: stepInfo });
                     const actionIndex = performedActions.length - 1;
                     // Kirim event aksi ke frontend
@@ -1130,7 +1292,12 @@ LAKUKAN SEKARANG: `;
                     let toolResult;
                     try {
                         if (functionName === "strapi_query") {
-                            const { contentType, filters, fields, limit } = functionArgs;
+                            const { contentType, filters, limit } = functionArgs;
+                            let { fields } = functionArgs;
+                            if (!fields || fields.length === 0) {
+                                fields = applySoftLimitFields(strapi, contentType);
+                                functionArgs.fields = fields;
+                            }
                             const fp = { filters: sanitizeFilters(filters || {}, contentType, strapi), limit: Math.min(limit || MAX_RESULT_FETCH, MAX_RESULT_FETCH), status: 'published' };
                             if ((fields === null || fields === void 0 ? void 0 : fields.length) > 0) {
                                 const { validFields, relationFields } = getValidFields(strapi, contentType, fields);
@@ -1159,7 +1326,12 @@ LAKUKAN SEKARANG: `;
                             };
                         }
                         else if (functionName === "strapi_relational_query") {
-                            const { entryContentType, populate, filters, fields, limit, sort } = functionArgs;
+                            const { entryContentType, populate, filters, limit, sort } = functionArgs;
+                            let { fields } = functionArgs;
+                            if (!fields || fields.length === 0) {
+                                fields = applySoftLimitFields(strapi, entryContentType);
+                                functionArgs.fields = fields;
+                            }
                             const baseParams = { filters: sanitizeFilters(filters || {}, entryContentType, strapi), limit: Math.min(limit || MAX_RESULT_FETCH, MAX_RESULT_FETCH) };
                             if ((fields === null || fields === void 0 ? void 0 : fields.length) > 0) {
                                 const { validFields, relationFields } = getValidFields(strapi, entryContentType, fields);
@@ -1315,6 +1487,72 @@ LAKUKAN SEKARANG: `;
                                 }
                             }
                         }
+                        else if (functionName === "strapi_explore_schema") {
+                            const { contentType } = functionArgs;
+                            if (!contentType) {
+                                toolResult = { error: "MISSING_PARAMS: contentType wajib diisi." };
+                            }
+                            else {
+                                const schema = strapi.contentTypes[contentType];
+                                if (!schema) {
+                                    toolResult = { error: `Schema ${contentType} tidak ditemukan. Cek ejaan target entitas.` };
+                                }
+                                else {
+                                    const attributes = schema.attributes;
+                                    const fields = Object.keys(attributes).map(k => {
+                                        const attr = attributes[k];
+                                        if (attr.type === 'relation')
+                                            return `${k} (Relation to ${attr.target})`;
+                                        return `${k} (${attr.type})`;
+                                    });
+                                    toolResult = {
+                                        message: `Schema ${contentType} ditemukan. Berikut adalah list field yang tersedia. Gunakan nama field ini persis seperti yang tertulis saat query filter.`,
+                                        fields: fields
+                                    };
+                                }
+                            }
+                        }
+                        else if (functionName === "strapi_aggregate_query") {
+                            const { contentType, operation, targetField, filters } = functionArgs;
+                            if (operation === 'count') {
+                                try {
+                                    const sanitizedFilters = sanitizeFilters(filters || {}, contentType, strapi);
+                                    const count = await strapi.documents(contentType).count({ filters: sanitizedFilters, status: 'published' });
+                                    toolResult = { success: true, operation: 'count', result: count, message: `Berhasil dihitung. Terdapat ${count} record.` };
+                                }
+                                catch (err) {
+                                    toolResult = { error: err.message };
+                                }
+                            }
+                            else {
+                                // Untuk AVG, SUM, MIN, MAX kita fetch kolom terkait tanpa limit dan hitung manual di memori (aman & kompatibel dengan document service v5)
+                                try {
+                                    const sanitizedFilters = sanitizeFilters(filters || {}, contentType, strapi);
+                                    const rawData = await strapi.documents(contentType).findMany({
+                                        filters: sanitizedFilters,
+                                        fields: [targetField],
+                                        status: 'published',
+                                        limit: 10000 // Batas atas amannya
+                                    });
+                                    let result = 0;
+                                    const validData = rawData.map(r => Number(r[targetField])).filter(n => !isNaN(n));
+                                    if (validData.length > 0) {
+                                        if (operation === 'sum')
+                                            result = validData.reduce((a, b) => a + b, 0);
+                                        else if (operation === 'avg')
+                                            result = validData.reduce((a, b) => a + b, 0) / validData.length;
+                                        else if (operation === 'max')
+                                            result = Math.max(...validData);
+                                        else if (operation === 'min')
+                                            result = Math.min(...validData);
+                                    }
+                                    toolResult = { success: true, operation, targetField, recordCount: validData.length, result, message: `Berhasil dihitung. Hasil: ${result}` };
+                                }
+                                catch (err) {
+                                    toolResult = { error: err.message };
+                                }
+                            }
+                        }
                         msgParams.push({ tool_call_id: toolCall.id, role: "tool", content: JSON.stringify(toolResult) });
                         performedActions[actionIndex].status = 'success';
                         send({ type: 'action', action: { info: stepInfo, status: 'success' } });
@@ -1325,7 +1563,18 @@ LAKUKAN SEKARANG: `;
                         if (toolErr.stack)
                             strapi.log.error(`[AI] Stack: ${toolErr.stack.split('\n').slice(0, 4).join(' | ')} `);
                         performedActions[actionIndex].status = 'error';
-                        msgParams.push({ tool_call_id: toolCall.id, role: "tool", content: JSON.stringify({ error: toolErr.message, detail: 'Lihat log server untuk detail.' }) });
+                        // Self-healing Hint Injection
+                        let heuristicSuggestion = "Periksa kembali argumen query Anda.";
+                        const errorStr = String(toolErr.message).toLowerCase();
+                        if (errorStr.includes('invalid key') || errorStr.includes('undefined') || errorStr.includes('tidak ditemukan')) {
+                            heuristicSuggestion = `Hint Self-Healing: Sepertinya nama field/relasi target Anda salah. Panggil Tool 'strapi_explore_schema' pada entitas '${functionArgs.contentType || functionArgs.entryContentType || 'terkait'}' untuk mempelajari daftar field/struktur tabel yang benar secara presisi, lalu ulangi pemanggilan tool query.`;
+                            strapi.log.info(`[AI] Self-Healing Hint Triggered: Schema Mismatch`);
+                        }
+                        else if (errorStr.includes('population') || errorStr.includes('populate')) {
+                            heuristicSuggestion = `Hint Self-Healing: Kolom relasi yang Anda coba populate mungkin salah ejaan atau tidak terdaftar. Lakukan eksplorasi schema terlebih dahulu via 'strapi_explore_schema'.`;
+                            strapi.log.info(`[AI] Self-Healing Hint Triggered: Populate Error`);
+                        }
+                        msgParams.push({ tool_call_id: toolCall.id, role: "tool", content: JSON.stringify({ error: toolErr.message, detail: 'Lihat log server untuk detail.', suggestion: heuristicSuggestion }) });
                         send({ type: 'action', action: { info: stepInfo, status: 'error' } });
                     }
                 }
