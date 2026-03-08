@@ -1,7 +1,7 @@
 import OpenAI from "openai";
 
 // ─── Constants ────────────────────────────────────────────────────────
-const MAX_HISTORY_MESSAGES = 10;
+const MAX_HISTORY_MESSAGES = 16;
 const MAX_RESULT_FOR_AI = 30;
 const MAX_RESULT_FETCH = 200;
 const FORCE_SUMMARY_THRESHOLD = 15; // > record ini atau dimintakan laporan excel → AI wajib tulis summary & export
@@ -244,7 +244,23 @@ function coerceRowTypes(strapi: any, contentType: string, row: Record<string, an
         normalizedAttrs[k.toLowerCase()] = k;
     }
 
+    // Fallback Alias cerdas untuk LLM (Indo <-> English) - Dua Arah
+    // Jika schema aslinya bahasa Inggris, dan AI mengirim bahasa Indonesia (atau sebaliknya)
+    if (attrs['name']) normalizedAttrs['nama'] = 'name';
+    else if (attrs['nama']) normalizedAttrs['name'] = 'nama';
+
+    if (attrs['date']) normalizedAttrs['tanggal'] = 'date';
+    else if (attrs['tanggal']) normalizedAttrs['date'] = 'tanggal';
+
+    if (attrs['description']) normalizedAttrs['deskripsi'] = 'description';
+    else if (attrs['deskripsi']) normalizedAttrs['description'] = 'deskripsi';
+
+    if (attrs['title']) normalizedAttrs['judul'] = 'title';
+    else if (attrs['judul']) normalizedAttrs['title'] = 'judul';
+
     const coerced: Record<string, any> = {};
+    if (!row || typeof row !== 'object') return coerced;
+
     for (const [key, value] of Object.entries(row)) {
         // Cari key yang benar dari schema (case-insensitive)
         const lowerKey = key.toLowerCase();
@@ -255,6 +271,10 @@ function coerceRowTypes(strapi: any, contentType: string, row: Record<string, an
 
         // String fields: konversi apapun ke string
         if ((attr.type === 'string' || attr.type === 'text' || attr.type === 'email' || attr.type === 'uid')) {
+            if (value === null || value === undefined) {
+                // Skip adding property if value is null to avoid validation type mismatch on required fields
+                continue;
+            }
             coerced[correctKey] = typeof value === 'string' ? value : String(value);
         }
         // Number fields: konversi string → number
@@ -1076,13 +1096,15 @@ function buildToolsAndPrompt(strapi: any, message: string, ctx?: any, ragContext
             .join(', ');
         const uniqueFields = Object.keys(attrs).filter(k => (attrs[k] as any).unique);
         const uniqueHint = uniqueFields.length > 0 ? ` unique:[${uniqueFields.join(',')}]` : '';
-        return `${uid.split('.').pop()}(${uid}): [${fields}]${rels ? ` rel:[${rels}]` : ''}${uniqueHint}`;
+        const requiredFields = Object.keys(attrs).filter(k => (attrs[k] as any).required === true);
+        const requiredHint = requiredFields.length > 0 ? ` WAJIB_DIISI:[${requiredFields.join(', ')}]` : '';
+        return `${uid.split('.').pop()}(${uid}): [${fields}]${rels ? ` rel:[${rels}]` : ''}${uniqueHint}${requiredHint}`;
     }).filter(Boolean).join('\n');
 
     const fullTools: OpenAI.Chat.ChatCompletionTool[] = [
         { type: "function", function: { name: "strapi_query", description: "Query satu tabel. Untuk lintas tabel gunakan strapi_relational_query.", parameters: { type: "object", properties: { contentType: { type: "string" }, filters: { type: "object" }, fields: { type: "array", items: { type: "string" } }, limit: { type: "number" }, needsExport: { type: "boolean", description: "Set true JIKA DAN HANYA JIKA user MINTA dibuatkan dokumen/laporan Excel." } }, required: ["contentType"] } } },
         { type: "function", function: { name: "strapi_relational_query", description: "Query lintas tabel. entryContentType=titik masuk, populate=relasi yang diisi, filters bisa ke field relasi.", parameters: { type: "object", properties: { entryContentType: { type: "string" }, populate: { type: "array", items: { type: "string" } }, filters: { type: "object" }, fields: { type: "array", items: { type: "string" } }, limit: { type: "number" }, sort: { type: "string" }, needsExport: { type: "boolean", description: "Set true JIKA DAN HANYA JIKA user MINTA dibuatkan dokumen/laporan Excel." } }, required: ["entryContentType", "populate"] } } },
-        { type: "function", function: { name: "strapi_create_entry", description: "Membuat data baru.", parameters: { type: "object", properties: { contentType: { type: "string" }, data: { type: "object" } }, required: ["contentType", "data"] } } },
+        { type: "function", function: { name: "strapi_create_entry", description: "Membuat data baru. PASTIKAN mengisi property 'data' dengan field wajib.", parameters: { type: "object", properties: { contentType: { type: "string" }, data: { type: "object", description: "Objek key-value data yang ingin dibuat" } }, required: ["contentType", "data"] } } },
         { type: "function", function: { name: "strapi_update_entry", description: "Update data berdasarkan documentId.", parameters: { type: "object", properties: { contentType: { type: "string" }, documentId: { type: "string" }, data: { type: "object" } }, required: ["contentType", "documentId", "data"] } } },
         { type: "function", function: { name: "strapi_delete_entry", description: "Hapus data. Panggil pertama dengan confirmed=false untuk preview, lalu dengan confirmed=true setelah user mengonfirmasi.", parameters: { type: "object", properties: { contentType: { type: "string", description: "UID content type" }, documentId: { type: "string", description: "documentId entri yang akan dihapus" }, confirmed: { type: "boolean", description: "false=preview, true=hapus setelah konfirmasi user" } }, required: ["contentType", "documentId"] } } },
         { type: "function", function: { name: "strapi_bulk_upsert", description: "Import/update data massal dari Excel. Jika data dengan matchField sudah ada maka update, jika belum maka buat baru.", parameters: { type: "object", properties: { contentType: { type: "string", description: "UID content type tujuan" }, matchField: { type: "string", description: "Field unik untuk mencocokkan data lama vs baru (misal: nim, nidn, kode, email)" }, rows: { type: "array", items: { type: "object" }, description: "Array objek data dari Excel" } }, required: ["contentType", "matchField", "rows"] } } },
@@ -1111,7 +1133,8 @@ ATURAN:
 3. UPDATE: cari dulu → konfirmasi → baru update.
 4. Gunakan $containsi untuk nama, $eq untuk NIM/NIDN.
 5. Beri narasi ramah dan jelas.
-6. **DATA BANYAK — WAJIB**: Jika tool result mengandung _exportReady: true, JANGAN tampilkan daftar nama/record satu per satu di chat. Cukup tulis ringkasan statistik (total, distribusi, highlight) dalam 3-5 kalimat singkat, lalu beritahu user file Excel lengkap sudah siap diunduh.
+6. **EFISIENSI PERHITUNGAN**: Jika user bertanya "berapa banyak", "total", "rata-rata", atau pertanyaan statistik lainnya, Anda WAJIB menggunakan tool \`strapi_aggregate_query\`. Tool ini jauh lebih cepat dan akurat daripada menarik semua data dengan \`strapi_query\` lalu menghitungnya secara manual. Gunakan \`strapi_query\` hanya jika user ingin melihat rincian data (daftar nama dsb).
+7. **DATA BANYAK — WAJIB**: Jika tool result mengandung _exportReady: true, JANGAN tampilkan daftar nama/record satu per satu di chat. Cukup tulis ringkasan statistik (total, distribusi, highlight) dalam 3-5 kalimat singkat, lalu beritahu user file Excel lengkap sudah siap diunduh.
    Contoh baik: "Ditemukan 150 mahasiswa aktif. Mayoritas berstatus aktif (142), 5 cuti, 3 mengundurkan diri. File Excel lengkap sudah tersedia untuk diunduh."
    Contoh buruk: "1. Ahmad - NIM 001, 2. Budi - NIM 002, ..." (DILARANG)
 7. **HAPUS DATA**: Saat user minta hapus, panggil strapi_delete_entry dengan confirmed=false dulu. Tampilkan detail data yang akan dihapus, lalu TANYAKAN konfirmasi. Baru setelah user mengetik konfirmasi ("ya", "hapus", "ok"), panggil lagi dengan confirmed=true.
@@ -1128,7 +1151,10 @@ ATURAN:
    - Jika user menyebutkan field pencocokan secara eksplisit (misal "berdasarkan email"), gunakan field yang disebut user.
    - Jika tidak ada field unique dan user tidak menyebutkan, tanyakan ke user field mana yang mau dipakai untuk mencocokkan.
    Tool ini akan otomatis: update jika data sudah ada, buat baru jika belum ada.
-   Jika user hanya minta "masukkan" atau "import" (tanpa kata update), gunakan strapi_create_entry biasa per baris.${!isSuperAdmin ? '\n\n10. **HAK AKSES TERBATAS**: User yang berbicara dengan Anda SAAT INI TIDAK MEMILIKI AKSES SUPER ADMIN (Hanya bisa membaca/query data). JIKA mereka bertanya atau menyuruh untuk "buat", "update", "hapus", atau "import" data, TOLAK dengan sopan dan jelaskan bahwa mereka membutuhkan hak akses Super Admin untuk mengubah atau menghapus data.' : ''}`;
+   Jika user hanya minta "masukkan" atau "import" (tanpa kata update), gunakan strapi_create_entry biasa per baris.
+10. **MULTI-STEP INTERVIEW**: JIKA user meminta untuk membuat/mengubah (CREATE/UPDATE) data HANYA 1 atau beberapa baris secara manual (bukan import excel), perhatikan atribut 'WAJIB_DIISI' pada tabel tersebut. JANGAN mengeksekusi tool strapi_create_entry atau strapi_update_entry jika data wajib ini belum Anda ketahui! Anda HARUS menjadi pewawancara: tanyakan SATU PER SATU data wajib yang belum lengkap kepada user secara ramah. Ingat detail user dari konteks riwayat obrolan sebelumnya. Setelah semua data wajib terkumpul, mintalah konfirmasi (Ketik 'Ya') sebelum memanggil tool.
+11. **KEY DATA WAJIB SESUAI SCHEMA**: Saat memanggil tool strapi_create_entry atau strapi_update_entry, pastikan Anda mengisi object "data" menggunakan KEY sesuai tulisan aslinya pada Schema yang diberikan (seringkali bahasa Inggris). JANGAN menerjemahkan key secara sepihak (Misalnya: Wajib menggunakan 'name' BUKAN 'nama', 'date' BUKAN 'tanggal').
+12. **MENGISI FIELD RELASI**: Jika Anda perlu mengisi field relasi (tipe rel:[...]), Anda TIDAK BOLEH mengisinya dengan teks biasa/nama entitasnya secara langsung (seperti: "prodi": "Informatika"). Anda HARUS mencari (query) data tersebut terlebih dahulu ke tabel master-nya (contoh: cari tabel prodi) menggunakan tool 'strapi_query' untuk mendapatkan ID (documentId) dari data tersebut. Setelah mendapatkan ID nya, baru oper ID tersebut ke dalam field relasi (contoh: "prodi": "abcde12345").${!isSuperAdmin ? '\n\n13. **HAK AKSES TERBATAS**: User yang berbicara dengan Anda SAAT INI TIDAK MEMILIKI AKSES SUPER ADMIN (Hanya bisa membaca/query data). JIKA mereka bertanya atau menyuruh untuk "buat", "update", "hapus", atau "import" data, TOLAK dengan sopan dan jelaskan bahwa mereka membutuhkan hak akses Super Admin untuk mengubah atau menghapus data.' : ''}`;
 
     return { tools, systemInstruction };
 }
@@ -1410,8 +1436,23 @@ LAKUKAN SEKARANG: `;
                                 _exportSummary: needSummary ? `[SISTEM: Data ${totalCount} record sudah disiapkan sebagai file Excel.JANGAN tampilkan semua data di chat.Cukup ringkasan singkat 3 - 5 kalimat.]` : undefined,
                             };
                         } else if (functionName === "strapi_create_entry") {
-                            const coercedData = coerceRowTypes(strapi, functionArgs.contentType, functionArgs.data);
-                            toolResult = await strapi.documents(functionArgs.contentType as any).create({ data: coercedData, status: 'published' });
+                            // Pre-clean functionArgs data if AI incorrectly sends `name: null` instead of omitting it.
+                            let inputData = functionArgs.data || {};
+                            if (typeof inputData === 'object') {
+                                Object.keys(inputData).forEach(key => {
+                                    if (inputData[key] === null || inputData[key] === undefined) {
+                                        delete inputData[key];
+                                    }
+                                });
+                            }
+
+                            // Prevent empty object submission which fails schema constraints unhelpfully
+                            if (!functionArgs.data || Object.keys(inputData).length === 0) {
+                                toolResult = { error: "VALIDATION_ERROR: Properti 'data' kosong. Anda belum memasukkan atribut data apa pun. Cek kembali riwayat chat lalu sertakan objek 'data' dengan property yang benar." };
+                            } else {
+                                const coercedData = coerceRowTypes(strapi, functionArgs.contentType, inputData);
+                                toolResult = await strapi.documents(functionArgs.contentType as any).create({ data: coercedData, status: 'published' });
+                            }
                         } else if (functionName === "strapi_update_entry") {
                             const { contentType, documentId, data } = functionArgs;
                             if (!data || !documentId) { toolResult = { error: "Missing params" }; }
@@ -1584,6 +1625,9 @@ LAKUKAN SEKARANG: `;
                         } else if (errorStr.includes('population') || errorStr.includes('populate')) {
                             heuristicSuggestion = `Hint Self-Healing: Kolom relasi yang Anda coba populate mungkin salah ejaan atau tidak terdaftar. Lakukan eksplorasi schema terlebih dahulu via 'strapi_explore_schema'.`;
                             strapi.log.info(`[AI] Self-Healing Hint Triggered: Populate Error`);
+                        } else if (errorStr.includes('must be a') || errorStr.includes('validation')) {
+                            heuristicSuggestion = `Hint Self-Healing: Terdapat kesalahan tipe data / validasi (seperti memberikan null pada tipe string). Mohon koreksi argumen Anda bedasarkan aturan validasi field.`;
+                            strapi.log.info(`[AI] Self-Healing Hint Triggered: Validation Error`);
                         }
 
                         msgParams.push({ tool_call_id: toolCall.id, role: "tool", content: JSON.stringify({ error: toolErr.message, detail: 'Lihat log server untuk detail.', suggestion: heuristicSuggestion }) } as any);
