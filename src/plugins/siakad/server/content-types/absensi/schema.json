@@ -28,6 +28,7 @@
       "type": "relation",
       "relation": "manyToOne",
       "target": "plugin::siakad.mahasiswa",
+      "inversedBy": "absensis",
       "required": true,
       "description": "Mahasiswa yang dicatat kehadirannya pada kelas ini."
     },

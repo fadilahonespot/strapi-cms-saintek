@@ -16,6 +16,7 @@
       "type": "relation",
       "relation": "manyToOne",
       "target": "plugin::siakad.mahasiswa",
+      "inversedBy": "krs",
       "required": true,
       "description": "Mahasiswa pemohon cetak KRS ini."
     },
@@ -70,6 +71,7 @@
       "type": "relation",
       "relation": "manyToOne",
       "target": "plugin::siakad.dosen",
+      "inversedBy": "krsApprovals",
       "description": "[Otomatis] Riwayat jejak DPA siapa yang menyetujui log ini."
     },
     "catatan": {

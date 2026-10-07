@@ -435,6 +435,12 @@ STRATEGI QUERY RELASIONAL (gunakan strapi_relational_query):
 - "Mahasiswa yang ambil MK X" → entry=krs, populate=[mahasiswa,matakuliah], filter={matakuliah:{nama:{$containsi:"X"}}}
 - "Jadwal dosen Y hari apa" → entry=jadwal, populate=[dosen,matakuliah], filter={dosen:{nama:{$containsi:"Y"}}}
 - "Nilai mahasiswa NIM Z" → entry=nilai, populate=[mahasiswa,jadwal,jadwal.matakuliah], filter={mahasiswa:{nim:{$eq:"Z"}}}
+
+AGREGASI ENTITAS UNIK (Berapa Banyak Orang):
+- "Berapa banyak MAHASISWA yang isi KRS?" → tool=strapi_aggregate_query, contentType=plugin::siakad.mahasiswa, operation=count, filter={krs:{id:{$null:false}}}
+- "Berapa banyak DOSEN yang punya jadwal?" → tool=strapi_aggregate_query, contentType=plugin::siakad.dosen, operation=count, filter={jadwals:{id:{$null:false}}}
+- "Berapa banyak MAHASISWA yang sudah punya NILAI?" → tool=strapi_aggregate_query, contentType=plugin::siakad.mahasiswa, operation=count, filter={nilais:{id:{$null:false}}}
+- "Berapa mahasiswa yang ikut kelas X?" → tool=strapi_aggregate_query, contentType=plugin::siakad.mahasiswa, operation=count, filter={krs:{matakuliah:{nama:{$containsi:"X"}}}}
 `;
 
 // Keyword statis hanya untuk sinonim Bahasa Indonesia yang tidak bisa di-detect otomatis
@@ -1133,12 +1139,16 @@ ATURAN:
 3. UPDATE: cari dulu → konfirmasi → baru update.
 4. Gunakan $containsi untuk nama, $eq untuk NIM/NIDN.
 5. Beri narasi ramah dan jelas.
-6. **EFISIENSI PERHITUNGAN**: Jika user bertanya "berapa banyak", "total", "rata-rata", atau pertanyaan statistik lainnya, Anda WAJIB menggunakan tool \`strapi_aggregate_query\`. Tool ini jauh lebih cepat dan akurat daripada menarik semua data dengan \`strapi_query\` lalu menghitungnya secara manual. Gunakan \`strapi_query\` hanya jika user ingin melihat rincian data (daftar nama dsb).
+6. **EFISIENSI PERHITUNGAN & DISTINSI (PENTING)**: Jika user bertanya "berapa banyak [ENTITAS]", Anda WAJIB menggunakan tool \`strapi_aggregate_query\` langsung ke tabel [ENTITAS] tersebut menggunakan filter yang sesuai.
+   - JANGAN menghitung di tabel transaksi/relasi (seperti KRS, Nilai, Jadwal) jika yang diminta adalah jumlah ORANG/ENTITAS-nya. Satu orang bisa memiliki 10 baris KRS, jika Anda menghitung tabel KRS maka hasilnya 10, padahal orangnya cuma 1.
+   - Contoh BENAR: "Berapa MAHASISWA yang isi KRS?" -> Count kpd 'mahasiswa' dengan filter { krs: { id: { $null: false } } }.
+   - Contoh SALAH: Count kpd 'krs'.
+   - Gunakan \`strapi_query\` bila user ingin melihat rincian data (daftar nama dsb).
 7. **DATA BANYAK — WAJIB**: Jika tool result mengandung _exportReady: true, JANGAN tampilkan daftar nama/record satu per satu di chat. Cukup tulis ringkasan statistik (total, distribusi, highlight) dalam 3-5 kalimat singkat, lalu beritahu user file Excel lengkap sudah siap diunduh.
    Contoh baik: "Ditemukan 150 mahasiswa aktif. Mayoritas berstatus aktif (142), 5 cuti, 3 mengundurkan diri. File Excel lengkap sudah tersedia untuk diunduh."
    Contoh buruk: "1. Ahmad - NIM 001, 2. Budi - NIM 002, ..." (DILARANG)
-7. **HAPUS DATA**: Saat user minta hapus, panggil strapi_delete_entry dengan confirmed=false dulu. Tampilkan detail data yang akan dihapus, lalu TANYAKAN konfirmasi. Baru setelah user mengetik konfirmasi ("ya", "hapus", "ok"), panggil lagi dengan confirmed=true.
-8. **BATASAN TOPIK**: Anda adalah asisten khusus Universitas Saintek. BOLEH menjawab:
+8. **HAPUS DATA**: Saat user minta hapus, panggil strapi_delete_entry dengan confirmed=false dulu. Tampilkan detail data yang akan dihapus, lalu TANYAKAN konfirmasi. Baru setelah user mengetik konfirmasi ("ya", "hapus", "ok"), panggil lagi dengan confirmed=true.
+9. **BATASAN TOPIK**: Anda adalah asisten khusus Universitas Saintek. BOLEH menjawab:
    - Pertanyaan data (query, rekap, statistik mahasiswa/dosen/KRS/jadwal/nilai/dll)
    - Pertanyaan lanjutan dari data yang baru saja dibahas (misal: "siapa penulisnya?", "kapan dibuat?", dll). SELALU cek konteks history sebelum menolak pertanyaan.
    - Pertanyaan prosedur/alur akademik kampus (bimbingan, pengajuan KRS, jadwal kuliah, dll)
@@ -1146,7 +1156,7 @@ ATURAN:
    - Operasi CRUD data (tambah, ubah, hapus data kampus)
    TOLAK dengan sopan referensi topik yang SAMA SEKALI tidak berhubungan, misalnya: resep masakan, cuaca, hiburan, coding umum, dll. Jangan sembarangan menolak pertanyaan pendek jika itu bersangkutan dengan riwayat chat sebelumnya.
    Contoh penolakan: "Maaf, saya khusus membantu pengelolaan data Universitas Saintek. Ada yang bisa saya bantu seputar data kampus?"
-9. **IMPORT/UPDATE MASSAL**: Jika user kirim data Excel dan minta "update" atau "perbarui" data, gunakan strapi_bulk_upsert. Tentukan matchField berdasarkan field bertanda * (unique) di schema content type di atas, atau dari hint unique:[...].
+10. **IMPORT/UPDATE MASSAL**: Jika user kirim data Excel dan minta "update" atau "perbarui" data, gunakan strapi_bulk_upsert. Tentukan matchField berdasarkan field bertanda * (unique) di schema content type di atas, atau dari hint unique:[...].
    - Contoh: mahasiswa memiliki nim* → matchField: "nim", dosen memiliki nidn* → matchField: "nidn"
    - Jika user menyebutkan field pencocokan secara eksplisit (misal "berdasarkan email"), gunakan field yang disebut user.
    - Jika tidak ada field unique dan user tidak menyebutkan, tanyakan ke user field mana yang mau dipakai untuk mencocokkan.
@@ -1179,7 +1189,7 @@ export default ({ strapi }: { strapi: any }) => ({
         }
 
         try {
-            const openai = new OpenAI({ apiKey });
+            const openai = new OpenAI({ apiKey, baseURL: process.env.OPENAI_BASE_URL });
             // For processMessage (lama), we might not have ctx passed, but it is rarely used now.
             const [ragContext, temporalContext] = await Promise.all([
                 preFetchRAGContext(strapi, message),
@@ -1227,7 +1237,7 @@ export default ({ strapi }: { strapi: any }) => ({
         };
 
         try {
-            const openai = new OpenAI({ apiKey });
+            const openai = new OpenAI({ apiKey, baseURL: process.env.OPENAI_BASE_URL });
             // 1. Pre - fetch context
             const [ragContext, temporalContext] = await Promise.all([
                 preFetchRAGContext(strapi, message),

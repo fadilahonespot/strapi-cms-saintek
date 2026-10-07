@@ -16,6 +16,7 @@
             "type": "relation",
             "relation": "manyToOne",
             "target": "plugin::siakad.mahasiswa",
+            "inversedBy": "nilais",
             "required": true,
             "description": "Mahasiswa pemilik KHS/Transkrip Nilai."
         },

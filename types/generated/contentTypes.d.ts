@@ -1180,6 +1180,51 @@ export interface PluginAiAssistantAuditlog extends Struct.CollectionTypeSchema {
   };
 }
 
+export interface PluginAiAssistantSchemaKnowledge
+  extends Struct.CollectionTypeSchema {
+  collectionName: 'ai_assistant_schema_knowledge';
+  info: {
+    description: 'Pengetahuan struktur database (metadata) untuk chatbot RAG';
+    displayName: 'AI Schema Knowledge';
+    pluralName: 'schema-knowledges';
+    singularName: 'schema-knowledge';
+  };
+  options: {
+    draftAndPublish: false;
+  };
+  pluginOptions: {
+    'content-manager': {
+      visible: true;
+    };
+    'content-type-builder': {
+      visible: true;
+    };
+  };
+  attributes: {
+    createdAt: Schema.Attribute.DateTime;
+    createdBy: Schema.Attribute.Relation<'oneToOne', 'admin::user'> &
+      Schema.Attribute.Private;
+    displayName: Schema.Attribute.String;
+    lastSync: Schema.Attribute.DateTime;
+    locale: Schema.Attribute.String & Schema.Attribute.Private;
+    localizations: Schema.Attribute.Relation<
+      'oneToMany',
+      'plugin::ai-assistant.schema-knowledge'
+    > &
+      Schema.Attribute.Private;
+    narration: Schema.Attribute.Text;
+    publishedAt: Schema.Attribute.DateTime;
+    schema_json: Schema.Attribute.JSON;
+    uid: Schema.Attribute.String &
+      Schema.Attribute.Required &
+      Schema.Attribute.Unique;
+    updatedAt: Schema.Attribute.DateTime;
+    updatedBy: Schema.Attribute.Relation<'oneToOne', 'admin::user'> &
+      Schema.Attribute.Private;
+    vector: Schema.Attribute.JSON;
+  };
+}
+
 export interface PluginContentReleasesRelease
   extends Struct.CollectionTypeSchema {
   collectionName: 'strapi_releases';
@@ -1554,8 +1599,10 @@ export interface PluginSiakadDosen extends Struct.CollectionTypeSchema {
       ]
     > &
       Schema.Attribute.DefaultTo<'tenaga_pengajar'>;
+    jadwals: Schema.Attribute.Relation<'oneToMany', 'plugin::siakad.jadwal'>;
     jenisKelamin: Schema.Attribute.Enumeration<['L', 'P']> &
       Schema.Attribute.DefaultTo<'L'>;
+    krsApprovals: Schema.Attribute.Relation<'oneToMany', 'plugin::siakad.krs'>;
     locale: Schema.Attribute.String & Schema.Attribute.Private;
     localizations: Schema.Attribute.Relation<
       'oneToMany',
@@ -1923,6 +1970,7 @@ export interface PluginSiakadMahasiswa extends Struct.CollectionTypeSchema {
     draftAndPublish: true;
   };
   attributes: {
+    absensis: Schema.Attribute.Relation<'oneToMany', 'plugin::siakad.absensi'>;
     alamat: Schema.Attribute.Text;
     createdAt: Schema.Attribute.DateTime;
     createdBy: Schema.Attribute.Relation<'oneToOne', 'admin::user'> &
@@ -1947,6 +1995,7 @@ export interface PluginSiakadMahasiswa extends Struct.CollectionTypeSchema {
       Schema.Attribute.DefaultTo<0>;
     jenisKelamin: Schema.Attribute.Enumeration<['L', 'P']> &
       Schema.Attribute.DefaultTo<'L'>;
+    krs: Schema.Attribute.Relation<'oneToMany', 'plugin::siakad.krs'>;
     locale: Schema.Attribute.String & Schema.Attribute.Private;
     localizations: Schema.Attribute.Relation<
       'oneToMany',
@@ -1958,6 +2007,7 @@ export interface PluginSiakadMahasiswa extends Struct.CollectionTypeSchema {
       Schema.Attribute.SetMinMaxLength<{
         maxLength: 100;
       }>;
+    nilais: Schema.Attribute.Relation<'oneToMany', 'plugin::siakad.nilai'>;
     nim: Schema.Attribute.String &
       Schema.Attribute.Required &
       Schema.Attribute.Unique &
@@ -3043,6 +3093,7 @@ declare module '@strapi/strapi' {
       'api::site.site': ApiSiteSite;
       'api::testimonial.testimonial': ApiTestimonialTestimonial;
       'plugin::ai-assistant.auditlog': PluginAiAssistantAuditlog;
+      'plugin::ai-assistant.schema-knowledge': PluginAiAssistantSchemaKnowledge;
       'plugin::content-releases.release': PluginContentReleasesRelease;
       'plugin::content-releases.release-action': PluginContentReleasesReleaseAction;
       'plugin::i18n.locale': PluginI18NLocale;

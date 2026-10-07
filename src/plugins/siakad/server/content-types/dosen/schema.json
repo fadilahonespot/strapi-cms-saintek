@@ -109,6 +109,18 @@
       "mappedBy": "dosenWali",
       "description": "Daftar mahasiswa yang secara resmi dimentori oleh dosen ini (DPA)."
     },
+    "jadwals": {
+      "type": "relation",
+      "relation": "oneToMany",
+      "target": "plugin::siakad.jadwal",
+      "mappedBy": "dosen"
+    },
+    "krsApprovals": {
+      "type": "relation",
+      "relation": "oneToMany",
+      "target": "plugin::siakad.krs",
+      "mappedBy": "approvedBy"
+    },
     "user": {
       "type": "relation",
       "relation": "oneToOne",

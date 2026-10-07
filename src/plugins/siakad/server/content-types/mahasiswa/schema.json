@@ -124,6 +124,24 @@
       "inversedBy": "mahasiswaWali",
       "description": "Dosen Pembimbing Akademik (DPA) yang betugas mendampingi."
     },
+    "krs": {
+      "type": "relation",
+      "relation": "oneToMany",
+      "target": "plugin::siakad.krs",
+      "mappedBy": "mahasiswa"
+    },
+    "nilais": {
+      "type": "relation",
+      "relation": "oneToMany",
+      "target": "plugin::siakad.nilai",
+      "mappedBy": "mahasiswa"
+    },
+    "absensis": {
+      "type": "relation",
+      "relation": "oneToMany",
+      "target": "plugin::siakad.absensi",
+      "mappedBy": "mahasiswa"
+    },
     "user": {
       "type": "relation",
       "relation": "oneToOne",

@@ -29,6 +29,7 @@
             "type": "relation",
             "relation": "manyToOne",
             "target": "plugin::siakad.dosen",
+            "inversedBy": "jadwals",
             "required": true,
             "description": "Pengajar / Dosen Koordinator yang memegang kelas ini."
         },

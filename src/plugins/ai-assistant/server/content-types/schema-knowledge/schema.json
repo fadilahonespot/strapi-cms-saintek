@@ -1,0 +1,43 @@
+{
+    "kind": "collectionType",
+    "collectionName": "ai_assistant_schema_knowledge",
+    "info": {
+        "singularName": "schema-knowledge",
+        "pluralName": "schema-knowledges",
+        "displayName": "AI Schema Knowledge",
+        "description": "Pengetahuan struktur database (metadata) untuk chatbot RAG"
+    },
+    "options": {
+        "draftAndPublish": false
+    },
+    "pluginOptions": {
+        "content-manager": {
+            "visible": true
+        },
+        "content-type-builder": {
+            "visible": true
+        }
+    },
+    "attributes": {
+        "uid": {
+            "type": "string",
+            "required": true,
+            "unique": true
+        },
+        "displayName": {
+            "type": "string"
+        },
+        "narration": {
+            "type": "text"
+        },
+        "schema_json": {
+            "type": "json"
+        },
+        "vector": {
+            "type": "json"
+        },
+        "lastSync": {
+            "type": "datetime"
+        }
+    }
+}
