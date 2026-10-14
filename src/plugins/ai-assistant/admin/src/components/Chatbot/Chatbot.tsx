@@ -352,6 +352,22 @@ const SendButton = styled.button`
   svg { width:1.125rem; height:1.125rem; margin-left:2px; }
 `;
 
+const StopButton = styled.button`
+  background: #ef4444;
+  color: white;
+  border: none;
+  width: 2.5rem; height: 2.5rem;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: all .2s;
+  flex-shrink: 0;
+  &:hover { background:#dc2626; transform:scale(1.05); }
+  svg { width:1rem; height:1rem; }
+`;
+
 const ActionStepsContainer = styled.div`
   margin-top: .75rem;
   padding: .75rem;
@@ -471,6 +487,34 @@ function SafeMarkdown({ text }: { text: string }) {
   }
 }
 
+// ─── Safe Token Retrieval (Multi-Source: LocalStorage, SessionStorage, Cookies) ─
+function getAdminToken(): string | null {
+  try {
+    // 1. Coba dari sessionStorage atau localStorage (bisa berupa JSON string atau raw string)
+    const rawStorage = sessionStorage.getItem('jwtToken') || localStorage.getItem('jwtToken') || localStorage.getItem('strapi_admin_token');
+    if (rawStorage) {
+      try {
+        const parsed = JSON.parse(rawStorage);
+        if (typeof parsed === 'string') return parsed;
+        if (parsed?.token) return parsed.token;
+      } catch {
+        return rawStorage;
+      }
+    }
+
+    // 2. Coba dari Cookie browser (standar bawaan Strapi v5)
+    if (typeof document !== 'undefined' && document.cookie) {
+      const match = document.cookie.match(/(?:^|;\s*)jwtToken=([^;]*)/);
+      if (match && match[1]) {
+        return decodeURIComponent(match[1]);
+      }
+    }
+  } catch (err) {
+    console.warn('[ChatBot] Error membaca token admin:', err);
+  }
+  return null;
+}
+
 // ─── Main component ───────────────────────────────────────────────────
 export const Chatbot = () => {
   const [isOpen, setIsOpen] = useState(false);
@@ -485,9 +529,32 @@ export const Chatbot = () => {
   const [isResizing, setIsResizing] = useState(false);
   const [streamingIndex, setStreamingIndex] = useState<number | null>(null); // index pesan yang sedang di-stream
   const [lastUserMsg, setLastUserMsg] = useState<string>(''); // untuk retry
+  const abortControllerRef = useRef<AbortController | null>(null);
 
   const bodyRef = useRef<HTMLDivElement>(null);
   const windowRef = useRef<HTMLDivElement>(null);
+
+  const handleStop = () => {
+    if (abortControllerRef.current) {
+      abortControllerRef.current.abort();
+      abortControllerRef.current = null;
+    }
+    setLoading(false);
+    setStreamingIndex(null);
+    setMessages(prev => {
+      const updated = [...prev];
+      const last = updated[updated.length - 1];
+      if (last && !last.isUser && last.isStreaming) {
+        updated[updated.length - 1] = {
+          ...last,
+          text: (last.text || '') + '\n\n*(Proses dihentikan oleh pengguna)*',
+          isStreaming: false,
+          status: 'done' as MessageStatus,
+        };
+      }
+      return updated;
+    });
+  };
 
   // ── Resize ──────────────────────────────────────────────────────────
   const startResizing = (e: React.MouseEvent) => {
@@ -640,22 +707,41 @@ export const Chatbot = () => {
     setLoading(true);
 
     try {
-      // Dapatkan token JWT admin dari storage
-      const token = sessionStorage.getItem('jwtToken') || localStorage.getItem('jwtToken');
-      const jwt = token ? JSON.parse(token) : '';
+      const controller = new AbortController();
+      abortControllerRef.current = controller;
 
+      // Dapatkan token JWT admin dengan multi-source helper
+      const jwt = getAdminToken();
       const backendUrl = (window as any).strapi?.backendURL || '';
+
+      const headers: Record<string, string> = {
+        'Content-Type': 'application/json',
+      };
+      if (jwt) {
+        headers['Authorization'] = `Bearer ${jwt}`;
+      }
 
       const res = await fetch(`${backendUrl}/ai-assistant/chat/stream`, {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          ...(jwt ? { Authorization: `Bearer ${jwt}` } : {})
-        },
+        signal: controller.signal,
+        credentials: 'same-origin',
+        headers,
         body: JSON.stringify({ message: finalPrompt, history: historySnap }),
       });
 
-      if (!res.ok || !res.body) throw new Error(`Server error: ${res.status} `);
+      if (!res.ok || !res.body) {
+        if (res.status === 401) {
+          throw new Error('UNAUTHORIZED_401');
+        } else if (res.status === 403) {
+          throw new Error('FORBIDDEN_403');
+        } else if (res.status === 429) {
+          throw new Error('RATE_LIMITED_429');
+        } else if (res.status >= 500) {
+          throw new Error(`SERVER_ERROR_${res.status}`);
+        } else {
+          throw new Error(`HTTP_ERROR_${res.status}`);
+        }
+      }
 
       const reader = res.body.getReader();
       const decoder = new TextDecoder();
@@ -708,7 +794,7 @@ export const Chatbot = () => {
               finalExportData = event.exportData || null;
               finalActions = event.actions || finalActions;
             } else if (event.type === 'error') {
-              fullText = `Maaf, terjadi kesalahan: ${event.content} `;
+              fullText = `Maaf, terjadi kesalahan: ${event.content}`;
             }
           } catch { /* skip malformed line */ }
         }
@@ -732,11 +818,30 @@ export const Chatbot = () => {
       });
 
     } catch (err: any) {
+      if (err.name === 'AbortError') {
+        return; // Dibatalkan oleh pengguna, state sudah ditangani di handleStop
+      }
+
+      let errorText = `Maaf, terjadi kesalahan: ${String(err?.message || err)}`;
+      const errMsg = String(err?.message || '');
+
+      if (errMsg === 'UNAUTHORIZED_401' || errMsg.includes('401')) {
+        errorText = '🔒 **Sesi Login Kedaluwarsa (Error 401)**\n\nToken otentikasi admin Strapi Anda telah kedaluwarsa atau tidak valid. Silakan klik tombol **"🔄 Refresh Halaman Admin"** di bawah ini untuk menyegarkan sesi atau login kembali.';
+      } else if (errMsg === 'FORBIDDEN_403' || errMsg.includes('403')) {
+        errorText = '⛔ **Akses Ditolak (Error 403)**\n\nAkun Anda tidak memiliki hak akses/izin untuk menggunakan fitur AI Assistant ini.';
+      } else if (errMsg === 'RATE_LIMITED_429' || errMsg.includes('429')) {
+        errorText = '⏳ **Terlalu Banyak Permintaan (Error 429)**\n\nSistem AI sedang sibuk. Mohon tunggu beberapa detik sebelum mengirim pertanyaan berikutnya.';
+      } else if (errMsg.startsWith('SERVER_ERROR_') || errMsg.includes('500') || errMsg.includes('502') || errMsg.includes('503')) {
+        errorText = '💥 **Kendala Server Strapi (Error 500)**\n\nTerjadi kesalahan internal pada backend atau gateway AI. Silakan periksa log terminal server Strapi.';
+      } else if (errMsg.includes('Failed to fetch') || errMsg.includes('NetworkError')) {
+        errorText = '🌐 **Gagal Terhubung ke Server**\n\nTidak dapat menghubungi backend Strapi. Pastikan server Strapi aktif dan jaringan Anda stabil.';
+      }
+
       setMessages(prev => {
         const updated = [...prev];
         if (updated[aiMsgIndex]) {
           updated[aiMsgIndex] = {
-            text: `Maaf, terjadi kesalahan: ${String(err?.message || err)}`,
+            text: errorText,
             isUser: false,
             isStreaming: false,
             isError: true,
@@ -747,6 +852,7 @@ export const Chatbot = () => {
         return updated;
       });
     } finally {
+      abortControllerRef.current = null;
       setLoading(false);
       setStreamingIndex(null);
     }
@@ -983,26 +1089,56 @@ export const Chatbot = () => {
                         </button>
 
                         {msg.isError && (
-                          <button
-                            type="button"
-                            title="Coba kirim ulang"
-                            onClick={() => handleSubmit(lastUserMsg)}
-                            style={{
-                              background: 'transparent',
-                              border: '1px solid #fca5a5',
-                              borderRadius: '0.375rem',
-                              padding: '0.2rem 0.5rem',
-                              fontSize: '0.75rem',
-                              color: '#dc2626',
-                              cursor: 'pointer',
-                              display: 'flex',
-                              alignItems: 'center',
-                              gap: '0.25rem',
-                              transition: 'all .15s',
-                            }}
-                          >
-                            🔄 Coba Lagi
-                          </button>
+                          <>
+                            {msg.text.includes('401') ? (
+                              <button
+                                type="button"
+                                title="Refresh halaman admin untuk memperbarui sesi login"
+                                onClick={() => window.location.reload()}
+                                style={{
+                                  background: '#fee2e2',
+                                  border: '1px solid #f87171',
+                                  borderRadius: '0.375rem',
+                                  padding: '0.2rem 0.6rem',
+                                  fontSize: '0.75rem',
+                                  fontWeight: 600,
+                                  color: '#b91c1c',
+                                  cursor: 'pointer',
+                                  display: 'flex',
+                                  alignItems: 'center',
+                                  gap: '0.25rem',
+                                  transition: 'all .15s',
+                                }}
+                                onMouseEnter={e => { (e.currentTarget as HTMLButtonElement).style.background = '#fecaca'; }}
+                                onMouseLeave={e => { (e.currentTarget as HTMLButtonElement).style.background = '#fee2e2'; }}
+                              >
+                                🔄 Refresh Halaman Admin
+                              </button>
+                            ) : (
+                              <button
+                                type="button"
+                                title="Coba kirim ulang"
+                                onClick={() => handleSubmit(lastUserMsg)}
+                                style={{
+                                  background: 'transparent',
+                                  border: '1px solid #fca5a5',
+                                  borderRadius: '0.375rem',
+                                  padding: '0.2rem 0.5rem',
+                                  fontSize: '0.75rem',
+                                  color: '#dc2626',
+                                  cursor: 'pointer',
+                                  display: 'flex',
+                                  alignItems: 'center',
+                                  gap: '0.25rem',
+                                  transition: 'all .15s',
+                                }}
+                                onMouseEnter={e => { (e.currentTarget as HTMLButtonElement).style.background = '#fef2f2'; }}
+                                onMouseLeave={e => { (e.currentTarget as HTMLButtonElement).style.background = 'transparent'; }}
+                              >
+                                🔄 Coba Lagi
+                              </button>
+                            )}
+                          </>
                         )}
                       </div>
                     )}
@@ -1050,16 +1186,29 @@ export const Chatbot = () => {
                   📎
                   <input type="file" accept=".xlsx,.xls,.csv" onChange={handleFileUpload} />
                 </AttachButton>
-                <SendButton
-                  type="button"
-                  onClick={() => handleSubmit()}
-                  disabled={(!input.trim() && !excelData) || loading}
-                >
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                    <line x1="22" y1="2" x2="11" y2="13"></line>
-                    <polygon points="22 2 15 22 11 13 2 9 22 2"></polygon>
-                  </svg>
-                </SendButton>
+                {loading ? (
+                  <StopButton
+                    type="button"
+                    onClick={handleStop}
+                    title="Hentikan Proses (Stop)"
+                  >
+                    <svg viewBox="0 0 24 24" fill="currentColor">
+                      <rect x="6" y="6" width="12" height="12" rx="2" />
+                    </svg>
+                  </StopButton>
+                ) : (
+                  <SendButton
+                    type="button"
+                    onClick={() => handleSubmit()}
+                    disabled={(!input.trim() && !excelData) || loading}
+                    title="Kirim Pesan"
+                  >
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                      <line x1="22" y1="2" x2="11" y2="13"></line>
+                      <polygon points="22 2 15 22 11 13 2 9 22 2"></polygon>
+                    </svg>
+                  </SendButton>
+                )}
               </ActionsRow>
             </InputBox>
           </ChatInputArea>

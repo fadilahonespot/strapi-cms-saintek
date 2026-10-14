@@ -1305,10 +1305,13 @@ function MonitoringJadwalTab({ globalConfig, prodiList }: { globalConfig: any, p
                     sessions.map((j: any) => {
                       const isNow = isToday && isClassCurrentlyRunning(j.jamMulai, j.jamSelesai, currentTime);
                       const hasConflict = j.conflicts && j.conflicts.length > 0;
+                      const prodiName =
+                        j.matakuliah?.program?.name ||
+                        prodiList?.find((p) => p.documentId === j.matakuliah?.program?.documentId || p.id === j.matakuliah?.program?.id)?.name;
 
                       return (
                         <Box key={j.id} padding={3} background="neutral0" borderRadius="4px" borderStyle="solid" borderWidth={isNow ? "2px" : "1px"} borderColor={isNow ? "success500" : "neutral200"} shadow={isNow ? "tableShadow" : "none"}>
-                          <Flex justifyContent="space-between">
+                          <Flex justifyContent="space-between" alignItems="flex-start" gap={2}>
                             <Typography fontWeight="bold" textColor="neutral800">{j.matakuliah?.nama}</Typography>
                             {hasConflict && (
                               <Tooltip description={j.conflicts.join(', ')}>
@@ -1316,6 +1319,26 @@ function MonitoringJadwalTab({ globalConfig, prodiList }: { globalConfig: any, p
                               </Tooltip>
                             )}
                           </Flex>
+
+                          {/* Program Studi */}
+                          {prodiName && (
+                            <Box marginTop={1} marginBottom={1}>
+                              <Box
+                                paddingTop={0.5}
+                                paddingBottom={0.5}
+                                paddingLeft={2}
+                                paddingRight={2}
+                                background="primary100"
+                                borderRadius="4px"
+                                style={{ display: 'inline-flex', alignItems: 'center', gap: '4px' }}
+                              >
+                                <Briefcase width="10" height="10" color="primary700" />
+                                <Typography variant="pi" fontWeight="bold" textColor="primary700" style={{ fontSize: '10px' }}>
+                                  {prodiName}
+                                </Typography>
+                              </Box>
+                            </Box>
+                          )}
 
                           <Typography variant="pi" textColor="neutral600" style={{ display: 'block', margin: '4px 0' }}>
                             <Flex gap={1} alignItems="center">
@@ -1423,6 +1446,10 @@ function MonitoringJadwalTab({ globalConfig, prodiList }: { globalConfig: any, p
                     <Flex direction="column" gap={1} marginTop={1} alignItems="stretch">
                       {daySessions.slice(0, 4).map((j: any) => {
                         const hasConflict = j.conflicts && j.conflicts.length > 0;
+                        const prodiName =
+                          j.matakuliah?.program?.name ||
+                          prodiList?.find((p) => p.documentId === j.matakuliah?.program?.documentId || p.id === j.matakuliah?.program?.id)?.name;
+
                         return (
                           <Box
                             key={j.id}
@@ -1432,7 +1459,7 @@ function MonitoringJadwalTab({ globalConfig, prodiList }: { globalConfig: any, p
                             borderStyle="solid"
                             borderWidth="1px"
                             borderColor={hasConflict ? "danger200" : "primary200"}
-                            title={`${j.matakuliah?.nama}\nJam: ${j.jamMulai?.substring(0, 5)}\nDosen: ${j.dosen?.nama}\n${hasConflict ? '⚠️ KONFLIK: ' + j.conflicts.join(', ') : ''}`}
+                            title={`${j.matakuliah?.nama}\nProdi: ${prodiName || '-'}\nJam: ${j.jamMulai?.substring(0, 5)}\nDosen: ${j.dosen?.nama}\n${hasConflict ? '⚠️ KONFLIK: ' + j.conflicts.join(', ') : ''}`}
                           >
                             <Flex justifyContent="space-between" alignItems="center">
                               <Typography style={{ fontSize: '8px', overflow: 'hidden', whiteSpace: 'nowrap', textOverflow: 'ellipsis', display: 'block', flex: 1 }} fontWeight="bold">
@@ -1440,6 +1467,11 @@ function MonitoringJadwalTab({ globalConfig, prodiList }: { globalConfig: any, p
                               </Typography>
                               {hasConflict && <Cross color="danger600" width="8" />}
                             </Flex>
+                            {prodiName && (
+                              <Typography style={{ fontSize: '7px', overflow: 'hidden', whiteSpace: 'nowrap', textOverflow: 'ellipsis', display: 'block', color: '#4945ff', fontWeight: 600 }}>
+                                🎓 {prodiName}
+                              </Typography>
+                            )}
                             <Typography style={{ fontSize: '7px', overflow: 'hidden', whiteSpace: 'nowrap', textOverflow: 'ellipsis', display: 'block', opacity: 0.8 }}>
                               {j.ruangan} • {j.terisi}/{j.kapasitas}
                             </Typography>

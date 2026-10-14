@@ -83,6 +83,16 @@
             "default": "A",
             "description": "Identitas seksi grup kelas apabila 1 matkul diparalel (cth: Reguler, Kelas A, TI B)."
         },
+        "sesi": {
+            "type": "enumeration",
+            "enum": [
+                "sesi_1",
+                "sesi_2",
+                "penuh"
+            ],
+            "default": "sesi_1",
+            "description": "Sesi perkuliahan dalam semester (Sesi 1, Sesi 2, atau Penuh 1 Semester)."
+        },
         "kapasitas": {
             "type": "integer",
             "default": 40,

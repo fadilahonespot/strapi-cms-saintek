@@ -1731,6 +1731,8 @@ export interface PluginSiakadJadwal extends Struct.CollectionTypeSchema {
       }>;
     semester: Schema.Attribute.Enumeration<['ganjil', 'genap']> &
       Schema.Attribute.Required;
+    sesi: Schema.Attribute.Enumeration<['sesi_1', 'sesi_2', 'penuh']> &
+      Schema.Attribute.DefaultTo<'sesi_1'>;
     statusJadwal: Schema.Attribute.Enumeration<
       ['aktif', 'dibatalkan', 'selesai']
     > &

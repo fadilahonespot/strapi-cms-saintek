@@ -17,7 +17,7 @@ export default {
                 method: 'POST',
                 path: '/chat',
                 handler: 'chat.ask',
-                config: { policies: [], auth: false },
+                config: { policies: [] },
             },
         ],
     },

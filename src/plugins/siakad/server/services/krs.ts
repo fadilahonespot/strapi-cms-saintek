@@ -149,6 +149,25 @@ export default ({ strapi }: { strapi: Core.Strapi }) => ({
     }
 
     // --- CEK JADWAL BENTROK (SCHEDULE CLASH) ---
+    const normalizeSesi = (s?: string) => {
+      if (s === 'sesi_2' || s === '2') return 'sesi_2';
+      if (s === 'penuh') return 'penuh';
+      return 'sesi_1';
+    };
+
+    const isSessionOverlap = (s1?: string, s2?: string) => {
+      const sess1 = normalizeSesi(s1);
+      const sess2 = normalizeSesi(s2);
+      return sess1 === sess2 || sess1 === 'penuh' || sess2 === 'penuh';
+    };
+
+    const formatSesiLabel = (s?: string) => {
+      const norm = normalizeSesi(s);
+      if (norm === 'sesi_2') return 'Sesi 2';
+      if (norm === 'penuh') return 'Penuh';
+      return 'Sesi 1';
+    };
+
     const jadwalByHari: Record<string, any[]> = {};
 
     // Kelompokkan jadwal berdasarkan hari
@@ -173,23 +192,31 @@ export default ({ strapi }: { strapi: Core.Strapi }) => ({
       });
 
       for (let i = 0; i < listJadwalHari.length - 1; i++) {
-        const current = listJadwalHari[i];
-        const next = listJadwalHari[i + 1];
+        for (let j = i + 1; j < listJadwalHari.length; j++) {
+          const current = listJadwalHari[i];
+          const next = listJadwalHari[j];
 
-        // Jika jamMulai jadwal berikutnya LEBIH AWAL atau SAMA dengan jamSelesai jadwal saat ini, berarti bentrok
-        // Karena waktu disimpan sebagai string HH:mm:ss, pembandingan string langsung bekerja dengan baik
-        if (next.jamMulai < current.jamSelesai) {
-          const mkCurrent = current.matakuliah?.nama || 'Mata Kuliah';
-          const mkNext = next.matakuliah?.nama || 'Mata Kuliah';
+          // Lewati jika beda sesi dan bukan semester penuh
+          if (!isSessionOverlap(current.sesi, next.sesi)) {
+            continue;
+          }
 
-          // Buat format jam user-friendly (potong detik jika ada)
-          const formatJam = (jam: string) => jam ? jam.substring(0, 5) : '';
+          // Jika jamMulai jadwal berikutnya LEBIH AWAL dari jamSelesai jadwal saat ini, berarti bentrok
+          if (next.jamMulai < current.jamSelesai) {
+            const mkCurrent = current.matakuliah?.nama || 'Mata Kuliah';
+            const mkNext = next.matakuliah?.nama || 'Mata Kuliah';
+            const sesiCurrent = formatSesiLabel(current.sesi);
+            const sesiNext = formatSesiLabel(next.sesi);
 
-          errors.push(
-            `Jadwal kelas bentrok pada hari ${hari.charAt(0).toUpperCase() + hari.slice(1)}: ` +
-            `"${mkCurrent}" (${formatJam(current.jamMulai)} - ${formatJam(current.jamSelesai)}) dengan ` +
-            `"${mkNext}" (${formatJam(next.jamMulai)} - ${formatJam(next.jamSelesai)}).`
-          );
+            // Buat format jam user-friendly (potong detik jika ada)
+            const formatJam = (jam: string) => jam ? jam.substring(0, 5) : '';
+
+            errors.push(
+              `Jadwal kelas bentrok pada hari ${hari.charAt(0).toUpperCase() + hari.slice(1)}: ` +
+              `"${mkCurrent}" [${sesiCurrent}] (${formatJam(current.jamMulai)} - ${formatJam(current.jamSelesai)}) dengan ` +
+              `"${mkNext}" [${sesiNext}] (${formatJam(next.jamMulai)} - ${formatJam(next.jamSelesai)}).`
+            );
+          }
         }
       }
     }

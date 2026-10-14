@@ -11,8 +11,9 @@ async function generateDisplayName(data, currentId) {
     let hari = data === null || data === void 0 ? void 0 : data.hari;
     let jamMulai = data === null || data === void 0 ? void 0 : data.jamMulai;
     let jamSelesai = data === null || data === void 0 ? void 0 : data.jamSelesai;
+    let sesi = data === null || data === void 0 ? void 0 : data.sesi;
     // Jika update dan beberapa field tidak ada, ambil dari database
-    if (currentId && (mkId === undefined || kelas === undefined || hari === undefined || jamMulai === undefined || jamSelesai === undefined)) {
+    if (currentId && (mkId === undefined || kelas === undefined || hari === undefined || jamMulai === undefined || jamSelesai === undefined || sesi === undefined)) {
         const existing = await strapi.db.query('plugin::siakad.jadwal').findOne({
             where: { id: currentId },
             populate: ['matakuliah'],
@@ -23,6 +24,7 @@ async function generateDisplayName(data, currentId) {
             hari = hari !== null && hari !== void 0 ? hari : existing.hari;
             jamMulai = jamMulai !== null && jamMulai !== void 0 ? jamMulai : existing.jamMulai;
             jamSelesai = jamSelesai !== null && jamSelesai !== void 0 ? jamSelesai : existing.jamSelesai;
+            sesi = sesi !== null && sesi !== void 0 ? sesi : existing.sesi;
         }
     }
     if (!mkId || !hari || !jamMulai || !jamSelesai)
@@ -63,8 +65,9 @@ async function generateDisplayName(data, currentId) {
         return null;
     const hariLabel = String(hari).charAt(0).toUpperCase() + String(hari).slice(1);
     const kelasLabel = kelas || 'A';
-    // Format: "Nama MK - Kelas | Hari, JamMulai-JamSelesai"
-    return `${mkName} - ${kelasLabel} | ${hariLabel}, ${jamMulai}-${jamSelesai}`;
+    const sesiLabel = (sesi === 'sesi_2' || sesi === '2') ? ' [Sesi 2]' : sesi === 'penuh' ? ' [Penuh]' : ' [Sesi 1]';
+    // Format: "Nama MK - Kelas [Sesi X] | Hari, JamMulai-JamSelesai"
+    return `${mkName} - ${kelasLabel}${sesiLabel} | ${hariLabel}, ${jamMulai}-${jamSelesai}`;
 }
 exports.default = {
     async beforeCreate(event) {

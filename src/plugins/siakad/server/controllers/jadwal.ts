@@ -204,9 +204,22 @@ export default ({ strapi }: { strapi: Core.Strapi }) => ({
           return (s1 < e2 && e1 > s2);
         };
 
+        const normalizeSesi = (s?: string) => {
+          if (s === 'sesi_2' || s === '2') return 'sesi_2';
+          if (s === 'penuh') return 'penuh';
+          return 'sesi_1';
+        };
+
+        const isSameSession = (s1?: string, s2?: string) => {
+          const sess1 = normalizeSesi(s1);
+          const sess2 = normalizeSesi(s2);
+          return sess1 === sess2 || sess1 === 'penuh' || sess2 === 'penuh';
+        };
+
         fullList.forEach((other, otherIdx) => {
           if (index === otherIdx) return;
           if (j.hari !== other.hari) return;
+          if (!isSameSession(j.sesi, other.sesi)) return; // Beda sesi tidak saling bentrok
 
           const overlapping = isOverlap(j.jamMulai, j.jamSelesai, other.jamMulai, other.jamSelesai);
 

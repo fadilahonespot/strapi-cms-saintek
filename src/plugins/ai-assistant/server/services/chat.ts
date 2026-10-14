@@ -1189,7 +1189,7 @@ export default ({ strapi }: { strapi: any }) => ({
         }
 
         try {
-            const openai = new OpenAI({ apiKey, baseURL: process.env.OPENAI_BASE_URL });
+            const openai = new OpenAI({ apiKey });
             // For processMessage (lama), we might not have ctx passed, but it is rarely used now.
             const [ragContext, temporalContext] = await Promise.all([
                 preFetchRAGContext(strapi, message),
@@ -1237,7 +1237,7 @@ export default ({ strapi }: { strapi: any }) => ({
         };
 
         try {
-            const openai = new OpenAI({ apiKey, baseURL: process.env.OPENAI_BASE_URL });
+            const openai = new OpenAI({ apiKey });
             // 1. Pre - fetch context
             const [ragContext, temporalContext] = await Promise.all([
                 preFetchRAGContext(strapi, message),

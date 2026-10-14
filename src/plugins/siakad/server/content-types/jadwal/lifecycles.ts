@@ -15,9 +15,10 @@ async function generateDisplayName(data: any, currentId?: number) {
     let hari = data?.hari;
     let jamMulai = data?.jamMulai;
     let jamSelesai = data?.jamSelesai;
+    let sesi = data?.sesi;
 
     // Jika update dan beberapa field tidak ada, ambil dari database
-    if (currentId && (mkId === undefined || kelas === undefined || hari === undefined || jamMulai === undefined || jamSelesai === undefined)) {
+    if (currentId && (mkId === undefined || kelas === undefined || hari === undefined || jamMulai === undefined || jamSelesai === undefined || sesi === undefined)) {
         const existing = await strapi.db.query('plugin::siakad.jadwal').findOne({
             where: { id: currentId },
             populate: ['matakuliah'],
@@ -29,6 +30,7 @@ async function generateDisplayName(data: any, currentId?: number) {
             hari = hari ?? existing.hari;
             jamMulai = jamMulai ?? existing.jamMulai;
             jamSelesai = jamSelesai ?? existing.jamSelesai;
+            sesi = sesi ?? existing.sesi;
         }
     }
 
@@ -66,9 +68,10 @@ async function generateDisplayName(data: any, currentId?: number) {
 
     const hariLabel = String(hari).charAt(0).toUpperCase() + String(hari).slice(1);
     const kelasLabel = kelas || 'A';
+    const sesiLabel = (sesi === 'sesi_2' || sesi === '2') ? ' [Sesi 2]' : sesi === 'penuh' ? ' [Penuh]' : ' [Sesi 1]';
 
-    // Format: "Nama MK - Kelas | Hari, JamMulai-JamSelesai"
-    return `${mkName} - ${kelasLabel} | ${hariLabel}, ${jamMulai}-${jamSelesai}`;
+    // Format: "Nama MK - Kelas [Sesi X] | Hari, JamMulai-JamSelesai"
+    return `${mkName} - ${kelasLabel}${sesiLabel} | ${hariLabel}, ${jamMulai}-${jamSelesai}`;
 }
 
 export default {
