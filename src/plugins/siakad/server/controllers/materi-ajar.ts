@@ -5,6 +5,17 @@
 
 import type { Core } from '@strapi/strapi';
 
+/**
+ * Filter entitas berdasarkan numeric id atau documentId.
+ * Jangan gabungkan keduanya dalam $or: kolom id bertipe integer, sehingga
+ * documentId (string) akan memicu error "invalid input syntax for type integer".
+ */
+function idOrDocumentId(value: any) {
+  return !isNaN(Number(value)) && String(value).trim() !== ''
+    ? { id: Number(value) }
+    : { documentId: String(value) };
+}
+
 export default ({ strapi }: { strapi: Core.Strapi }) => ({
   /**
    * GET /siakad/dosen/:dosenId/materi-ajar
@@ -134,7 +145,7 @@ export default ({ strapi }: { strapi: Core.Strapi }) => ({
     try {
       const jadwal = await strapi.db.query('plugin::siakad.jadwal').findOne({
         where: {
-          $or: [{ id: jadwalId }, { documentId: jadwalId }],
+          ...idOrDocumentId(jadwalId),
           dosen: { documentId: dosenId },
           publishedAt: { $notNull: true }
         },
@@ -211,7 +222,7 @@ export default ({ strapi }: { strapi: Core.Strapi }) => ({
       // Find documentId first if numeric ID is provided
       let documentId = String(materiAjarId);
       const existing = await strapi.db.query('plugin::siakad.materi-ajar').findOne({
-        where: { $or: [{ id: materiAjarId }, { documentId: materiAjarId }] },
+        where: idOrDocumentId(materiAjarId),
         populate: ['jadwal', 'file'],
       });
 
@@ -222,7 +233,7 @@ export default ({ strapi }: { strapi: Core.Strapi }) => ({
       const jadwalId = jadwal?.id ?? jadwal;
       const jadwalRow = await strapi.db.query('plugin::siakad.jadwal').findOne({
         where: {
-          $or: [{ id: jadwalId }, { documentId: jadwalId }],
+          ...idOrDocumentId(jadwalId),
           dosen: { documentId: dosenId },
           publishedAt: { $notNull: true }
         },

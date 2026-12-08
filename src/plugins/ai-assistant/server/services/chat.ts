@@ -643,6 +643,81 @@ function trimHistory(history: any[], max: number): any[] {
     return history.slice(-max + 1);
 }
 
+// ─── Audit Log ────────────────────────────────────────────────────────
+// Aksi tulis yang jejaknya wajib disimpan.
+const AUDITED_ACTIONS = [
+    'strapi_create_entry',
+    'strapi_update_entry',
+    'strapi_delete_entry',
+    'strapi_bulk_upsert',
+];
+
+/** Admin yang menjalankan perintah AI, disimpan sebagai teks agar riwayat tidak berubah walau user diubah/dihapus. */
+function getAuditActor(ctx?: any): string {
+    const user = ctx?.state?.user;
+    if (!user) return 'tidak diketahui';
+    const name = [user.firstname, user.lastname].filter(Boolean).join(' ').trim();
+    if (name && user.email) return `${name} <${user.email}>`;
+    return name || user.email || `admin#${user.id}`;
+}
+
+/** Preview hapus tidak mengubah data sama sekali, jadi dicatat sebagai `skipped`, bukan `success`. */
+function resolveAuditStatus(functionName: string, functionArgs: any, toolResult: any, thrownMessage?: string) {
+    if (thrownMessage) return 'error' as const;
+    if (toolResult?.error) return 'error' as const;
+    if (functionName === 'strapi_delete_entry' && !functionArgs?.confirmed) return 'skipped' as const;
+    return 'success' as const;
+}
+
+/** Bulk upsert menyimpan ringkasan hasil, bukan seluruh baris agar log tidak membengkak. */
+function buildAuditData(functionName: string, functionArgs: any, toolResult: any) {
+    if (functionName === 'strapi_bulk_upsert') {
+        const totalRows = Array.isArray(functionArgs?.rows) ? functionArgs.rows.length : null;
+        return {
+            matchField: functionArgs?.matchField ?? null,
+            total: toolResult?.total ?? totalRows,
+            created: toolResult?.created ?? null,
+            updated: toolResult?.updated ?? null,
+            rolledBack: toolResult?.success === false ? true : undefined,
+        };
+    }
+    if (functionName === 'strapi_delete_entry') {
+        return { confirmed: !!functionArgs?.confirmed };
+    }
+    return functionArgs?.data ?? null;
+}
+
+async function writeAuditLog(strapi: any, params: {
+    action: string;
+    contentType?: string;
+    documentId?: string;
+    functionArgs: any;
+    toolResult: any;
+    thrownMessage?: string;
+    userQuery: string;
+    performedBy: string;
+}) {
+    const { action, contentType, documentId, functionArgs, toolResult, thrownMessage, userQuery, performedBy } = params;
+    if (!AUDITED_ACTIONS.includes(action)) return;
+    try {
+        await strapi.db.query('plugin::ai-assistant.auditlog').create({
+            data: {
+                action,
+                contentType: contentType ?? null,
+                targetDocumentId: documentId ?? null,
+                data: buildAuditData(action, functionArgs, toolResult),
+                status: resolveAuditStatus(action, functionArgs, toolResult, thrownMessage),
+                errorMessage: thrownMessage ?? (toolResult?.error ? String(toolResult.error) : null),
+                userQuery,
+                performedBy,
+            },
+        });
+    } catch (auditErr: any) {
+        // Jangan sembunyikan kegagalan audit: catat di log server.
+        strapi.log.warn(`[AI] Gagal menulis audit log (${action}): ${auditErr?.message}`);
+    }
+}
+
 // ─── Core AI Logic (tool calls, shared by both endpoints) ─────────────
 async function runAIWithTools(
     strapi: any,
@@ -652,6 +727,7 @@ async function runAIWithTools(
     tools: OpenAI.Chat.ChatCompletionTool[],
     systemInstruction: string,
     onChunk?: (chunk: string) => void,  // callback untuk streaming final response
+    performedBy: string = 'tidak diketahui',
 ): Promise<{ text: string; exportData: any[] | null; actions: any[] }> {
 
     const messages: OpenAI.Chat.ChatCompletionMessageParam[] = [
@@ -754,6 +830,7 @@ LAKUKAN SEKARANG:`;
             const actionIndex = performedActions.length - 1;
 
             let toolResult: any;
+            let auditThrown: string | undefined;
             try {
                 if (functionName === "strapi_query") {
                     const { contentType, filters, limit } = functionArgs;
@@ -969,16 +1046,8 @@ LAKUKAN SEKARANG:`;
                 performedActions[actionIndex].status = 'success';
                 if (onChunk) onChunk(`__ACTION__${JSON.stringify({ info: stepInfo, status: 'success' })}`);
 
-                // Audit log
-                if (['strapi_create_entry', 'strapi_update_entry', 'strapi_delete_entry', 'strapi_bulk_upsert'].includes(functionName)) {
-                    try {
-                        await strapi.db.query('plugin::ai-assistant.auditlog').create({
-                            data: { action: functionName, contentType: functionArgs.contentType, targetDocumentId: functionArgs.documentId, data: functionArgs.data || (functionName === 'strapi_delete_entry' ? { confirmed: functionArgs.confirmed } : null), status: toolResult?.error ? 'error' : 'success', userQuery: message }
-                        });
-                    } catch (_) { }
-                }
-
             } catch (toolErr: any) {
+                auditThrown = toolErr.message;
                 strapi.log.error(`[AI] Tool Error [${functionName}]: ${toolErr.message}`);
                 strapi.log.error(`[AI] Args: ${JSON.stringify(functionArgs)}`);
                 if (toolErr.stack) strapi.log.error(`[AI] Stack: ${toolErr.stack.split('\n').slice(0, 4).join(' | ')}`);
@@ -986,6 +1055,17 @@ LAKUKAN SEKARANG:`;
                 performedActions[actionIndex].info += ` — ${toolErr.message}`;
                 msgParams.push({ tool_call_id: toolCall.id, role: "tool", content: JSON.stringify({ error: toolErr.message }) } as any);
                 if (onChunk) onChunk(`__ACTION__${JSON.stringify({ info: stepInfo, status: 'error' })}`);
+            } finally {
+                await writeAuditLog(strapi, {
+                    action: functionName,
+                    contentType: functionArgs.contentType,
+                    documentId: functionArgs.documentId,
+                    functionArgs,
+                    toolResult,
+                    thrownMessage: auditThrown,
+                    userQuery: message,
+                    performedBy,
+                });
             }
         }
 
@@ -1173,7 +1253,7 @@ ATURAN:
 export default ({ strapi }: { strapi: any }) => ({
 
     // ── Endpoint non-streaming (lama, tetap ada untuk kompatibilitas) ──
-    async processMessage(message: string, history: any[] = []) {
+    async processMessage(message: string, history: any[] = [], ctx?: any) {
         strapi.log.info(`[AI] processMessage: "${message.slice(0, 60)}..."`);
         const apiKey = process.env.OPENAI_API_KEY;
         if (!apiKey) return { text: "Error: OPENAI_API_KEY tidak ditemukan." };
@@ -1199,8 +1279,8 @@ export default ({ strapi }: { strapi: any }) => ({
             if (ragContext) strapi.log.info(`[AI] RAG Context injected (${ragContext.length} chars)`);
             if (temporalContext) strapi.log.info(`[AI] Temporal Context injected`);
 
-            const { tools, systemInstruction } = buildToolsAndPrompt(strapi, message, undefined, ragContext, temporalContext);
-            const { text, exportData, actions } = await runAIWithTools(strapi, openai, message, history, tools, systemInstruction);
+            const { tools, systemInstruction } = buildToolsAndPrompt(strapi, message, ctx, ragContext, temporalContext);
+            const { text, exportData, actions } = await runAIWithTools(strapi, openai, message, history, tools, systemInstruction, undefined, getAuditActor(ctx));
 
             const result = { text, exportData, actions, timestamp: new Date().toISOString() };
 
@@ -1259,6 +1339,8 @@ export default ({ strapi }: { strapi: any }) => ({
             let exportData: any[] | null = null;
             const performedActions: any[] = [];
             const executedInChain = new Set<string>();
+
+            const performedBy = getAuditActor(ctx);
 
             const handleToolsStreaming = async (msgParams: OpenAI.Chat.ChatCompletionMessageParam[], depth = 0): Promise<void> => {
                 if (depth >= 10) {
@@ -1360,6 +1442,7 @@ LAKUKAN SEKARANG: `;
                     send({ type: 'action', action: { info: stepInfo, status: 'processing' } });
 
                     let toolResult: any;
+                    let auditThrown: string | undefined;
                     try {
                         if (functionName === "strapi_query") {
                             const { contentType, filters, limit } = functionArgs;
@@ -1621,6 +1704,7 @@ LAKUKAN SEKARANG: `;
                         send({ type: 'action', action: { info: stepInfo, status: 'success' } });
 
                     } catch (toolErr: any) {
+                        auditThrown = toolErr.message;
                         strapi.log.error(`[AI] SSE Tool Error[${functionName}]: ${toolErr.message} `);
                         strapi.log.error(`[AI] Args: ${JSON.stringify(functionArgs)} `);
                         if (toolErr.stack) strapi.log.error(`[AI] Stack: ${toolErr.stack.split('\n').slice(0, 4).join(' | ')} `);
@@ -1642,6 +1726,17 @@ LAKUKAN SEKARANG: `;
 
                         msgParams.push({ tool_call_id: toolCall.id, role: "tool", content: JSON.stringify({ error: toolErr.message, detail: 'Lihat log server untuk detail.', suggestion: heuristicSuggestion }) } as any);
                         send({ type: 'action', action: { info: stepInfo, status: 'error' } });
+                    } finally {
+                        await writeAuditLog(strapi, {
+                            action: functionName,
+                            contentType: functionArgs.contentType,
+                            documentId: functionArgs.documentId,
+                            functionArgs,
+                            toolResult,
+                            thrownMessage: auditThrown,
+                            userQuery: message,
+                            performedBy,
+                        });
                     }
                 }
 

@@ -45,6 +45,9 @@
         },
         "userQuery": {
             "type": "text"
+        },
+        "performedBy": {
+            "type": "string"
         }
     }
 }

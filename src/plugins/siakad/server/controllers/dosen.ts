@@ -772,10 +772,38 @@ export default ({ strapi }: { strapi: Core.Strapi }) => ({
     }
 
     try {
+      // Resolve documentId if numeric id was provided
+      let resolvedDosenDocId = dosenId;
+      if (!isNaN(Number(dosenId)) && !String(dosenId).match(/^[a-z0-9]{16,}$/i)) {
+        const d = await strapi.documents('plugin::siakad.dosen').findFirst({
+          filters: { id: Number(dosenId) },
+          select: ['documentId'],
+        });
+        if (d) resolvedDosenDocId = (d as any).documentId;
+      }
+
+      let resolvedMkDocId = matakuliahId;
+      if (!isNaN(Number(matakuliahId)) && !String(matakuliahId).match(/^[a-z0-9]{16,}$/i)) {
+        const m = await strapi.documents('plugin::siakad.matakuliah').findFirst({
+          filters: { id: Number(matakuliahId) },
+          select: ['documentId'],
+        });
+        if (m) resolvedMkDocId = (m as any).documentId;
+      }
+
+      let resolvedMhsDocId = mahasiswaId;
+      if (!isNaN(Number(mahasiswaId)) && !String(mahasiswaId).match(/^[a-z0-9]{16,}$/i)) {
+        const m = await strapi.documents('plugin::siakad.mahasiswa').findFirst({
+          filters: { id: Number(mahasiswaId) },
+          select: ['documentId'],
+        });
+        if (m) resolvedMhsDocId = (m as any).documentId;
+      }
+
       const jadwal = await strapi.documents('plugin::siakad.jadwal').findFirst({
         filters: {
-          dosen: { documentId: dosenId },
-          matakuliah: { documentId: matakuliahId },
+          dosen: { documentId: resolvedDosenDocId },
+          matakuliah: { documentId: resolvedMkDocId },
           tahunAkademik,
           semester,
         },
@@ -785,8 +813,8 @@ export default ({ strapi }: { strapi: Core.Strapi }) => ({
 
       const krs = await strapi.documents('plugin::siakad.krs').findFirst({
         filters: {
-          mahasiswa: { documentId: mahasiswaId },
-          matakuliah: { documentId: matakuliahId },
+          mahasiswa: { documentId: resolvedMhsDocId },
+          matakuliah: { documentId: resolvedMkDocId },
           tahunAkademik,
           semester,
           statusKrs: 'approved',
@@ -797,12 +825,12 @@ export default ({ strapi }: { strapi: Core.Strapi }) => ({
 
       const [mhsDoc, mkDoc] = await Promise.all([
         strapi.documents('plugin::siakad.mahasiswa').findFirst({
-          filters: { documentId: mahasiswaId },
+          filters: { documentId: resolvedMhsDocId },
           status: 'published',
           select: ['documentId'],
         }),
         strapi.documents('plugin::siakad.matakuliah').findFirst({
-          filters: { documentId: matakuliahId },
+          filters: { documentId: resolvedMkDocId },
           status: 'published',
           select: ['documentId'],
         }),

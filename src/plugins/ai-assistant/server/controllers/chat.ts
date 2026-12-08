@@ -7,7 +7,7 @@ export default ({ strapi }: { strapi: any }) => ({
             const response = await strapi
                 .plugin('ai-assistant')
                 .service('chat')
-                .processMessage(message, history);
+                .processMessage(message, history, ctx);
             ctx.body = { data: response };
         } catch (err: any) {
             ctx.body = { error: err.message };

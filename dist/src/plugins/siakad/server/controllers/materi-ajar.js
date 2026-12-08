@@ -4,6 +4,16 @@
  * RPS, materi ajar, tugas (file/link) per jadwal
  */
 Object.defineProperty(exports, "__esModule", { value: true });
+/**
+ * Filter entitas berdasarkan numeric id atau documentId.
+ * Jangan gabungkan keduanya dalam $or: kolom id bertipe integer, sehingga
+ * documentId (string) akan memicu error "invalid input syntax for type integer".
+ */
+function idOrDocumentId(value) {
+    return !isNaN(Number(value)) && String(value).trim() !== ''
+        ? { id: Number(value) }
+        : { documentId: String(value) };
+}
 exports.default = ({ strapi }) => ({
     /**
      * GET /siakad/dosen/:dosenId/materi-ajar
@@ -128,7 +138,7 @@ exports.default = ({ strapi }) => ({
         try {
             const jadwal = await strapi.db.query('plugin::siakad.jadwal').findOne({
                 where: {
-                    $or: [{ id: jadwalId }, { documentId: jadwalId }],
+                    ...idOrDocumentId(jadwalId),
                     dosen: { documentId: dosenId },
                     publishedAt: { $notNull: true }
                 },
@@ -212,7 +222,7 @@ exports.default = ({ strapi }) => ({
             // Find documentId first if numeric ID is provided
             let documentId = String(materiAjarId);
             const existing = await strapi.db.query('plugin::siakad.materi-ajar').findOne({
-                where: { $or: [{ id: materiAjarId }, { documentId: materiAjarId }] },
+                where: idOrDocumentId(materiAjarId),
                 populate: ['jadwal', 'file'],
             });
             if (!existing)
@@ -222,7 +232,7 @@ exports.default = ({ strapi }) => ({
             const jadwalId = (_a = jadwal === null || jadwal === void 0 ? void 0 : jadwal.id) !== null && _a !== void 0 ? _a : jadwal;
             const jadwalRow = await strapi.db.query('plugin::siakad.jadwal').findOne({
                 where: {
-                    $or: [{ id: jadwalId }, { documentId: jadwalId }],
+                    ...idOrDocumentId(jadwalId),
                     dosen: { documentId: dosenId },
                     publishedAt: { $notNull: true }
                 },

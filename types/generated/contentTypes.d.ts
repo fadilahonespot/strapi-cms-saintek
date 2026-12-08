@@ -1170,6 +1170,7 @@ export interface PluginAiAssistantAuditlog extends Struct.CollectionTypeSchema {
       'plugin::ai-assistant.auditlog'
     > &
       Schema.Attribute.Private;
+    performedBy: Schema.Attribute.String;
     publishedAt: Schema.Attribute.DateTime;
     status: Schema.Attribute.Enumeration<['success', 'error', 'skipped']>;
     targetDocumentId: Schema.Attribute.String;
@@ -1177,51 +1178,6 @@ export interface PluginAiAssistantAuditlog extends Struct.CollectionTypeSchema {
     updatedBy: Schema.Attribute.Relation<'oneToOne', 'admin::user'> &
       Schema.Attribute.Private;
     userQuery: Schema.Attribute.Text;
-  };
-}
-
-export interface PluginAiAssistantSchemaKnowledge
-  extends Struct.CollectionTypeSchema {
-  collectionName: 'ai_assistant_schema_knowledge';
-  info: {
-    description: 'Pengetahuan struktur database (metadata) untuk chatbot RAG';
-    displayName: 'AI Schema Knowledge';
-    pluralName: 'schema-knowledges';
-    singularName: 'schema-knowledge';
-  };
-  options: {
-    draftAndPublish: false;
-  };
-  pluginOptions: {
-    'content-manager': {
-      visible: true;
-    };
-    'content-type-builder': {
-      visible: true;
-    };
-  };
-  attributes: {
-    createdAt: Schema.Attribute.DateTime;
-    createdBy: Schema.Attribute.Relation<'oneToOne', 'admin::user'> &
-      Schema.Attribute.Private;
-    displayName: Schema.Attribute.String;
-    lastSync: Schema.Attribute.DateTime;
-    locale: Schema.Attribute.String & Schema.Attribute.Private;
-    localizations: Schema.Attribute.Relation<
-      'oneToMany',
-      'plugin::ai-assistant.schema-knowledge'
-    > &
-      Schema.Attribute.Private;
-    narration: Schema.Attribute.Text;
-    publishedAt: Schema.Attribute.DateTime;
-    schema_json: Schema.Attribute.JSON;
-    uid: Schema.Attribute.String &
-      Schema.Attribute.Required &
-      Schema.Attribute.Unique;
-    updatedAt: Schema.Attribute.DateTime;
-    updatedBy: Schema.Attribute.Relation<'oneToOne', 'admin::user'> &
-      Schema.Attribute.Private;
-    vector: Schema.Attribute.JSON;
   };
 }
 
@@ -3095,7 +3051,6 @@ declare module '@strapi/strapi' {
       'api::site.site': ApiSiteSite;
       'api::testimonial.testimonial': ApiTestimonialTestimonial;
       'plugin::ai-assistant.auditlog': PluginAiAssistantAuditlog;
-      'plugin::ai-assistant.schema-knowledge': PluginAiAssistantSchemaKnowledge;
       'plugin::content-releases.release': PluginContentReleasesRelease;
       'plugin::content-releases.release-action': PluginContentReleasesReleaseAction;
       'plugin::i18n.locale': PluginI18NLocale;
